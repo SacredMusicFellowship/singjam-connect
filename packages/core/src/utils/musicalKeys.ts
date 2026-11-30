@@ -39,6 +39,15 @@ export function keyWithMode(key: string, mode: KeyMode | null, length: "short" |
   return length === "short" ? `${key}${mode.short}` : `${key} ${mode.full}`;
 }
 
+// What a set shows beside its key: the song's maqam when it has one (migration
+// 256), so an ilahi set in E reads "E Hicaz", otherwise its tonality.
+export function setSongTonality(song: {
+  tonality?: string | null;
+  card?: { card_identity?: { maqam?: string | null } | null } | null;
+}): string | null {
+  return song.card?.card_identity?.maqam?.trim() || song.tonality?.trim() || null;
+}
+
 // A chosen key (the set's key, or your own) looks the same everywhere: violet,
 // which no confidence level, Played (green) or "add this song" (indigo) uses.
 // An unset key stays a neutral outline pill. Tailwind classes, read by both apps.

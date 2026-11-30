@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getServerSupabase, getServerUser } from "@/lib/supabase/cached";
-import { attachSongCards, cardRowText, songSubtitleText } from "@singjam/core";
+import { attachSongCards, cardRowText, setSongTonality, songSubtitleText } from "@singjam/core";
 import PDFBuilderLoader from "./PDFBuilderLoader";
 
 const getSet = cache(async (id: string) => {
@@ -82,7 +82,7 @@ export default async function SetPDFPage({ params, searchParams }: { params: Pro
         ? cardRowText({ title: s.songs.title ?? "", displayArtist: s.songs.display_artist ?? null, productions, card: s.songs.card }).line || null
         : songSubtitleText(productions, s.songs?.byline),
       key: (s.key_note ?? null) as string | null,
-      tonality: (s.songs?.tonality ?? null) as string | null,
+      tonality: s.songs ? setSongTonality(s.songs) : null,
       songwriters,
       leaders: isPublicViewer
         ? []

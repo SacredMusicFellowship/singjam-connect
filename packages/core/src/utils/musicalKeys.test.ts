@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isMusicalKey, keyForNewLeaders, keyMode, keyWithMode, normalizeSetSongNote, SET_SONG_NOTE_MAX } from "./musicalKeys";
+import { isMusicalKey, keyForNewLeaders, keyMode, keyWithMode, normalizeSetSongNote, SET_SONG_NOTE_MAX, setSongTonality } from "./musicalKeys";
 
 describe("isMusicalKey", () => {
   it("accepts listed keys", () => {
@@ -78,5 +78,23 @@ describe("keyMode", () => {
       expect(keyMode(t)).toBeNull();
       expect(keyWithMode("G", keyMode(t), "full")).toBe("G");
     }
+  });
+});
+
+describe("setSongTonality", () => {
+  it("shows the maqam in place of the tonality", () => {
+    expect(setSongTonality({ tonality: null, card: { card_identity: { maqam: "Hicaz" } } })).toBe("Hicaz");
+    expect(setSongTonality({ tonality: "Minor", card: { card_identity: { maqam: "Hicaz" } } })).toBe("Hicaz");
+  });
+
+  it("falls back to the tonality", () => {
+    expect(setSongTonality({ tonality: "Minor", card: { card_identity: { maqam: null } } })).toBe("Minor");
+    expect(setSongTonality({ tonality: "Major" })).toBe("Major");
+    expect(setSongTonality({ tonality: "Major", card: null })).toBe("Major");
+  });
+
+  it("is null when the song has neither", () => {
+    expect(setSongTonality({ tonality: null, card: { card_identity: null } })).toBeNull();
+    expect(setSongTonality({ tonality: "  " })).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import { noteMySong } from '@/lib/mySongsStore';
 import { supabase } from '@/lib/supabase';
 import { setApi } from '@/lib/setApi';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
-import { canRemoveSetSong, CONFIDENCE_STYLES, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeRefetchedSetSongs, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_ROLE_DESCRIPTIONS, reorderSongsForPlayed, SET_SONG_NOTE_MAX, shownPeopleCount, cardRowText, songSubtitle, attachSongCards, matchesSearch } from '@singjam/core';
+import { canRemoveSetSong, CONFIDENCE_STYLES, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeRefetchedSetSongs, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_ROLE_DESCRIPTIONS, reorderSongsForPlayed, SET_SONG_NOTE_MAX, shownPeopleCount, cardRowText, songSubtitle, attachSongCards, matchesSearch, setSongTonality } from '@singjam/core';
 import SubtitleText from '@/components/SubtitleText';
 import SubmitMissingSong from '@/components/SubmitMissingSong';
 import ContentContainer from '@/components/ContentContainer';
@@ -304,7 +304,8 @@ function SongRow({
     .filter(Boolean) as string[];
   const card = song.songs.card;
   // Writers in brackets and the line under the title, by the same rules as every other song list (web's SetSongRow).
-  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card }) : null;
+  // The maqam shows beside the key ("E Hicaz"), so the line under the title leaves it out.
+  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card, omitMaqam: !isPublicViewer }) : null;
 
   // Leader/support assignments are only shown to collaborators; public viewers
   // see none. Mirrors web SetSongRow.
@@ -481,8 +482,8 @@ function SongRow({
                     <Text className={`text-xs font-semibold ${KEY_STYLE.text}`}>{song.key_note}</Text>
                   </View>
                 ) : null}
-                {!isPublicViewer && song.songs.tonality ? (
-                  <Text className="text-xs text-zinc-500">{song.songs.tonality}</Text>
+                {!isPublicViewer && setSongTonality(song.songs) ? (
+                  <Text className="text-xs text-zinc-500">{setSongTonality(song.songs)}</Text>
                 ) : null}
               </View>
             </View>

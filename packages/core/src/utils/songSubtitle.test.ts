@@ -185,6 +185,11 @@ describe("cardRowText", () => {
   it("copes with missing fields", () => {
     expect(cardRowText({ title: "x", displayArtist: "Someone", card: {} })).toMatchObject({ writers: "", line: "Someone" });
   });
+  it("leaves the maqam out of a set row, where it shows beside the key, and keeps the poet", () => {
+    const card = { composers: [], card_identity: { maqam: "Hicaz", maqam_family: "Maqam", usul: "Sofyan", usul_family: "Usul", poets: ["Yunus Emre"] } };
+    expect(cardRowText({ title: "x", displayArtist: null, card })).toMatchObject({ writers: "Yunus Emre", line: "Maqam: Hicaz · Usul: Sofyan" });
+    expect(cardRowText({ title: "x", displayArtist: null, card, omitMaqam: true })).toMatchObject({ writers: "Yunus Emre", line: "Usul: Sofyan" });
+  });
 });
 
 describe("a song's maqam and usul (migration 256)", () => {

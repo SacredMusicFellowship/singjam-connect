@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, SONG_SORT_LABEL, songTagNames, webUrl } from "@singjam/core";
+import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { formatComposers } from "@/lib/formatComposers";
 import { matchesSearch } from "@/lib/normalizeSearch";
@@ -873,7 +873,7 @@ export default function SetDetail({
       const cols: (string | number)[] = [i + 1, `"${s.songs.title.replace(/"/g, '""')}"`];
       if (csvColumns.artist)   cols.push(`"${(s.songs.display_artist ?? "").replace(/"/g, '""')}"`);
       if (csvColumns.year)     cols.push(s.songs.year ?? "");
-      if (csvColumns.tonality) cols.push(s.songs.tonality ?? "");
+      if (csvColumns.tonality) cols.push(`"${(setSongTonality(s.songs) ?? "").replace(/"/g, '""')}"`);
       if (csvColumns.meter)    cols.push(s.songs.meter ?? "");
       if (csvColumns.key)      cols.push(s.key_note ?? "");
       if (includeLeader) {
