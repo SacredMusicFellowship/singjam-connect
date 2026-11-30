@@ -244,6 +244,7 @@ export default async function SetPage({
         isOwner={isOwner}
         canManage={canManage}
         isAdmin={isAdmin}
+        canEditLinks={isAdmin || isSongEditor}
         isPublicViewer={isPublicViewer}
         songKnowledge={songKnowledge}
         canAccessJam={canAccessJam}

@@ -27,7 +27,7 @@ export default function SetSongRow({
   song,
   canManage,
   canRemove,
-  isAdmin,
+  canEditLinks,
   isPublicViewer,
   participants,
   hasEligible,
@@ -52,7 +52,8 @@ export default function SetSongRow({
   canManage: boolean;
   /** Managers, or an editor removing a song they added. */
   canRemove: boolean;
-  isAdmin: boolean;
+  /** Admins and song editors can add a song's Spotify and YouTube links. */
+  canEditLinks: boolean;
   isPublicViewer: boolean;
   participants: Participant[];
   hasEligible: boolean;
@@ -63,7 +64,7 @@ export default function SetSongRow({
   currentUserSingingVoice: string | null;
   /** The viewer's own role for this song, if it's in their repertoire. */
   myConfidence: string | null;
-  onMediaAdded: (songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string) => void;
+  onMediaAdded: (songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording") => void;
   onKeyChanged: (id: string, key: string | null) => void;
   onNotesChanged: (id: string, notes: string | null) => void;
   onLeadersChanged: (id: string, leaderUserIds: string[]) => void;
@@ -76,7 +77,7 @@ export default function SetSongRow({
   const [youtubeOpen, setYoutubeOpen] = useState(false);
   const [spotifyOpen, setSpotifyOpen] = useState(false);
   const [addingField, setAddingField] = useState<AddingField>(null);
-  const [chartError, setChartError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [pickingRepertoire, setPickingRepertoire] = useState(false);
   const [urlInput, setUrlInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -129,6 +130,7 @@ export default function SetSongRow({
   }
 
   function toggleAdding(field: NonNullable<AddingField>) {
+    setSaveError(null);
     if (addingField === field) {
       setAddingField(null);
       setUrlInput("");
@@ -143,7 +145,7 @@ export default function SetSongRow({
 
   async function saveMedia(field: NonNullable<AddingField>, url: string) {
     setSaving(true);
-    setChartError(null);
+    setSaveError(null);
     // Chord charts go through review (anyone can add one); video links are a
     // song-editor fix.
     const res = field === "chord"
@@ -157,9 +159,10 @@ export default function SetSongRow({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ [fieldMap[field]]: url }),
         });
-    if (!res.ok && field === "chord") setChartError((await res.json().catch(() => ({}))).error ?? "Couldn't save the chart");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) setSaveError(data.error ?? (field === "chord" ? "Couldn't save the chart" : "Couldn't save the link"));
     if (res.ok) {
-      onMediaAdded(song.song_id, fieldMap[field], url);
+      onMediaAdded(song.song_id, fieldMap[field], url, data.target === "recording" ? "recording" : "song");
       setAddingField(null);
       setUrlInput("");
       setYoutubeSearchResults([]);
@@ -417,7 +420,7 @@ export default function SetSongRow({
             >
               <SpotifyIcon />
             </button>
-          ) : isAdmin ? (
+          ) : canEditLinks ? (
             <button
               onClick={() => toggleAdding("spotify")}
               className={`rounded-lg p-1.5 transition-colors ${addingField === "spotify" ? "bg-green-50 text-green-500" : "text-green-500 border border-dashed border-green-300 hover:bg-green-50 hover:border-green-400"}`}
@@ -436,7 +439,7 @@ export default function SetSongRow({
             >
               <YoutubeIcon />
             </button>
-          ) : isAdmin ? (
+          ) : canEditLinks ? (
             <button
               onClick={() => toggleAdding("youtube")}
               className={`rounded-lg p-1.5 transition-colors ${addingField === "youtube" ? "bg-red-50 text-red-500" : "text-red-400 border border-dashed border-red-300 hover:bg-red-50 hover:text-red-500 hover:border-red-400"}`}
@@ -697,7 +700,7 @@ export default function SetSongRow({
             >
               {saving ? "Saving…" : "Save"}
             </button>
-            {chartError && addingField === "chord" && <span className="text-xs text-red-500">{chartError}</span>}
+            {saveError && <span className="text-xs text-red-500">{saveError}</span>}
             <button
               onClick={() => { setAddingField(null); setUrlInput(""); setYoutubeSearchResults([]); }}
               className="text-xs text-zinc-400 hover:text-zinc-600"
