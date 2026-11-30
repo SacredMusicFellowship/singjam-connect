@@ -225,6 +225,11 @@ export default function SongEditor({
   const seededRecordingArtistEntries: RecordingArtistEntry[] = initialRecordingArtistEntries.length
     ? initialRecordingArtistEntries
     : allArtists.filter((a) => a.name.toLowerCase() === (song?.display_artist ?? "").toLowerCase()).map((a) => ({ id: a.id, year: null, youtube_url: null }));
+  // A video saved on the song itself (from a set before it had a recording)
+  // shows on the first recording, and moves there when the song is saved.
+  if (song?.youtube_url && seededRecordingArtistEntries.length && !seededRecordingArtistEntries.some((e) => e.youtube_url)) {
+    seededRecordingArtistEntries[0] = { ...seededRecordingArtistEntries[0], youtube_url: song.youtube_url };
+  }
   const [recordingArtists, setRecordingArtists] = useState<RecordingArtistEntry[]>(seededRecordingArtistEntries);
 
   // Production
@@ -1314,7 +1319,7 @@ function SortableArtistRow({
             onClick={() => onPasteSpotifySave(e.id, pasteSpotifyValue.trim())}
             className="shrink-0 rounded border border-green-400 bg-white px-2 py-1 text-xs text-green-700 hover:bg-green-50 disabled:opacity-40"
           >
-            Save
+            Use
           </button>
         </div>
       )}
