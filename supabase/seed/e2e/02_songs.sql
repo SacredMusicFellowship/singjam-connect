@@ -12,7 +12,7 @@ insert into public.people (id, name) values
   ('a55458db-5e7f-43cc-b9ce-f8e242e553f5', 'Hugo Marchbank'),
   ('8720f211-64a8-4e56-abfe-8c2a4876806d', 'Iris Pemberley'),
   ('4b4825cc-e692-47ea-8d31-d18160eba3a7', 'Jasper Quaid'),
-  ('44250ba2-22da-4cfe-9e97-592df868fe71', 'Derviş Hasan Nuri');
+  ('0ee970f2-2774-4b53-8a95-aca1e3088700', 'Derviş Hasan Yıldız');
 
 insert into public.artists (id, name) values
   ('3fae6589-67ea-4042-934f-e3e3cb0b8628', 'The Paper Moons'),
@@ -69,7 +69,7 @@ insert into public.songs (id, title, slug, display_artist, first_line, year, ton
   ('13c34905-c89b-40f2-8ff5-043794ad1dc0', 'Glass Half Full', 'glass-half-full-ada-brightwater-celeste-windham', 'Juniper & the Jackdaws', 'Pour another, it''s all good', 2009, 'Major', '3/4', 'Ballad', null, null, null),
   ('07d0b5ae-b14a-4591-bd45-d9f74bdf69c8', 'Island Morning', 'island-morning-felix-ambersmith', 'Marigold Station', 'Coffee and the sound of waves', 1963, 'Dorian', '6/8', 'Ballad', null, null, null),
   ('66c4b908-4e71-4607-a175-41c189c08ece', 'We Sing Together', 'we-sing-together-celeste-windham-felix-ambersmith', 'The Lowland Lanterns', 'No one''s voice is wrong in here', 1963, 'Mixolydian', '3/4', 'Banger', null, null, null),
-  ('0daf1f09-9e37-4ad9-be56-a1ceadce641e', 'Gönül Bahçesinde Açan Gül', 'gonul-bahcesinde-acan-gul-dervis-hasan-nuri', null, null, null, null, null, null, null, null, 'https://dilbeyti.com/en/besteler/99999');
+  ('0daf1f09-9e37-4ad9-be56-a1ceadce641e', 'Gönül Bahçesinde Açan Gül', 'gonul-bahcesinde-acan-gul-dervis-hasan-yildiz', null, null, null, null, null, null, null, null, 'https://dilbeyti.com/en/besteler/99999');
 
 insert into public.song_composers (song_id, person_id) values
   ('0ab7734e-4e55-4678-8c51-33b8c8b3468e', '8720f211-64a8-4e56-abfe-8c2a4876806d'),
@@ -133,7 +133,7 @@ insert into public.song_composers (song_id, person_id) values
   ('66c4b908-4e71-4607-a175-41c189c08ece', 'e1ad2f8c-906d-4007-bf7e-a108cebe6e83');
 
 insert into public.song_lyricists (song_id, person_id) values
-  ('0daf1f09-9e37-4ad9-be56-a1ceadce641e', '44250ba2-22da-4cfe-9e97-592df868fe71');
+  ('0daf1f09-9e37-4ad9-be56-a1ceadce641e', '0ee970f2-2774-4b53-8a95-aca1e3088700');
 
 insert into public.song_recording_artists (song_id, artist_id, year, position) values
   ('0ab7734e-4e55-4678-8c51-33b8c8b3468e', '3fae6589-67ea-4042-934f-e3e3cb0b8628', 1996, 0),

@@ -75,7 +75,7 @@ export type IlahiFixture = { people: PersonRow[]; song: SongRow; songComposers: 
 
 export function buildIlahi(ctx: FixtureContext): IlahiFixture {
   const title = "Gönül Bahçesinde Açan Gül";
-  const poet = { id: ctx.id("person", "Derviş Hasan Nuri"), name: "Derviş Hasan Nuri" };
+  const poet = { id: ctx.id("person", "Derviş Hasan Yıldız"), name: "Derviş Hasan Yıldız" };
   const id = ctx.id("song", title);
   return {
     people: [poet],

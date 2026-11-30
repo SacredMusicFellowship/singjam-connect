@@ -11,6 +11,15 @@ describe("browseEntityRow", () => {
     expect(browseEntityRow({ kind: "text", key: "etz-chayim-hi", name: "Etz Chayim Hi", song_count: 2 }).href).toBe("/texts/etz-chayim-hi");
     expect(browseEntityRow({ kind: "show", key: "the-sound-of-music", name: "The Sound of Music", song_count: 3 }).detail).toBe("Show · 3 songs");
   });
+  it("links a tag's page and names a maqam or usul by its family", () => {
+    expect(browseEntityRow({ kind: "mode", key: "hicaz", name: "Hicaz", song_count: 3, family: "Maqam" })).toEqual({
+      id: "mode:hicaz", href: "/modes/hicaz", name: "Hicaz", detail: "Maqam · 3 songs",
+    });
+    expect(browseEntityRow({ kind: "rhythm", key: "sofyan", name: "Sofyan", song_count: 1, family: "Usul" }).detail).toBe("Usul · 1 song");
+    expect(browseEntityRow({ kind: "mode", key: "dorian", name: "Dorian", song_count: 2, family: "Church modes" }).detail).toBe("Mode · 2 songs");
+    expect(browseEntityRow({ kind: "form", key: "ilahi", name: "Ilahi", song_count: 24, family: null })).toMatchObject({ href: "/forms/ilahi", detail: "Form · 24 songs" });
+    expect(browseEntityRow({ kind: "community", key: "jerrahi", name: "Jerrahi", song_count: 5 }).detail).toBe("Community · 5 songs");
+  });
 });
 
 describe("searchBrowseEntities", () => {

@@ -27,6 +27,13 @@ describe("normalizeSearch", () => {
     expect(normalizeSearch("ﬁne ﭏ")).toBe("fine אל");
   });
 
+  it("reads the Turkish dotless ı and dotted İ as i", () => {
+    expect(normalizeSearch("Niyazi Mısri")).toBe("niyazi misri");
+    expect(normalizeSearch("Uyanmaz Mısın")).toBe("uyanmaz misin");
+    expect(normalizeSearch("İlahi")).toBe("ilahi");
+    expect(normalizeSearch("Uşşak")).toBe("ussak");
+  });
+
   it("normalizes a punctuation-only string to blank space", () => {
     expect(normalizeSearch("!!! — …")).toBe("  ");
   });
