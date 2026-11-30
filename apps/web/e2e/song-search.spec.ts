@@ -45,7 +45,7 @@ test("an ilahi's card names its maqam, usul and poet, and its score sits in the 
   await page.goto(`/search?q=${encodeURIComponent(ilahi.title)}`);
 
   const card = page.getByRole("link", { name: ilahi.title, exact: true }).first().locator("xpath=ancestor::div[contains(@class, 'rounded-2xl')][1]");
-  await expect(card).toContainText("(Derviş Hasan Nuri)", { timeout: 30_000 });
+  await expect(card).toContainText("(Derviş Hasan Yıldız)", { timeout: 30_000 });
   await expect(card).toContainText("Maqam: Hicaz · Usul: Sofyan");
   await card.getByRole("link", { name: "Hicaz" }).click();
   await expect(page).toHaveURL(/\/modes\/hicaz$/);
@@ -55,4 +55,25 @@ test("an ilahi's card names its maqam, usul and poet, and its score sits in the 
   await expect(page.getByRole("link", { name: "Score" }).first()).toHaveAttribute("href", ilahi.score_url!);
   await expect(page.getByText("Maqam", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sofyan" })).toBeVisible();
+});
+
+test("typing a Turkish name without its letters finds the poet's page", async ({ page }) => {
+  await page.goto("/search");
+  await page.getByPlaceholder(/search by title/i).fill("Hasan Yildiz");
+
+  const row = page.getByRole("list", { name: "Matching pages" }).getByRole("link", { name: /Derviş Hasan Yıldız/ });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await expect(row).toContainText("Songwriter · 1 song");
+});
+
+test("a maqam's other name offers its page, named by its family", async ({ page }) => {
+  await page.goto("/search");
+  await page.getByPlaceholder(/search by title/i).fill("Hijaz");
+
+  const row = page.getByRole("list", { name: "Matching pages" }).getByRole("link", { name: /Hicaz/ });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await expect(row).toContainText("Maqam · 1 song");
+  await row.click();
+  await expect(page).toHaveURL(/\/modes\/hicaz$/);
+  await expect(page.getByRole("heading", { name: "Hicaz" })).toBeVisible();
 });
