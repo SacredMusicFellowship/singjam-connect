@@ -32,6 +32,13 @@ describe("songSavePayload", () => {
     expect(build({}).fields).not.toHaveProperty("card_line");
   });
 
+  it("sends the song's own scripture, an empty list to clear it, and leaves it alone when absent", () => {
+    expect(build()).not.toHaveProperty("sources");
+    expect(build({ sources: [] }).sources).toEqual([]);
+    expect(build({ sources: [{ corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, verse_end: 2, relation: "quoted" }] }).sources).toEqual([
+      { corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, chapter_end: null, verse_end: 2, citation: null, relation: "quoted" },
+    ]);
+  });
   it("sends where the notes came from only when given", () => {
     expect(build({ notesSource: "wikipedia" }).fields).toMatchObject({ notes_source: "wikipedia" });
     expect(build({}).fields).not.toHaveProperty("notes_source");

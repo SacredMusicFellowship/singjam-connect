@@ -128,21 +128,38 @@ describe("loadBrowseEntity scripture", () => {
       { id: "1", text_id: "watts", corpus: "tanakh", book: "Psalms", chapter_start: 90, verse_start: null, relation: "metrical" },
       { id: "2", text_id: "hinei", corpus: "tanakh", book: "Psalms", chapter_start: 133, verse_start: 1, relation: "quoted" },
     ],
-    songs: [{ id: "s1", text_id: "watts", tune_id: "st-anne" }, { id: "s2", text_id: "hinei", tune_id: null }],
+    song_sources: [
+      { id: "3", song_id: "s3", corpus: "tanakh", book: "Psalms", chapter_start: 90, verse_start: 12, relation: "quoted" },
+      { id: "4", song_id: "s4", corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, relation: "quoted" },
+      { id: "5", song_id: "s5", corpus: "apocrypha", book: "Sirach", chapter_start: 44, verse_start: 1, relation: "quoted" },
+    ],
+    songs: [
+      { id: "s1", text_id: "watts", tune_id: "st-anne" }, { id: "s2", text_id: "hinei", tune_id: null },
+      { id: "s3", text_id: "watts", tune_id: "st-anne" }, { id: "s4", text_id: null, tune_id: null }, { id: "s5", text_id: null, tune_id: null },
+    ],
   });
   it("lists a chapter's settings with a link to read it", async () => {
     const e = await loadBrowseEntity(db, "scripture", "psalms/90");
     expect(e?.name).toBe("Psalm 90");
-    expect(e?.songIds).toEqual(["s1"]);
+    expect(e?.songIds).toEqual(["s1", "s3"]);
     expect(e?.roles.get("s1")).toBe("After Psalm 90");
+    // A song's own quotation of the psalm leads over its text's metrical version.
+    expect(e?.roles.get("s3")).toBe("Psalm 90:12");
     expect(e?.readUrl?.href).toBe("https://www.sefaria.org/Psalms.90?lang=bi");
     expect(e?.parents).toEqual([{ name: "Psalms", slug: "psalms", type: "scripture" }]);
   });
   it("lists a book's chapters and leaves the passage off cards that already show it", async () => {
     const e = await loadBrowseEntity(db, "scripture", "psalms");
-    expect(e?.children.map((c) => c.slug)).toEqual(["psalms/90", "psalms/133"]);
+    expect(e?.children.map((c) => c.slug)).toEqual(["psalms/90", "psalms/121", "psalms/133"]);
+    expect(e?.songIds).toEqual(["s1", "s2", "s3", "s4"]);
     expect(e?.roles.has("s2")).toBe(false);
+    expect(e?.roles.has("s4")).toBe(false);
     expect(await loadBrowseEntity(db, "scripture", "masnavi")).toBeNull();
+  });
+  it("opens a book of the Apocrypha", async () => {
+    const e = await loadBrowseEntity(db, "scripture", "sirach");
+    expect(e?.subtitle).toBe("Apocrypha");
+    expect(e?.songIds).toEqual(["s5"]);
   });
 });
 

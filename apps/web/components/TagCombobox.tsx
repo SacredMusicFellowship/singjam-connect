@@ -2,7 +2,8 @@
 
 import { useState, useRef } from "react";
 
-type Item = { id: string; name: string };
+// `keywords` are matched as well as the name; `hint` shows under it.
+type Item = { id: string; name: string; keywords?: string; hint?: string };
 
 export default function TagCombobox({
   label,
@@ -28,7 +29,7 @@ export default function TagCombobox({
     : options.filter(
         (o) =>
           !selected.includes(o.id) &&
-          o.name.toLowerCase().includes(query.toLowerCase())
+          (o.name.toLowerCase().includes(query.toLowerCase()) || !!o.keywords?.toLowerCase().includes(query.toLowerCase()))
       );
 
   function add(id: string) {
@@ -103,6 +104,7 @@ export default function TagCombobox({
                   className="w-full px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-50 transition-colors"
                 >
                   {item.name}
+                  {item.hint && <span className="block text-xs text-zinc-400">{item.hint}</span>}
                 </button>
               </li>
             ))}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import TagCombobox from "@/components/TagCombobox";
 import { createText, createTune } from "@/components/catalog/catalogWrites";
 
-type Option = { id: string; name: string; slug: string };
+type Option = { id: string; name: string; slug: string; keywords?: string; hint?: string };
 type Lookup = { id: string; name: string };
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

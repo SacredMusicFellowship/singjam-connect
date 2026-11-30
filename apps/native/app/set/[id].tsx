@@ -502,7 +502,11 @@ function SongRow({
                 className="ml-2 flex-row items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-200 bg-white"
                 accessibilityLabel="Score"
               >
-                <Text className="text-xs font-medium text-zinc-600">Score</Text>
+                {/* "Chords" hidden under "Score" so both pills are the same width */}
+                <View>
+                  <Text className="text-xs font-medium opacity-0" aria-hidden>Chords</Text>
+                  <Text className="absolute inset-0 text-center text-xs font-medium text-zinc-600">Score</Text>
+                </View>
                 <Ionicons name="open-outline" size={11} color="#a1a1aa" />
               </TouchableOpacity>
             ) : null}

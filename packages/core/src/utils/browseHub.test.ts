@@ -48,6 +48,12 @@ describe("loadBrowseHub", () => {
         { id: "s1", text_id: "ps90" }, { id: "s2", text_id: "ps133" }, { id: "s3", text_id: "ps133" },
         { id: "s4", text_id: "etz" }, { id: "s5", text_id: "grace" },
       ],
+      // Songs that set scripture themselves, without a text.
+      song_sources: [
+        { song_id: "s2", book: "Psalms" },
+        { song_id: "s6", book: "Psalms" },
+        { song_id: "s7", book: "Sirach" },
+      ],
     },
     {
       tag_song_counts: [{ tag_id: "rock", songs: 5 }, { tag_id: "classic", songs: 3 }, { tag_id: "folk", songs: 7 }, { tag_id: "hymn", songs: 2 }],
@@ -65,13 +71,14 @@ describe("loadBrowseHub", () => {
     expect(hub.sections.find((s) => s.type === "genre")?.all.map((c) => c.label)).toEqual(["Folk", "Rock", "Classic Rock"]);
   });
 
-  it("lists books of scripture in canonical order, counting each song once", async () => {
+  it("lists books of scripture in canonical order, counting each song once, from its text or itself", async () => {
     const hub = await loadBrowseHub(db);
     expect(hub.scripture).toEqual([
       { href: "/scripture/1-chronicles", label: "1 Chronicles", count: 1 },
-      { href: "/scripture/psalms", label: "Psalms", count: 3 },
+      { href: "/scripture/psalms", label: "Psalms", count: 4 },
       { href: "/scripture/proverbs", label: "Proverbs", count: 1 },
       { href: "/scripture/lamentations", label: "Lamentations", count: 1 },
+      { href: "/scripture/sirach", label: "Sirach", count: 1 },
     ]);
   });
 

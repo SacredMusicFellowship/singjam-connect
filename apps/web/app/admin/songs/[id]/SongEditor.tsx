@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import CatalogLinkField from "@/components/catalog/CatalogLinkField";
+import ScriptureSourceForm from "@/components/catalog/ScriptureSourceForm";
 import { createText, createTune } from "@/components/catalog/catalogWrites";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { songSavePayload } from "@/lib/songSavePayload";
-import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef } from "@singjam/core";
+import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef, formatSourceRef, scriptureSearchText, songSourceRefs, sortSources } from "@singjam/core";
 import {
   DndContext,
   PointerSensor,
@@ -95,6 +96,7 @@ type Song = {
   song_recording_artists: { artist_id: string; year: number | null; position: number | null; youtube_url: string | null; spotify_url: string | null }[];
   song_alternate_titles: AltTitle[];
   song_productions: { production_id: string }[];
+  song_sources?: SourceRef[];
   enrichment_proposal?: Proposal | null;
 };
 
@@ -120,7 +122,7 @@ type Props = {
   allCommunities: Lookup[];
   allModes: Lookup[];
   allRhythms: Lookup[];
-  allTexts: { id: string; title: string; slug: string }[];
+  allTexts: { id: string; title: string; slug: string; text_sources?: SourceRef[] }[];
   allTunes: { id: string; slug: string; tune_label: string }[];
   allPeople: Lookup[];
   allArtists: Lookup[];
@@ -200,16 +202,11 @@ export default function SongEditor({
   const [tuneId, setTuneId] = useState<string>(song?.tune_id ?? "");
   const [allTexts, setAllTexts] = useState(initialTexts);
   const [allTunes, setAllTunes] = useState(initialTunes);
-  // The text's first quoted source, which a card without a named tune shows.
-  const [textSource, setTextSource] = useState<SourceRef | null>(null);
-  useEffect(() => {
-    if (!textId) { setTextSource(null); return; }
-    let live = true;
-    supabase.from("text_sources").select("corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation")
-      .eq("text_id", textId).neq("relation", "inspired").order("id")
-      .then(({ data }) => { if (live) setTextSource(((data ?? []) as SourceRef[])[0] ?? null); });
-    return () => { live = false; };
-  }, [textId, supabase]);
+  // Scripture the song sets itself (migration 260), and the scripture its text sets.
+  const [sources, setSources] = useState<SourceRef[]>(song?.song_sources ?? []);
+  const textSources = allTexts.find((t) => t.id === textId)?.text_sources ?? [];
+  // The source a card without a named tune shows: the song's own or its text's.
+  const cardSource = songSourceRefs(sources, textSources).find((r) => r.relation !== "inspired") ?? null;
 
   const initialComposerIds = song?.song_composers.map((x) => x.person_id) ?? [];
   const initialLyricistIds = song?.song_lyricists.map((x) => x.person_id) ?? [];
@@ -342,7 +339,7 @@ export default function SongEditor({
     recordingArtists: recordingArtists.map((r, i) => ({ name: allArtists.find((a) => a.id === r.id)?.name ?? "", year: r.year, position: i })).filter((r) => r.name),
     identity: {
       tune: allTunes.find((t) => t.id === tuneId)?.tune_label ?? null,
-      source: textSource,
+      source: cardSource,
       first_line: firstLine || null,
       hook: hook || null,
       // Where a traditional song comes from, as last saved (song_origins, migration 233).
@@ -364,7 +361,7 @@ export default function SongEditor({
     title, displayArtist, firstLine, hook, notes, geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, tonalities, meters, vibe,
     [...composers], [...lyricists], pendingComposerNames, pendingLyricistNames, recordingArtists, pendingRecordingArtists,
     isFromProduction, [...productions], pendingProductionNames, productionYears, genres, themes, cultures, languages,
-    forms, occasions, communities, maqams, usuls, composerTraditionalCulture, lyricistTraditionalCulture, cardLine, textId, tuneId,
+    forms, occasions, communities, maqams, usuls, composerTraditionalCulture, lyricistTraditionalCulture, cardLine, textId, tuneId, sources,
   ]);
   const [savedSnapshot, setSavedSnapshot] = useState(formSnapshot);
 
@@ -649,6 +646,7 @@ export default function SongEditor({
             composerTraditionalCulture, lyricistTraditionalCulture, recordingArtists, pendingRecordingArtists,
             productions, pendingProductionNames, productionYears,
             hadRecordingArtists: (song?.song_recording_artists.length ?? 0) > 0,
+            sources,
           },
           { people: allPeople, artists: allArtists },
         ),
@@ -1071,6 +1069,29 @@ export default function SongEditor({
         <TagPillsField label="Occasions" value={occasions} onChange={setOccasions} suggestions={allOccasions.map((o) => o.name)} allowNew placeholder="Search occasions…" />
         <TagPillsField label="Communities" value={communities} onChange={setCommunities} suggestions={allCommunities.map((c) => c.name)} allowNew placeholder="Search communities…" />
       </section>
+      {/* Scripture */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-slate-700">Scripture</h2>
+        <p className="text-xs text-slate-500">Passages this song sets. Scripture its text sets is added on the text, so every tune of those words shares it.</p>
+        {sources.length > 0 && (
+          <ul className="space-y-1">
+            {sortSources(sources).map((r, i) => (
+              <li key={i} className="flex items-center gap-2 text-sm text-slate-700">
+                {formatSourceRef(r)}
+                <span className="text-slate-400">{r.relation}</span>
+                <button type="button" aria-label={`Remove ${formatSourceRef(r)}`} onClick={() => setSources((prev) => prev.filter((x) => x !== r))} className="text-slate-400 hover:text-red-600">✕</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ScriptureSourceForm onAdd={(r) => setSources((prev) => [...prev, r])} />
+        {textSources.length > 0 && (
+          <p className="text-xs text-slate-500">
+            From its text: {sortSources(textSources).map(formatSourceRef).join(" · ")}
+          </p>
+        )}
+      </section>
+
       {/* Text & tune */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
         <h2 className="text-sm font-semibold text-slate-700">Text &amp; tune</h2>
@@ -1079,7 +1100,11 @@ export default function SongEditor({
           <CatalogLinkField
             kind="text"
             songTitle={title}
-            options={allTexts.map((t) => ({ id: t.id, name: t.title, slug: t.slug }))}
+            options={allTexts.map((t) => ({
+              id: t.id, name: t.title, slug: t.slug,
+              keywords: scriptureSearchText(t.text_sources ?? []),
+              hint: sortSources(t.text_sources ?? []).map(formatSourceRef).filter(Boolean).join(" · ") || undefined,
+            }))}
             value={textId}
             savedValue={song?.text_id ?? ""}
             onChange={setTextId}
