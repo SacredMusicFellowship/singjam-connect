@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, scenario, test } from "./fixtures";
 import { openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
@@ -23,4 +23,23 @@ test("a member creates a set, adds a song and deletes the set", async ({ page, f
   await page.getByRole("button", { name: "Yes, delete" }).click();
   await expect(page).toHaveURL(/\/sets/, { timeout: 15_000 });
   await expect.poll(async () => (await admin.from("sets").select("id").eq("id", set!.id)).data?.length).toBe(0);
+});
+
+test("a song in a maqam shows the maqam beside its set key, as in E Hicaz", async ({ page, freshMember }) => {
+  const ilahi = scenario.songs.find((s) => s.score_url)!;
+  const { data: set, error } = await admin.from("sets").insert({ name: "Meşk night", owner_user_id: freshMember.id }).select("id").single();
+  if (error || !set) throw error;
+  const { error: rowError } = await admin
+    .from("set_songs")
+    .insert({ set_id: set.id, song_id: ilahi.id, position: 0, key_note: "E", added_by_user_id: freshMember.id });
+  if (rowError) throw rowError;
+
+  await openPage(page, `/set/${set.id}`);
+  const keyLine = page.getByLabel(`Key for ${ilahi.title}`).locator("xpath=../..");
+  await expect(page.getByLabel(`Key for ${ilahi.title}`)).toHaveValue("E");
+  await expect(keyLine).toContainText("Hicaz");
+  // The line under the title leaves the maqam to the key and keeps the usul.
+  const row = keyLine.locator("xpath=..");
+  await expect(row).toContainText("Usul: Sofyan");
+  await expect(row).not.toContainText("Maqam: Hicaz");
 });

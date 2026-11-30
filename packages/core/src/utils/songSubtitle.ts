@@ -55,10 +55,11 @@ export type CardIdentity = {
 
 // "Maqam: Hicaz · Usul: Sofyan" (migration 256). A family named in the singular
 // leads its value ("Raga: Yaman"); one named in the plural doesn't ("Tone 8").
-export function songModeCredits(identity: CardIdentity): CardCredit[] {
+// `omitMaqam` leaves the maqam out where it already shows beside a set's key.
+export function songModeCredits(identity: CardIdentity, omitMaqam = false): CardCredit[] {
   const lead = (family: string | null | undefined) => (family && !family.endsWith("s") ? `${family}: ` : undefined);
   const out: CardCredit[] = [];
-  if (identity?.maqam) out.push({ lead: lead(identity.maqam_family), text: identity.maqam, link: { kind: "mode", key: identity.maqam } });
+  if (identity?.maqam && !omitMaqam) out.push({ lead: lead(identity.maqam_family), text: identity.maqam, link: { kind: "mode", key: identity.maqam } });
   if (identity?.usul) out.push({ lead: lead(identity.usul_family), text: identity.usul, sep: " · ", link: { kind: "rhythm", key: identity.usul } });
   return out;
 }
@@ -138,6 +139,7 @@ export function songCardCredits(o: {
   cultures: string[];
   recordingArtists: { name: string; year: number | null; position?: number | null }[] | null | undefined;
   identity?: CardIdentity;
+  omitMaqam?: boolean;
 }): { writers: CardCredit[]; line: CardCredit[] } {
   const named = o.composers.filter((c) => c.toLowerCase() !== "traditional");
   const traditional = named.length < o.composers.length && !o.identity?.tune;
@@ -173,7 +175,7 @@ export function songCardCredits(o: {
     case "hook": return { writers, line: one(hookCredit(o.identity)) };
     case "none": return { writers, line: [] };
   }
-  if (o.identity?.maqam || o.identity?.usul) return { writers, line: songModeCredits(o.identity) };
+  if (o.identity?.maqam || o.identity?.usul) return { writers, line: songModeCredits(o.identity, o.omitMaqam) };
   if (!(o.knownByRecording ?? knownByRecording(o.byline, o.displayArtist))) {
     return { writers, line: one(songCardIdentity(o.identity, o.title)) };
   }
@@ -203,7 +205,7 @@ export type SongCardData = {
 };
 
 // songRowText from a song's card data: what every compact list and set row shows.
-export function cardRowText(o: { title: string; displayArtist: string | null; productions?: string[] | null; card: SongCardData }) {
+export function cardRowText(o: { title: string; displayArtist: string | null; productions?: string[] | null; card: SongCardData; omitMaqam?: boolean }) {
   return songRowText({
     title: o.title,
     byline: o.card.byline,
@@ -213,6 +215,7 @@ export function cardRowText(o: { title: string; displayArtist: string | null; pr
     recordingArtists: o.card.recording_artists,
     identity: o.card.card_identity,
     productions: o.productions,
+    omitMaqam: o.omitMaqam,
   });
 }
 

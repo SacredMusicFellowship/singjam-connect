@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ConfidencePicker from "@/components/ConfidencePicker";
-import { CONFIDENCE_STYLES, hasLeadVoice, cardRowText, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_SONG_NOTE_MAX, shownPeopleCount } from "@singjam/core";
+import { CONFIDENCE_STYLES, hasLeadVoice, cardRowText, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_SONG_NOTE_MAX, setSongTonality, shownPeopleCount } from "@singjam/core";
 import RoleSelect from "@/components/RoleSelect";
 import PillSelect, { StackedLabels } from "@/components/PillSelect";
 import ChordsLink from "@/components/ChordsLink";
@@ -100,7 +100,8 @@ export default function SetSongRow({
     .filter(Boolean) as string[];
   const card = song.songs.card;
   // Writers in brackets and the line under the title, by the same rules as every other song list.
-  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card }) : null;
+  // The maqam shows beside the key ("E Hicaz"), so the line under the title leaves it out.
+  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card, omitMaqam: !isPublicViewer }) : null;
 
   const fieldMap: Record<NonNullable<AddingField>, "youtube_url" | "spotify_url" | "chord_chart_url"> = {
     youtube: "youtube_url",
@@ -263,7 +264,8 @@ export default function SetSongRow({
   const showPeople = (leadParticipants.length > 0 || supportParticipants.length > 0 || learnParticipants.length > 0 || (canManage && participants.length > 0));
   const showPlayed = canManage || song.played;
   const showRole = !!currentUserId && !!myConfidence;
-  const showKeyLine = canManage || (!isPublicViewer && !!(song.key_note || song.songs.tonality));
+  const tonality = setSongTonality(song.songs);
+  const showKeyLine = canManage || (!isPublicViewer && !!(song.key_note || tonality));
 
   // Your own name is bolder so you can find yourself on a busy card.
   const ownWeight = (userId: string) => (userId === currentUserId ? "font-bold" : "font-medium");
@@ -320,8 +322,8 @@ export default function SetSongRow({
                 </span>
               )
             )}
-            {!isPublicViewer && song.songs.tonality && (
-              <span className="text-xs text-zinc-500">{song.songs.tonality}</span>
+            {!isPublicViewer && tonality && (
+              <span className="text-xs text-zinc-500">{tonality}</span>
             )}
             </span>
             )}
