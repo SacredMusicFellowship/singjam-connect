@@ -51,6 +51,27 @@ describe("songCreditLines", () => {
     });
     expect(yedid[0].groups[1]).toEqual([{ text: "Sefer Charedim (Venice, 1601)", link: { kind: "text", key: "yedid-nefesh" } }]);
   });
+  it("shows a song's own scripture, with no text, and prefers it to its text's on a tie", () => {
+    const own = songCreditLines({
+      composers: [p("Ana Reyes")], lyricists: [p("Ana Reyes")], musicCultures: [], lyricsCultures: [],
+      sources: [{ book: "Psalms", chapter_start: 121, verse_start: 1, verse_end: 2, relation: "quoted" }],
+    });
+    expect(own[0]).toEqual({ label: "Words", groups: [
+      [{ text: "Ana Reyes", link: { kind: "person", key: "Ana Reyes" } }],
+      [{ text: "Psalm 121:1–2", link: { kind: "scripture", key: "psalms/121" } }],
+    ] });
+    const both = songCreditLines({
+      composers: [p("Ana Reyes")], lyricists: [p("Isaac Watts")], musicCultures: [], lyricsCultures: [],
+      text: { slug: "o-god", songs: [{ count: 1 }], text_sources: [{ book: "Psalms", chapter_start: 90, verse_start: null, relation: "metrical" }] },
+      sources: [{ book: "Isaiah", chapter_start: 40, verse_start: 31, relation: "metrical" }],
+    });
+    expect(both[0].groups[1]).toEqual([{ text: "after Isaiah 40:31", link: { kind: "scripture", key: "isaiah/40" } }]);
+    const ownCitation = songCreditLines({
+      composers: [p("Ana Reyes")], lyricists: [p("Ana Reyes")], musicCultures: [], lyricsCultures: [],
+      sources: [{ book: null, chapter_start: null, verse_start: null, citation: "Kabbalat Shabbat", relation: "quoted" }],
+    });
+    expect(ownCitation[0].groups[1]).toEqual([{ text: "Kabbalat Shabbat", link: null }]);
+  });
   it("dates the words and the music at their precision", () => {
     const lines = songCreditLines({
       composers: [p("Rowland H. Prichard")], lyricists: [p("Charles Wesley")], musicCultures: [], lyricsCultures: [],

@@ -27,6 +27,7 @@ import {
   ENRICHMENT_WAIT_MS,
   songCreditLines,
   type CreditTextRef,
+  type SourceRef,
   type CreditTune,
   bylineCredits,
   songOrigin,
@@ -98,6 +99,8 @@ type SongDetail = {
   altTitles: string[];
   // "Words:" and "Tune:" lines, for a song linked to a text or tune.
   textRef: CreditTextRef;
+  // Scripture the song sets itself, beside its text's.
+  sources: SourceRef[];
   tuneRef: CreditTune;
   composers: string[];
   lyricists: string[];
@@ -314,6 +317,7 @@ export default function SongDetailScreen() {
           song_tags(context, tags(name, type, slug)),
           song_recording_artists(year, position, youtube_url, spotify_url, artists(name, slug)),
           song_productions(productions(name, year, slug)),
+          song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
           texts(slug, year, year_precision, songs(count), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
           tunes(name, slug, year, year_precision)
         `)
@@ -374,6 +378,7 @@ export default function SongDetailScreen() {
       vibe: s.vibe ?? null,
       altTitles: (s.song_alternate_titles ?? []).map((x: any) => x.title).filter(Boolean),
       textRef: s.texts ?? null,
+      sources: s.song_sources ?? [],
       tuneRef: s.tunes ?? null,
       composers: sortByLastName((s.song_composers ?? []).map((x: any) => x.people?.name).filter(Boolean)),
       lyricists: sortByLastName((s.song_lyricists ?? []).map((x: any) => x.people?.name).filter(Boolean)),
@@ -589,7 +594,7 @@ export default function SongDetailScreen() {
     composers: song.composers.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
     lyricists: song.lyricists.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
     musicCultures: song.musicCultures, lyricsCultures: song.lyricsCultures, origin: song.origin,
-    text: song.textRef, tune: song.tuneRef,
+    text: song.textRef, tune: song.tuneRef, sources: song.sources,
   });
   const hasMusicalProps = tonalityPills.length > 0 || meterPills.length > 0 || !!song.vibe || song.modeRows.length > 0;
   const hasTags = song.tagLists.length > 0;

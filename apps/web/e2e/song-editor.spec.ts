@@ -131,3 +131,47 @@ test("a song editor sets a song's maqam and usul, one of each", async ({ page })
     await admin.from("songs").delete().eq("id", song.id);
   }
 });
+
+test("a song editor adds a psalm to a song, and it shows on the song and on the psalm's page", async ({ page }) => {
+  const title = `Hills Check ${randomUUID().slice(0, 8)}`;
+  const { data: song, error } = await admin.from("songs").insert({ title }).select("id, slug").single();
+  if (error || !song) throw error;
+  try {
+    await openPage(page, `/song-editor/songs/${song.id}`);
+    await (await hydrated(page.getByLabel("Book or source"))).selectOption("Psalms");
+    await page.getByLabel("Chapter", { exact: true }).selectOption("121");
+    await page.getByLabel("Verse", { exact: true }).fill("1");
+    await page.getByLabel("To verse").fill("2");
+    await page.getByRole("button", { name: "Add source" }).click();
+    await expect(page.getByRole("button", { name: "Remove Psalm 121:1–2" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Save", exact: true }).first().click();
+    await expect.poll(async () => (await admin.from("song_sources").select("corpus, book, chapter_start, verse_start, verse_end, relation").eq("song_id", song.id)).data)
+      .toEqual([{ corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, verse_end: 2, relation: "quoted" }]);
+
+    await openPage(page, `/songs/${song.slug}`);
+    await expect(page.getByRole("link", { name: "Psalm 121:1–2" })).toHaveAttribute("href", "/scripture/psalms/121");
+
+    await openPage(page, "/scripture/psalms/121");
+    await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
+  } finally {
+    await admin.from("songs").delete().eq("id", song.id);
+  }
+});
+
+test("the text picker finds a text by the scripture it sets", async ({ page }) => {
+  const stamp = randomUUID().slice(0, 8);
+  const { data: text, error } = await admin.from("texts").insert({ title: `Harbour Psalm Text ${stamp}`.replace("Psalm ", ""), kind: "hymn" }).select("id, title").single();
+  if (error || !text) throw error;
+  const { data: song } = await admin.from("songs").insert({ title: `Picker Psalm ${stamp}` }).select("id").single();
+  try {
+    await admin.from("text_sources").insert({ text_id: text.id, corpus: "tanakh", book: "Psalms", chapter_start: 107, verse_start: 23, relation: "paraphrase" });
+    await openPage(page, `/song-editor/songs/${song!.id}`);
+    const search = await hydrated(page.getByPlaceholder("Search texts…"));
+    await search.fill("psalm 107");
+    await expect(page.getByRole("button", { name: new RegExp(text.title) })).toContainText("after Psalm 107:23");
+  } finally {
+    await admin.from("songs").delete().eq("id", song!.id);
+    await admin.from("texts").delete().eq("id", text.id);
+  }
+});

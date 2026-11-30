@@ -1,6 +1,7 @@
 import { localSupabaseKeys } from "@singjam/test-fixtures/local-supabase";
 
-export const E2E_PORT = 3100;
+// E2E_PORT lets a second checkout run the suite beside one already serving 3100.
+export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 
 // Every key the app reads, set to a local or fake value. Variables set here win over .env.local,

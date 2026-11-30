@@ -121,6 +121,7 @@ const SONG_SELECT = `
           song_alternate_titles(title),
           song_tags(context, tags(name, type, slug)),
           song_productions(productions(name, year, slug)),
+          song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
           texts(slug, year, year_precision, songs(count), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
           tunes(name, slug, year, year_precision)
         `;
@@ -351,6 +352,7 @@ export default function SongPageContent() {
   const creditLines = songCreditLines({
     composers: people(song.song_composers as any[]), lyricists: people(song.song_lyricists as any[]),
     musicCultures, lyricsCultures, origin, text: (song as any).texts, tune: (song as any).tunes,
+    sources: (song as any).song_sources,
   });
   const tagLists = (["genre", "form", "occasion", "community", "theme", "language", "culture"] as const)
     .map((type) => ({
