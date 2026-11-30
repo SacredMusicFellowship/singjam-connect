@@ -37,7 +37,11 @@ export default function ChordsLink({
         title={label}
       >
         {icon}
-        <span className={`font-medium text-zinc-600 ${size === "md" ? "text-sm" : "text-xs"}`}>{kind === "score" ? "Score" : "Chords"}</span>
+        {/* "Chords" hidden under "Score" so both pills are the same width */}
+        <span className={`grid justify-items-center font-medium text-zinc-600 ${size === "md" ? "text-sm" : "text-xs"}`}>
+          <span className="col-start-1 row-start-1">{kind === "score" ? "Score" : "Chords"}</span>
+          {kind === "score" && <span aria-hidden="true" className="invisible col-start-1 row-start-1">Chords</span>}
+        </span>
       </a>
     </>
   );
