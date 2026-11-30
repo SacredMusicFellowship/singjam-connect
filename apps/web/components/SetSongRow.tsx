@@ -27,7 +27,7 @@ export default function SetSongRow({
   song,
   canManage,
   canRemove,
-  isAdmin,
+  canEditLinks,
   isPublicViewer,
   participants,
   hasEligible,
@@ -52,7 +52,8 @@ export default function SetSongRow({
   canManage: boolean;
   /** Managers, or an editor removing a song they added. */
   canRemove: boolean;
-  isAdmin: boolean;
+  /** Admins and song editors can add a song's Spotify and YouTube links. */
+  canEditLinks: boolean;
   isPublicViewer: boolean;
   participants: Participant[];
   hasEligible: boolean;
@@ -419,7 +420,7 @@ export default function SetSongRow({
             >
               <SpotifyIcon />
             </button>
-          ) : isAdmin ? (
+          ) : canEditLinks ? (
             <button
               onClick={() => toggleAdding("spotify")}
               className={`rounded-lg p-1.5 transition-colors ${addingField === "spotify" ? "bg-green-50 text-green-500" : "text-green-500 border border-dashed border-green-300 hover:bg-green-50 hover:border-green-400"}`}
@@ -438,7 +439,7 @@ export default function SetSongRow({
             >
               <YoutubeIcon />
             </button>
-          ) : isAdmin ? (
+          ) : canEditLinks ? (
             <button
               onClick={() => toggleAdding("youtube")}
               className={`rounded-lg p-1.5 transition-colors ${addingField === "youtube" ? "bg-red-50 text-red-500" : "text-red-400 border border-dashed border-red-300 hover:bg-red-50 hover:text-red-500 hover:border-red-400"}`}

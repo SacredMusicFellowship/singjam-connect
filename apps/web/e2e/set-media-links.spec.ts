@@ -3,9 +3,9 @@ import { authFile, expect, refs, scenario, test } from "./fixtures";
 import { hydrated, openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
-test.use({ storageState: authFile("admin") });
+test.use({ storageState: authFile("editor") });
 
-const ownerId = refs.members.admin.profile.id;
+const ownerId = refs.members.editor.profile.id;
 const artist = scenario.artists[0];
 
 async function setWithNewSong(withRecording: boolean) {
@@ -37,7 +37,7 @@ async function cleanUp({ songId, setId }: { songId: string; setId: string }) {
   await admin.from("songs").delete().eq("id", songId);
 }
 
-test("an admin adds a Spotify link from a set and it's saved on the song's recording", async ({ page }) => {
+test("a song editor adds a Spotify link from a set and it's saved on the song's recording", async ({ page }) => {
   const ids = await setWithNewSong(true);
   try {
     await openPage(page, `/set/${ids.setId}`);

@@ -56,6 +56,7 @@ export default function SetDetail({
   isOwner,
   canManage = false,
   isAdmin,
+  canEditLinks,
   isPublicViewer = false,
   songKnowledge: initialSongKnowledge = [],
   canAccessJam = false,
@@ -72,6 +73,7 @@ export default function SetDetail({
   isOwner: boolean;
   canManage?: boolean;
   isAdmin: boolean;
+  canEditLinks: boolean;
   isPublicViewer?: boolean;
   songKnowledge?: SongKnowledge[];
   canAccessJam?: boolean;
@@ -702,7 +704,7 @@ export default function SetDetail({
         index={index}
         canManage={canManage}
         canRemove={canRemoveSetSong(isOwner, myRole, song.added_by_user_id, currentUserId)}
-        isAdmin={isAdmin}
+        canEditLinks={canEditLinks}
         isPublicViewer={isPublicViewer}
         participants={rowParticipants}
         hasEligible={hasEligible}
