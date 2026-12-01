@@ -402,3 +402,43 @@ describe("enrichSong — a prayer's Hebrew title and place in the siddur", () =>
     expect((fetch as any).mock.calls.filter(([u]: [string]) => u.includes("sefaria"))).toEqual([]);
   });
 });
+
+describe("enrichSong — the verse a Hebrew song quotes", () => {
+  const PSALM_133_1 = "שִׁ֥יר הַֽמַּעֲל֗וֹת לְדָ֫וִ֥ד הִנֵּ֣ה מַה־טּ֭וֹב וּמַה־נָּעִ֑ים שֶׁ֖בֶת אַחִ֣ים גַּם־יָֽחַד׃";
+  const sefaria = async (url: string) => {
+    const u = new URL(url);
+    if (u.hostname !== "www.sefaria.org") throw new Error("offline");
+    if (u.pathname.startsWith("/api/name/")) return { ok: true, json: async () => ({ completion_objects: [] }) };
+    const ref = decodeURIComponent(u.pathname.replace("/api/v3/texts/", "")).replace(/_/g, " ");
+    return { ok: true, json: async () => ({ ref, heRef: "x", versions: [{ language: "he", text: ref === "Psalms 133:1" ? PSALM_133_1 : "אֶשָּׂ֣א עֵ֭ינַי אֶל־הֶהָרִ֑ים" }] }) };
+  };
+  const song = {
+    title: "Hinei Ma Tov", display_artist: null, song_recording_artists: [], song_sources: [], first_line: "Hinei ma tov uma na'im shevet achim gam yachad",
+    add_hints: { known_as: "prayer", community: "Jewish" }, song_alternate_titles: [{ title: "הנה מה טוב" }],
+  };
+  const sourceWrites = (writes: { table: string; row: Row | Row[] }[]) => writes.filter((w) => w.table === "song_sources").map((w) => w.row);
+
+  it("saves the verse a model names once Sefaria's Hebrew of it holds the song's first line", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    answers.gpt = { scripture: hi("Psalms 121:1") };
+    answers.claude = { scripture: hi("Psalm 133:1") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(sourceWrites(writes)).toEqual([{
+      song_id: "song-1", corpus: "tanakh", book: "Psalms", chapter_start: 133, verse_start: 1, chapter_end: null, verse_end: null, relation: "quoted",
+    }]);
+  });
+
+  it("saves no verse the Hebrew doesn't confirm", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    answers.gpt = { scripture: hi("Psalms 121:1") };
+    answers.claude = { scripture: hi("Psalms 121:1") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(sourceWrites(writes)).toEqual([]);
+  });
+});

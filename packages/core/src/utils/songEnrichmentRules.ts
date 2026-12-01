@@ -31,6 +31,8 @@ export type ModelAnswer = {
   productions?: ModelField<string[]>;
   alternate_titles?: ModelField<string[]>;
   music_culture?: ModelField<string>;
+  // The Hebrew Bible passage the words quote ("Psalms 133:1"); used only once Sefaria's Hebrew confirms it.
+  scripture?: ModelField<string>;
   lyric_culture?: ModelField<string>;
   // Which of the tunes Hymnary prints the song's text to it's usually sung to,
   // asked separately in a review (askTune) once Hymnary has matched the text.

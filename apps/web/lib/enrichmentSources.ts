@@ -11,6 +11,7 @@ import {
   verifiedFirstLine,
   sefariaCandidates,
   sefariaFacts,
+  verseHoldsWords,
   wikidataFacts,
   WIKIDATA_SONG_TYPES,
   type SefariaFacts,
@@ -267,6 +268,14 @@ export async function lookUpSefaria(titles: string[]): Promise<SefariaFacts | nu
     if (t?.ref && t.heRef) texts.push({ ref: t.ref, heRef: t.heRef, categories: t.categories ?? [] });
   }
   return sefariaFacts(texts);
+}
+
+// Whether Sefaria's Hebrew of a passage ("Psalms 133:1") holds the song's words.
+export async function sefariaVerseHolds(ref: string, words: string[]): Promise<boolean> {
+  const t = await sefaria(`v3/texts/${encodeURIComponent(ref.replace(/ /g, "_"))}?version=hebrew`).catch(() => null);
+  const text = (t?.versions ?? []).find((v: any) => v.language === "he")?.text;
+  const hebrew = [text].flat(Infinity).filter((x): x is string => typeof x === "string").join(" ");
+  return !!hebrew && verseHoldsWords(hebrew, words);
 }
 
 // ---- Hymnary.org (hymnals' texts and tunes; its CSV search export) ----

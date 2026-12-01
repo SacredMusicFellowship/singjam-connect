@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasHebrewScript, sefariaCandidates, sefariaFacts, transliterationKey } from "./sefaria";
+import { hasHebrewScript, sefariaCandidates, sefariaFacts, sefariaPassageRef, transliterationKey, verseHoldsWords } from "./sefaria";
 
 describe("transliterationKey", () => {
   it("matches the usual spellings of one Hebrew title", () => {
@@ -68,5 +68,41 @@ describe("hasHebrewScript", () => {
     expect(hasHebrewScript("אליך")).toBe(true);
     expect(hasHebrewScript("Eilecha")).toBe(false);
     expect(hasHebrewScript("سَلَام")).toBe(false);
+  });
+});
+
+describe("verseHoldsWords", () => {
+  const PSALM_133_1 = "שִׁ֥יר הַֽמַּעֲל֗וֹת לְדָ֫וִ֥ד הִנֵּ֣ה מַה־טּ֭וֹב וּמַה־נָּעִ֑ים שֶׁ֖בֶת אַחִ֣ים גַּם־יָֽחַד׃";
+  const PSALM_121_1 = "שִׁ֗יר לַֽמַּֽעֲל֫וֹת אֶשָּׂ֣א עֵ֭ינַי אֶל־הֶהָרִ֑ים מֵ֝אַ֗יִן יָבֹ֥א עֶזְרִֽי׃";
+  const PROVERBS_3_18 = "עֵץ־חַיִּ֣ים הִ֭יא לַמַּחֲזִיקִ֣ים בָּ֑הּ וְֽתֹמְכֶ֥יהָ מְאֻשָּֽׁר׃ {פ}";
+  const PSALM_30_9 = "אֵלֶ֣יךָ יְהֹוָ֣ה אֶקְרָ֑א וְאֶל־אֲ֝דֹנָ֗י אֶתְחַנָּֽן׃";
+
+  it("finds a transliterated first line in the verse it quotes", () => {
+    expect(verseHoldsWords(PSALM_133_1, ["Hinei ma tov uma na'im shevet achim gam yachad"])).toBe(true);
+    expect(verseHoldsWords(PSALM_133_1, ["Hineh mah tov u'mah nayim"])).toBe(true);
+    expect(verseHoldsWords(PSALM_121_1, ["Esa einai el heharim, me'ayin yavo ezri"])).toBe(true);
+    expect(verseHoldsWords(PROVERBS_3_18, ["Etz chayim hi lamachazikim bah"])).toBe(true);
+  });
+
+  it("leaves out the divine name, read aloud as Hashem or Adonai", () => {
+    expect(verseHoldsWords(PSALM_30_9, ["Eilecha Hashem ekra v'el Hashem etchanan"])).toBe(true);
+  });
+
+  it("rejects a verse the words don't come from", () => {
+    expect(verseHoldsWords(PSALM_121_1, ["Hinei ma tov uma na'im shevet achim gam yachad"])).toBe(false);
+    expect(verseHoldsWords(PSALM_133_1, ["Esa einai el heharim, me'ayin yavo ezri"])).toBe(false);
+    expect(verseHoldsWords(PROVERBS_3_18, ["Oseh shalom bimromav"])).toBe(false);
+  });
+
+  it("won't decide from words too short to tell apart", () => {
+    expect(verseHoldsWords(PSALM_30_9, ["Eilecha"])).toBe(false);
+  });
+});
+
+describe("sefariaPassageRef", () => {
+  it("names books and verse ranges as Sefaria does", () => {
+    expect(sefariaPassageRef({ book: "Psalms", chapter_start: 133, verse_start: 1 })).toBe("Psalms 133:1");
+    expect(sefariaPassageRef({ book: "1 Samuel", chapter_start: 2, verse_start: 1, verse_end: 2 })).toBe("I Samuel 2:1-2");
+    expect(sefariaPassageRef({ book: "Psalms", chapter_start: 150, verse_start: null })).toBe("Psalms 150");
   });
 });
