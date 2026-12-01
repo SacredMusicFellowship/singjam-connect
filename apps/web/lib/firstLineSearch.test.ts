@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockSearch, mockRecord, mockLyrics } = vi.hoisted(() => ({ mockSearch: vi.fn(), mockRecord: vi.fn(), mockLyrics: vi.fn() }));
-vi.mock("@/lib/enrichmentSources", () => ({ searchFirstLine: mockSearch, lookUpLyrics: mockLyrics }));
+const { mockSearch, mockRecord, mockDecide } = vi.hoisted(() => ({ mockSearch: vi.fn(), mockRecord: vi.fn(), mockDecide: vi.fn() }));
+vi.mock("@/lib/enrichmentSources", () => ({ searchFirstLine: mockSearch }));
 vi.mock("@/lib/enrichmentDb", () => ({ recordEnrichmentUsage: mockRecord }));
+vi.mock("@/lib/songEnrichment", () => ({ decideSong: mockDecide }));
 
 import { searchFirstLineIfInSet, searchFirstLineOnce } from "./firstLineSearch";
 
@@ -48,7 +49,7 @@ function fakeDb(song: Row, inSet = true) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockLyrics.mockResolvedValue(null);
+  mockDecide.mockResolvedValue({ decision: {}, usage: [], checks: [] });
 });
 
 const recording = { song_recording_artists: [{ position: 0, artists: { name: "The Fakes" } }] };
@@ -76,15 +77,18 @@ describe("searchFirstLineOnce", () => {
     expect(mockSearch).toHaveBeenCalledTimes(1);
   });
 
-  it("takes a recording's first line from LRCLIB's lyrics, paying for no search", async () => {
-    mockLyrics.mockResolvedValue("[Verse 1]\nDown by the harbour the lanterns burn low\nAnd the boats come home");
+  it("decides a recording's first line as the fill does, from the models and LRCLIB, paying for no web search", async () => {
+    const usage = [{ model: "claude-opus-5-5", input: 10, output: 5 }];
+    const checks = [{ name: "GPT", ok: true }, { name: "Claude", ok: true }, { name: "LRCLIB", ok: true }];
+    mockDecide.mockResolvedValue({ decision: { first_line: "Down by the harbour the lanterns burn low" }, usage, checks });
     const { db, row } = fakeDb(recording);
 
     expect(await searchFirstLineOnce(db, "song-1")).toBe("found");
 
-    expect(mockLyrics).toHaveBeenCalledWith("Harbour Song", "The Fakes");
+    expect(mockDecide).toHaveBeenCalledWith(expect.objectContaining({ title: "Harbour Song", artist: "The Fakes", wanted: ["first_line"] }), { linksTune: false });
     expect(row.first_line).toBe("Down by the harbour the lanterns burn low");
     expect(mockSearch).not.toHaveBeenCalled();
+    expect(mockRecord).toHaveBeenCalledWith(db, "song-1", "first_line", usage, checks);
   });
 
   it("never pays for a web search for a known recording, where Claude won't look up the lyrics", async () => {
@@ -98,6 +102,7 @@ describe("searchFirstLineOnce", () => {
 
   it("still searches the web for a recording of a traditional song", async () => {
     mockSearch.mockResolvedValue({ first_line: "Down by the harbour the lanterns burn low", url: "https://example.org/harbour" });
+    mockDecide.mockResolvedValue({ decision: {}, usage: [], checks: [{ name: "LRCLIB", ok: false }] });
     const { db } = fakeDb({ ...recording, song_composers: [{ people: { name: "Traditional" } }] });
 
     expect(await searchFirstLineOnce(db, "song-1")).toBe("found");

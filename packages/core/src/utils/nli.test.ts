@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nliCandidates, nliComposer, nliComposers, sameComposer } from "./nli";
 
-const hi = (v: unknown) => ({ v, c: "high" as const });
+const hi = <T,>(v: T) => ({ v, c: "high" as const });
 
 describe("nliComposer", () => {
   it("reads a composer credit in Hebrew or English, given name first", () => {
