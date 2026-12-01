@@ -20,7 +20,8 @@ export type MockService =
   | "lrclib"
   | "wikipedia"
   | "hymnary"
-  | "sefaria";
+  | "sefaria"
+  | "nli";
 
 export type MockCall = { service: MockService; method: string; url: string; body: string };
 

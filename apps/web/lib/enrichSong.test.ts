@@ -460,3 +460,41 @@ describe("enrichSong — the verse a Hebrew song quotes", () => {
     expect(sourceWrites(writes)).toEqual([]);
   });
 });
+
+describe("enrichSong — a composer the National Library of Israel credits", () => {
+  const nli = async (url: string) => {
+    const u = new URL(url);
+    if (u.hostname !== "api.nli.org.il") throw new Error("offline");
+    const DC = "http://purl.org/dc/elements/1.1/";
+    return { ok: true, json: async () => [
+      { [`${DC}title`]: [{ "@value": "עושה שלום" }], [`${DC}creator`]: [{ "@value": "הירש, נורית, 1942- מלחין$$Qהירש, נורית, 1942-" }] },
+    ] };
+  };
+  const jewishTags = allTags.map((t) => ((t.tags as Row).type === "community" ? { ...t, tags: { type: "community", name: "Jewish" } } : t));
+  const song = { ...newSong, title: "Oseh Shalom", display_artist: null, song_recording_artists: [], song_sources: [{ id: "s1" }] };
+  const composerWrites = (writes: { table: string; row: Row | Row[] }[]) => writes.filter((w) => w.table === "song_composers").flatMap((w) => w.row as Row[]);
+
+  it("settles the models' disagreement with the library's credit", async () => {
+    vi.stubEnv("NLI_API_KEY", "k");
+    vi.stubGlobal("fetch", vi.fn(nli));
+    answers.gpt = { composers: hi(["Nurit Hirsh"]) };
+    answers.claude = { composers: hi(["Debbie Friedman"]) };
+    const { db, writes } = fakeDb(jewishTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(composerWrites(writes)).toEqual([{ song_id: "song-1", person_id: "people:Nurit Hirsh" }]);
+  });
+
+  it("asks the library nothing without a key", async () => {
+    vi.stubGlobal("fetch", vi.fn(nli));
+    answers.gpt = { composers: hi(["Nurit Hirsh"]) };
+    answers.claude = { composers: hi(["Debbie Friedman"]) };
+    const { db, writes } = fakeDb(jewishTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(composerWrites(writes)).toEqual([]);
+    expect((fetch as any).mock.calls.filter(([u]: [string]) => u.includes("nli.org.il"))).toEqual([]);
+  });
+});
