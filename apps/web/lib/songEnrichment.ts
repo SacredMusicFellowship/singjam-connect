@@ -161,7 +161,7 @@ function schemaFor(wanted: Field[]) {
 // Notes are asked of Claude alone: only one model's notes are ever used (decideNotes).
 const askGpt = async (song: SongContext, kind: EnrichmentKind, usage: ModelUsage[]) => {
   const wanted = song.wanted.filter((f) => f !== "notes");
-  return wanted.length ? onlyAsked(await askGptJson<unknown>(cachedPrompt({ ...song, wanted }, kind), null, "fill", usage, "none"), wanted) : null;
+  return wanted.length ? onlyAsked(await askGptJson<unknown>(cachedPrompt({ ...song, wanted }, kind), null, "fill", usage, "none", `singjam-fill-${kind}`), wanted) : null;
 };
 
 // The answer's fields in the expected shapes, keeping only those asked about.

@@ -40,9 +40,12 @@ const keyFile = path.join(path.dirname(fileURLToPath(import.meta.url)), "enrichm
 const songs = (JSON.parse(readFileSync(keyFile, "utf8")) as KeySong[]).filter((s) => !kind || s.kind === kind).slice(0, limit);
 
 // `sources` and `wikipedia` (runs from December 2026 on) let a re-score decide again.
+// The repo is public, so a song's lyrics are never kept: `hadLyrics` says the
+// run found some, and a re-score keeps that run's first line and hook, the two
+// fields lyrics decide.
 type RawAnswer = {
   id: string; decision: Record<string, unknown>; usd: number; failed?: string;
-  wanted?: Field[]; sources?: EnrichmentSources; wikipedia?: GatheredSources["wikipedia"]; usage?: ModelUsage[];
+  wanted?: Field[]; sources?: EnrichmentSources; hadLyrics?: boolean; wikipedia?: GatheredSources["wikipedia"]; usage?: ModelUsage[];
 };
 
 // The catalogue's tag names (a public read), so scoring sees what the fill would save.
@@ -61,7 +64,10 @@ async function run(song: KeySong): Promise<RawAnswer> {
       { title: song.title, artist, production: null, wanted: WANTED, artists: artist ? [artist] : [], writers: [], alternateTitles: [], firstLine: null, addHints, traditional: false },
       { links: false, linksTune: true },
     );
-    return { id: song.id, decision: decision as Record<string, unknown>, usd: usageCost(usage).usd, wanted, sources, wikipedia, usage };
+    return {
+      id: song.id, decision: decision as Record<string, unknown>, usd: usageCost(usage).usd, wanted,
+      sources: { ...sources, lyrics: null }, hadLyrics: !!sources.lyrics, wikipedia, usage,
+    };
   } catch (e) {
     return { id: song.id, decision: {}, usd: 0, failed: e instanceof Error ? e.message : String(e) };
   }
@@ -71,10 +77,13 @@ async function main() {
   const catalogue = await loadCatalogue();
   const answers: RawAnswer[] = rescore ? JSON.parse(readFileSync(rescore, "utf8")) : [];
   // A kept answer with its sources is decided again with today's rules.
-  const decided = (song: KeySong, a: RawAnswer) =>
-    rescore && a.sources && a.wanted ? decideFromSources({ title: song.title, wanted: a.wanted }, a.sources, a.wikipedia ?? null, { linksTune: true }).decision : a.decision;
+  const decided = (song: KeySong, a: RawAnswer): Record<string, unknown> => {
+    if (!rescore || !a.sources || !a.wanted) return a.decision;
+    const { first_line, hook, ...rest } = decideFromSources({ title: song.title, wanted: a.wanted }, a.sources, a.wikipedia ?? null, { linksTune: true }).decision;
+    return a.hadLyrics ? { ...rest, first_line: a.decision.first_line, hook: a.decision.hook } : { ...rest, first_line, hook };
+  };
   const score = (song: KeySong, a: RawAnswer): SongScore =>
-    ({ ...scoreSong(song, decided(song, a) as Record<string, unknown>, a.usd, catalogue), ...(a.failed ? { failed: a.failed } : {}) });
+    ({ ...scoreSong(song, decided(song, a), a.usd, catalogue), ...(a.failed ? { failed: a.failed } : {}) });
   const scores: SongScore[] = [];
   if (rescore) {
     for (const song of songs) {

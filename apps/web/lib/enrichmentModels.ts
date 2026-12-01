@@ -13,12 +13,17 @@ export type ModelPrompt = { system: string; user: string };
 // `key` picks the answer out of the JSON object (null: the whole object).
 // `effort` "none" skips GPT's reasoning: measured on 16 well-known songs it
 // answered the song fields as well as "low" at 45% less (1.5¢ vs 2.7¢ a song).
-export async function askGptJson<T>(p: ModelPrompt, key: string | null, label: string, usage: ModelUsage[], effort: "none" | "low" = "low"): Promise<T | null> {
+// `cacheKey` names a prompt prefix many calls share, so OpenAI sends them to
+// the same cache (it caches by itself, but calls made side by side missed it).
+export async function askGptJson<T>(
+  p: ModelPrompt, key: string | null, label: string, usage: ModelUsage[], effort: "none" | "low" = "low", cacheKey?: string,
+): Promise<T | null> {
   if (!process.env.OPENAI_API_KEY) return null;
   try {
     const res = await new OpenAI().chat.completions.create({
       model: "gpt-5.5",
       reasoning_effort: effort,
+      ...(cacheKey ? { prompt_cache_key: cacheKey } : {}),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: p.system },

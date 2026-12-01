@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const answers = vi.hoisted(() => ({
   gpt: {} as Record<string, unknown>, claude: {} as Record<string, unknown>, claudeSchemas: [] as any[], claudePrompts: [] as string[], claudeSystems: [] as any[],
-  gptPrompts: [] as string[], gptEfforts: [] as string[], claudeNoJson: false,
+  gptPrompts: [] as string[], gptEfforts: [] as string[], gptCacheKeys: [] as (string | undefined)[], claudeNoJson: false,
 }));
 
 vi.mock("openai", () => ({
@@ -10,6 +10,7 @@ vi.mock("openai", () => ({
     chat = {
       completions: {
         create: async (req: any) => (answers.gptEfforts.push(req.reasoning_effort), answers.gptPrompts.push(req.messages?.[1]?.content ?? ""),
+          answers.gptCacheKeys.push(req.prompt_cache_key),
           { model: "gpt", usage: {}, choices: [{ message: { content: JSON.stringify({ fields: answers.gpt }) } }] }),
       },
     };
@@ -145,6 +146,17 @@ describe("enrichSong — asking Claude", () => {
 
     expect(answers.gptEfforts[0]).toBe("none");
     expect(answers.gptEfforts.slice(1)).toEqual(["low"]);
+  });
+
+  it("gives GPT a cache key per kind, so fills of one kind share its cached rules", async () => {
+    answers.gptCacheKeys = [];
+    answers.gpt = {};
+    answers.claude = {};
+    const { db } = fakeDb([], { ...newSong, add_hints: { known_as: "hymn" } });
+
+    await enrichSong(db, "song-1");
+
+    expect(answers.gptCacheKeys[0]).toBe("singjam-fill-hymn");
   });
 
   it("never asks GPT for notes, as only one model's notes are used", async () => {
