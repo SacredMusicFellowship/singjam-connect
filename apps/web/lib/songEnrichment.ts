@@ -16,6 +16,7 @@ import {
   addHintLines,
   coerceModelAnswer,
   enrichmentKind,
+  hasHebrewScript,
   kindFields,
   kindVocabulary,
   SONG_CULTURES,
@@ -35,7 +36,7 @@ import {
 } from "@singjam/core";
 import { askClaudeJson, askClaudeText, askGptJson, type ModelUsage } from "@/lib/enrichmentModels";
 import {
-  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpWikidata, lookUpWikipedia, norm, searchFirstLine,
+  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpSefaria, lookUpWikidata, lookUpWikipedia, norm, searchFirstLine,
   type Field, type SongContext,
 } from "@/lib/enrichmentSources";
 import { addFirstRecordings, addLandmarkRecordings, type FirstRecordingResult, type LandmarkResult } from "@/lib/enrichmentRecordings";
@@ -296,7 +297,7 @@ export async function enrichSong(
   const { data: song, error } = await admin
     .from("songs")
     .select(
-      "id, title, text_id, tune_id, display_artist, year_written, tonality, meter, vibe, first_line, hook, notes, genius_url, add_hints, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(type, name)), song_productions(productions(name)), song_alternate_titles(title), song_recording_artists(artist_id, year, position, artists(name))"
+      "id, title, text_id, tune_id, display_artist, year_written, tonality, meter, vibe, first_line, hook, notes, genius_url, add_hints, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(type, name)), song_productions(productions(name)), song_alternate_titles(title), song_sources(id), song_recording_artists(artist_id, year, position, artists(name))"
     )
     .eq("id", songId)
     .single();
@@ -435,7 +436,8 @@ async function fillSong(
     genres: (s.song_tags ?? []).filter((t: any) => t.tags?.type === "genre").map((t: any) => t.tags.name as string),
     searchFirstLine: opts.searchFirstLine,
   });
-  if (opts.dryRun) return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource };
+  const sefaria = await prayerFacts(s, decision, wanted, checks);
+  if (opts.dryRun) return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
 
   const scalar: Record<string, unknown> = {};
   for (const f of ["year_written", "tonality", "meter", "vibe", "first_line", "hook"] as const)
@@ -481,8 +483,26 @@ async function fillSong(
     const titles = decision.alternate_titles.filter((t, i, all) => norm(t) !== norm(s.title) && all.findIndex((x) => norm(x) === norm(t)) === i);
     if (titles.length) await admin.from("song_alternate_titles").insert(titles.map((title) => ({ song_id: songId, title })));
   }
+  if (sefaria?.hebrewTitle && !(s.song_alternate_titles ?? []).some((t: any) => hasHebrewScript(t.title)))
+    await admin.from("song_alternate_titles").upsert({ song_id: songId, title: sefaria.hebrewTitle }, { onConflict: "song_id,title", ignoreDuplicates: true });
+  if (sefaria?.citation && !(s.song_sources ?? []).length)
+    await admin.from("song_sources").insert({ song_id: songId, corpus: "liturgy", citation: sefaria.citation, relation: "quoted" });
   if (hymn && tune) await linkTextAndTune(admin, songId, hymn, tune).catch((e) => console.error("[song-enrichment] couldn't link the text and tune:", e instanceof Error ? e.message : e));
-  return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource };
+  return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
+}
+
+// A Hebrew or Aramaic prayer's Hebrew title and place in the siddur, from
+// Sefaria, when the song lacks either. Only songs added as a prayer or known to
+// be in Hebrew or Aramaic are looked up, so an English song never gets one.
+async function prayerFacts(s: any, decision: EnrichmentDecision, wanted: Field[], checks: SourceCheck[]) {
+  const languages = [
+    ...(s.song_tags ?? []).filter((t: any) => t.tags?.type === "language").map((t: any) => t.tags.name as string),
+    ...(wanted.includes("languages") ? decision.languages ?? [] : []),
+  ];
+  if (s.add_hints?.known_as !== "prayer" && !languages.some((l) => l === "Hebrew" || l === "Aramaic")) return null;
+  const titles: string[] = [s.title, ...(s.song_alternate_titles ?? []).map((t: any) => t.title)];
+  if (titles.some(hasHebrewScript) && (s.song_sources ?? []).length) return null;
+  return timed("Sefaria", 30_000, checks, () => lookUpSefaria(titles.filter((t) => !hasHebrewScript(t))));
 }
 
 // The hymnals' text and the tune it is sung to, found in the catalogue or

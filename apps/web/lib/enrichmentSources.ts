@@ -9,8 +9,12 @@ import {
   matchesWikipediaArticle,
   parseCsvRecords,
   verifiedFirstLine,
+  sefariaCandidates,
+  sefariaFacts,
   wikidataFacts,
   WIKIDATA_SONG_TYPES,
+  type SefariaFacts,
+  type SefariaText,
   type WikidataFacts,
   type WikidataItem,
   type HymnaryText,
@@ -19,7 +23,7 @@ import {
 import { askClaudeJson, type ModelUsage } from "@/lib/enrichmentModels";
 
 // The outside sources enrichment consults besides the two models: MusicBrainz,
-// LRCLIB lyrics, Wikipedia, Wikidata, Genius, Hymnary.org and a web search for first lines.
+// LRCLIB lyrics, Wikipedia, Wikidata, Sefaria, Genius, Hymnary.org and a web search for first lines.
 
 export const USER_AGENT = "SingJam/1.0 ( https://singjam.org )";
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -236,6 +240,33 @@ export async function lookUpWikidata(title: string, artists: string[]): Promise<
     genres: named(e, "P136"),
   }));
   return wikidataFacts(items, { title, artists });
+}
+
+// ---- Sefaria (the siddur and piyutim: Hebrew titles and where a prayer is said) ----
+
+async function sefaria(path: string): Promise<any> {
+  const res = await fetch(`https://www.sefaria.org/api/${path}`, {
+    headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Sefaria ${res.status}`);
+  return res.json();
+}
+
+// The prayer or piyut named like the song, read from up to three of Sefaria's
+// places for it; sefariaFacts keeps the liturgy ones.
+export async function lookUpSefaria(titles: string[]): Promise<SefariaFacts | null> {
+  const refs: string[] = [];
+  for (const title of titles.slice(0, 3)) {
+    const found = await sefaria(`name/${encodeURIComponent(title)}?limit=15`);
+    for (const c of found.completion_objects ?? []) if (c.type === "ref" && typeof c.title === "string") refs.push(c.title);
+  }
+  const texts: SefariaText[] = [];
+  for (const ref of sefariaCandidates(titles, refs).slice(0, 3)) {
+    const t = await sefaria(`v3/texts/${encodeURIComponent(ref.replace(/ /g, "_"))}?version=hebrew`).catch(() => null);
+    if (t?.ref && t.heRef) texts.push({ ref: t.ref, heRef: t.heRef, categories: t.categories ?? [] });
+  }
+  return sefariaFacts(texts);
 }
 
 // ---- Hymnary.org (hymnals' texts and tunes; its CSV search export) ----

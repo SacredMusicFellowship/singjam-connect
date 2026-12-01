@@ -353,3 +353,52 @@ describe("enrichSong — a hymn added in lower case", () => {
     expect(writes.filter((w) => ["texts", "tunes", "tune_credits"].includes(w.table))).toEqual([]);
   });
 });
+
+describe("enrichSong — a prayer's Hebrew title and place in the siddur", () => {
+  const sefaria = async (url: string) => {
+    const u = new URL(url);
+    if (u.hostname !== "www.sefaria.org") throw new Error("offline");
+    if (u.pathname.startsWith("/api/name/"))
+      return { ok: true, json: async () => ({ completion_objects: [
+        { type: "ref", title: "Olat Reiyah, Yedid Nefesh" },
+        { type: "ref", title: "Siddur Ashkenaz, Shabbat, Kabbalat Shabbat, Yedid Nefesh" },
+      ] }) };
+    const ref = decodeURIComponent(u.pathname.replace("/api/v3/texts/", "")).replace(/_/g, " ");
+    return { ok: true, json: async () => ref.startsWith("Siddur")
+      ? { ref, heRef: "סידור אשכנז, שבת, קבלת שבת, יְדִיד נֶפֶשׁ", categories: ["Liturgy", "Siddur"] }
+      : { ref, heRef: "עולת ראיה, ידיד נפש", categories: ["Jewish Thought", "Modern"] } };
+  };
+  const prayer = { title: "Yedid Nefesh", display_artist: null, song_recording_artists: [], song_sources: [], add_hints: { known_as: "prayer", community: "Jewish" } };
+
+  it("adds the Hebrew title and the siddur source to a song added as a prayer", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    answers.gpt = {};
+    answers.claude = {};
+    const { db, writes } = fakeDb(allTags, prayer);
+
+    await enrichSong(db, "song-1");
+
+    expect(writes).toContainEqual({ table: "song_alternate_titles", row: { song_id: "song-1", title: "ידיד נפש" } });
+    expect(writes).toContainEqual({ table: "song_sources", row: { song_id: "song-1", corpus: "liturgy", citation: "Siddur Ashkenaz, Shabbat, Kabbalat Shabbat", relation: "quoted" } });
+  });
+
+  it("keeps a Hebrew title and source the song already has", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    const { db, writes } = fakeDb(allTags, { ...prayer, song_alternate_titles: [{ title: "ידיד נפש" }], song_sources: [{ id: "s1" }] });
+
+    await enrichSong(db, "song-1");
+
+    expect(writes.filter((w) => ["song_alternate_titles", "song_sources"].includes(w.table))).toEqual([]);
+    expect((fetch as any).mock.calls.filter(([u]: [string]) => u.includes("sefaria"))).toEqual([]);
+  });
+
+  it("never looks up an English song", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    const { db, writes } = fakeDb(allTags, { ...prayer, add_hints: null });
+
+    await enrichSong(db, "song-1");
+
+    expect(writes.filter((w) => w.table === "song_sources")).toEqual([]);
+    expect((fetch as any).mock.calls.filter(([u]: [string]) => u.includes("sefaria"))).toEqual([]);
+  });
+});

@@ -19,7 +19,8 @@ export type MockService =
   | "anthropic"
   | "lrclib"
   | "wikipedia"
-  | "hymnary";
+  | "hymnary"
+  | "sefaria";
 
 export type MockCall = { service: MockService; method: string; url: string; body: string };
 
