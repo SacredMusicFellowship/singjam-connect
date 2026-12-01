@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadBrowseHub, loadBrowseIndex, sortBrowseHub } from "./browseHub";
+import { loadBrowseHub, loadBrowseIndex, loadBrowsePaths, sortBrowseHub } from "./browseHub";
 
 // A minimal stand-in for the Supabase client: each table returns fixed rows.
 function fakeDb(tables: Record<string, unknown[]>, rpc: Record<string, unknown>) {
@@ -133,6 +133,48 @@ describe("loadBrowseIndex artists", () => {
     expect(await loadBrowseIndex(db, "artist")).toEqual([
       { href: "/artists/lene-varga", label: "Lene Varga", count: 3 },
       { href: "/artists/tobin-ashe", label: "Tobin Ashe", count: 1 },
+    ]);
+  });
+});
+
+describe("loadBrowsePaths", () => {
+  const db = fakeDb(
+    {
+      tags: [
+        { id: "folk", name: "Folk", slug: "folk", type: "genre", is_top_level: true },
+        { id: "empty", name: "Empty", slug: "empty", type: "genre", is_top_level: true },
+        { id: "dorian", name: "Dorian", slug: "dorian", type: "mode", is_top_level: true },
+      ],
+      people: [
+        { name: "Traditional", slug: "traditional", song_composers: [{ count: 4 }], song_lyricists: [{ count: 4 }] },
+        { name: "John Newton", slug: "john-newton", song_composers: [{ count: 0 }], song_lyricists: [{ count: 2 }] },
+        { name: "No Songs", slug: "no-songs", song_composers: [{ count: 0 }], song_lyricists: [{ count: 0 }] },
+      ],
+      artists: [{ name: "The Weavers", slug: "the-weavers", song_recording_artists: [{ count: 3 }] }],
+      productions: [{ name: "Cinderella", slug: "cinderella-1950", year: 1950, medium: "animated", song_productions: [{ count: 1 }] }],
+      tunes: [{ slug: "new-britain", songs: [{ count: 2 }] }, { slug: "unused", songs: [{ count: 0 }] }],
+      texts: [{ slug: "amazing-grace", songs: [{ count: 1 }] }, { slug: null, songs: [{ count: 1 }] }],
+      text_sources: [{ text_id: "ps23", book: "Psalms" }],
+      songs: [{ id: "s1", text_id: "ps23" }],
+      song_sources: [],
+    },
+    {
+      tag_song_counts: [{ tag_id: "folk", songs: 3 }, { tag_id: "dorian", songs: 1 }, { tag_id: "empty", songs: 0 }],
+      traditional_culture_counts: [{ name: "Irish", slug: "irish", song_count: 3 }],
+    }
+  );
+
+  it("lists every browse page that has songs, of every kind", async () => {
+    expect((await loadBrowsePaths(db)).sort()).toEqual([
+      "/artists/the-weavers",
+      "/cultures/irish/traditional",
+      "/genres/folk",
+      "/modes/dorian",
+      "/people/john-newton",
+      "/scripture/psalms",
+      "/shows/cinderella-1950",
+      "/texts/amazing-grace",
+      "/tunes/new-britain",
     ]);
   });
 });

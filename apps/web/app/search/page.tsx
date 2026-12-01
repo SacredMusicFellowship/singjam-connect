@@ -6,6 +6,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 
 export const metadata: Metadata = {
   title: "Song Search",
+  alternates: { canonical: "/search" },
   description: "Search thousands of songs to add to your repertoire. Find music you already know and discover new songs to learn.",
 };
 
