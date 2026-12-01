@@ -45,7 +45,7 @@ export async function tagIds(admin: SupabaseClient, type: TagType, names: string
 export async function recordEnrichmentUsage(
   admin: SupabaseClient,
   songId: string,
-  kind: "fill" | "review",
+  kind: "fill" | "review" | "first_line",
   usage: ModelUsage[],
   checks?: { name: string; ok: boolean }[],
 ) {
