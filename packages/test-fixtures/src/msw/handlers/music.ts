@@ -88,6 +88,22 @@ export const musicHandlers = [
     return HttpResponse.json(new URL(request.url).searchParams.get("action") === "wbsearchentities" ? { search: [] } : { entities: {} });
   }),
 
+  // Sefaria: no prayer is named like a search
+  http.get("https://www.sefaria.org/api/name/:name", async ({ request }) => {
+    await recordCall("sefaria", request);
+    return HttpResponse.json({ is_ref: false, completion_objects: [] });
+  }),
+  http.get("https://www.sefaria.org/api/v3/texts/:ref", async ({ request }) => {
+    await recordCall("sefaria", request);
+    return HttpResponse.json({ error: "No text" }, { status: 404 });
+  }),
+
+  // National Library of Israel: no record matches a search
+  http.get("https://api.nli.org.il/openlibrary/search", async ({ request }) => {
+    await recordCall("nli", request);
+    return HttpResponse.json([]);
+  }),
+
   // LRCLIB (lyrics)
   http.get("https://lrclib.net/api/search", async ({ request }) => {
     await recordCall("lrclib", request);

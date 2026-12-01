@@ -353,3 +353,148 @@ describe("enrichSong — a hymn added in lower case", () => {
     expect(writes.filter((w) => ["texts", "tunes", "tune_credits"].includes(w.table))).toEqual([]);
   });
 });
+
+describe("enrichSong — a prayer's Hebrew title and place in the siddur", () => {
+  const sefaria = async (url: string) => {
+    const u = new URL(url);
+    if (u.hostname !== "www.sefaria.org") throw new Error("offline");
+    if (u.pathname.startsWith("/api/name/"))
+      return { ok: true, json: async () => ({ completion_objects: [
+        { type: "ref", title: "Olat Reiyah, Yedid Nefesh" },
+        { type: "ref", title: "Siddur Ashkenaz, Shabbat, Kabbalat Shabbat, Yedid Nefesh" },
+      ] }) };
+    const ref = decodeURIComponent(u.pathname.replace("/api/v3/texts/", "")).replace(/_/g, " ");
+    return { ok: true, json: async () => ref.startsWith("Siddur")
+      ? { ref, heRef: "סידור אשכנז, שבת, קבלת שבת, יְדִיד נֶפֶשׁ", categories: ["Liturgy", "Siddur"] }
+      : { ref, heRef: "עולת ראיה, ידיד נפש", categories: ["Jewish Thought", "Modern"] } };
+  };
+  const prayer = { title: "Yedid Nefesh", display_artist: null, song_recording_artists: [], song_sources: [], add_hints: { known_as: "prayer", community: "Jewish" } };
+
+  it("adds the Hebrew title and the siddur source to a song added as a prayer", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    answers.gpt = {};
+    answers.claude = {};
+    const { db, writes } = fakeDb(allTags, prayer);
+
+    await enrichSong(db, "song-1");
+
+    expect(writes).toContainEqual({ table: "song_alternate_titles", row: { song_id: "song-1", title: "ידיד נפש" } });
+    expect(writes).toContainEqual({ table: "song_sources", row: [{ song_id: "song-1", corpus: "liturgy", citation: "Shabbat, Kabbalat Shabbat", relation: "quoted" }] });
+  });
+
+  it("keeps a Hebrew title and source the song already has", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    const { db, writes } = fakeDb(allTags, { ...prayer, song_alternate_titles: [{ title: "ידיד נפש" }], song_sources: [{ id: "s1" }] });
+
+    await enrichSong(db, "song-1");
+
+    expect(writes.filter((w) => ["song_alternate_titles", "song_sources"].includes(w.table))).toEqual([]);
+    expect((fetch as any).mock.calls.filter(([u]: [string]) => u.includes("sefaria"))).toEqual([]);
+  });
+
+  it("never looks up an English song", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    const { db, writes } = fakeDb(allTags, { ...prayer, add_hints: null });
+
+    await enrichSong(db, "song-1");
+
+    expect(writes.filter((w) => w.table === "song_sources")).toEqual([]);
+    expect((fetch as any).mock.calls.filter(([u]: [string]) => u.includes("sefaria"))).toEqual([]);
+  });
+});
+
+describe("enrichSong — the verse a Hebrew song quotes", () => {
+  const PSALM_133_1 = "שִׁ֥יר הַֽמַּעֲל֗וֹת לְדָ֫וִ֥ד הִנֵּ֣ה מַה־טּ֭וֹב וּמַה־נָּעִ֑ים שֶׁ֖בֶת אַחִ֣ים גַּם־יָֽחַד׃";
+  const sefaria = async (url: string) => {
+    const u = new URL(url);
+    if (u.hostname !== "www.sefaria.org") throw new Error("offline");
+    if (u.pathname.startsWith("/api/name/")) return { ok: true, json: async () => ({ completion_objects: [] }) };
+    const ref = decodeURIComponent(u.pathname.replace("/api/v3/texts/", "")).replace(/_/g, " ");
+    return { ok: true, json: async () => ({ ref, heRef: "x", versions: [{ language: "he", text: ref === "Psalms 133:1" ? PSALM_133_1 : "אֶשָּׂ֣א עֵ֭ינַי אֶל־הֶהָרִ֑ים" }] }) };
+  };
+  const song = {
+    title: "Hinei Ma Tov", display_artist: null, song_recording_artists: [], song_sources: [], first_line: "Hinei ma tov uma na'im shevet achim gam yachad",
+    add_hints: { known_as: "prayer", community: "Jewish" }, song_alternate_titles: [{ title: "הנה מה טוב" }],
+  };
+  const sourceWrites = (writes: { table: string; row: Row | Row[] }[]) => writes.filter((w) => w.table === "song_sources").map((w) => w.row);
+
+  it("saves the verse a model names once Sefaria's Hebrew of it holds the song's first line", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    answers.gpt = { scripture: hi("Psalms 121:1") };
+    answers.claude = { scripture: hi("Psalm 133:1") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(sourceWrites(writes)).toEqual([[{
+      song_id: "song-1", corpus: "tanakh", book: "Psalms", chapter_start: 133, verse_start: 1, chapter_end: null, verse_end: null, relation: "quoted",
+    }]]);
+  });
+
+  it("saves both the verse and the siddur place when Sefaria has both", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const u = new URL(url);
+      if (u.pathname.startsWith("/api/name/"))
+        return { ok: true, json: async () => ({ completion_objects: [{ type: "ref", title: "Siddur Ashkenaz, Shabbat, Zemirot, Hinei Ma Tov" }] }) };
+      if (u.pathname.includes("Siddur"))
+        return { ok: true, json: async () => ({ ref: "Siddur Ashkenaz, Shabbat, Zemirot, Hinei Ma Tov", heRef: "סידור אשכנז, שבת, זמירות, הנה מה טוב", categories: ["Liturgy", "Siddur"] }) };
+      return sefaria(url);
+    }));
+    answers.gpt = { scripture: hi("Psalms 133:1") };
+    answers.claude = { scripture: hi("Psalms 133:1") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect((sourceWrites(writes)[0] as Row[]).map((r) => r.corpus)).toEqual(["tanakh", "liturgy"]);
+  });
+
+  it("saves no verse the Hebrew doesn't confirm", async () => {
+    vi.stubGlobal("fetch", vi.fn(sefaria));
+    answers.gpt = { scripture: hi("Psalms 121:1") };
+    answers.claude = { scripture: hi("Psalms 121:1") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(sourceWrites(writes)).toEqual([]);
+  });
+});
+
+describe("enrichSong — a composer the National Library of Israel credits", () => {
+  const nli = async (url: string) => {
+    const u = new URL(url);
+    if (u.hostname !== "api.nli.org.il") throw new Error("offline");
+    const DC = "http://purl.org/dc/elements/1.1/";
+    return { ok: true, json: async () => [
+      { [`${DC}title`]: [{ "@value": "עושה שלום" }], [`${DC}creator`]: [{ "@value": "הירש, נורית, 1942- מלחין$$Qהירש, נורית, 1942-" }] },
+    ] };
+  };
+  const jewishTags = allTags.map((t) => ((t.tags as Row).type === "community" ? { ...t, tags: { type: "community", name: "Jewish" } } : t));
+  const song = { ...newSong, title: "Oseh Shalom", display_artist: null, song_recording_artists: [], song_sources: [{ id: "s1" }] };
+  const composerWrites = (writes: { table: string; row: Row | Row[] }[]) => writes.filter((w) => w.table === "song_composers").flatMap((w) => w.row as Row[]);
+
+  it("settles the models' disagreement with the library's credit", async () => {
+    vi.stubEnv("NLI_API_KEY", "k");
+    vi.stubGlobal("fetch", vi.fn(nli));
+    answers.gpt = { composers: hi(["Nurit Hirsh"]) };
+    answers.claude = { composers: hi(["Debbie Friedman"]) };
+    const { db, writes } = fakeDb(jewishTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(composerWrites(writes)).toEqual([{ song_id: "song-1", person_id: "people:Nurit Hirsh" }]);
+  });
+
+  it("asks the library nothing without a key", async () => {
+    vi.stubGlobal("fetch", vi.fn(nli));
+    answers.gpt = { composers: hi(["Nurit Hirsh"]) };
+    answers.claude = { composers: hi(["Debbie Friedman"]) };
+    const { db, writes } = fakeDb(jewishTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(composerWrites(writes)).toEqual([]);
+    expect((fetch as any).mock.calls.filter(([u]: [string]) => u.includes("nli.org.il"))).toEqual([]);
+  });
+});

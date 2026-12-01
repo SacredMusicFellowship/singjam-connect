@@ -28,5 +28,5 @@ export const SCREENS: Screen[] = [
   { name: "notifications", url: "/notifications", as: "member" },
   { name: "profile", url: "/profile", as: "member" },
   { name: "account", url: "/account", as: "member" },
-  { name: "admin", url: "/admin", as: "admin" },
+  { name: "admin", url: "/admin/songs", as: "admin" },
 ];

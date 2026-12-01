@@ -5,6 +5,7 @@ import { hymnTuneCredits, pickHymnaryText, tonalityFromKey, samePerson, trimTrai
 import { withoutGenericFaithThemes } from "./genericThemes";
 import { confirmedFirstLine } from "./songAddHints";
 import { sameWriters, type WikidataFacts } from "./wikidata";
+import { sameComposer } from "./nli";
 
 export type Confidence = "high" | "medium" | "low";
 export type ModelField<T> = { v: T | null; c: Confidence } | null | undefined;
@@ -31,6 +32,8 @@ export type ModelAnswer = {
   productions?: ModelField<string[]>;
   alternate_titles?: ModelField<string[]>;
   music_culture?: ModelField<string>;
+  // The Hebrew Bible passage the words quote ("Psalms 133:1"); used only once Sefaria's Hebrew confirms it.
+  scripture?: ModelField<string>;
   lyric_culture?: ModelField<string>;
   // Which of the tunes Hymnary prints the song's text to it's usually sung to,
   // asked separately in a review (askTune) once Hymnary has matched the text.
@@ -51,6 +54,8 @@ export type EnrichmentSources = {
   // How the person adding the song says it starts (SongAddHints.first_line).
   firstLineHint?: string;
   wikidata?: WikidataFacts | null;
+  // Composers the National Library of Israel credits on records of the song.
+  nli?: { composers: string[] } | null;
 };
 
 // A spiritual is neither a hymn nor a contemporary worship song, though
@@ -111,7 +116,7 @@ function mergeTags(gpt: string[] | null, claude: string[] | null, type: Vocabula
 }
 
 // Every fact needs two independent signals — two models agreeing, or a model
-// confirmed by MusicBrainz / Spotify / LRCLIB / Wikidata. A field with only one signal, or
+// confirmed by MusicBrainz / Spotify / LRCLIB / Wikidata / the National Library of Israel. A field with only one signal, or
 // with signals that disagree, is left out rather than guessed.
 export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   const out: EnrichmentDecision = {};
@@ -160,6 +165,14 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
       out.lyricists = wd.lyricists.length && !sameWriters(wd.lyricists, confirmed)
         ? [g.lyricists, c.lyricists].map((f) => value(f, HIGH)).find((l) => l && sameWriters(l, wd.lyricists)) ?? undefined
         : lyricistsFor(confirmed);
+    }
+  }
+  if (!out.composers && src.nli?.composers.length) {
+    const nli = src.nli.composers;
+    const confirmed = [gComp, cComp, gSure, cSure].find((m) => m && m.every((n) => nli.some((x) => sameComposer(n, x))));
+    if (confirmed) {
+      out.composers = confirmed;
+      out.lyricists = lyricistsFor(confirmed);
     }
   }
   if (!out.lyricists) delete out.lyricists;

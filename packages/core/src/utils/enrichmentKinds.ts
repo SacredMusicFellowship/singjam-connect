@@ -20,7 +20,7 @@ export function enrichmentKind(hints: SongAddHints | null | undefined): Enrichme
 // carries a form or a faith community.
 const NOT_ASKED: Record<EnrichmentKind, readonly EnrichmentField[]> = {
   general: [],
-  show: ["forms", "communities"],
+  show: ["forms", "communities", "scripture"],
   hymn: ["productions"],
   traditional: ["productions"],
   prayer: ["productions"],
