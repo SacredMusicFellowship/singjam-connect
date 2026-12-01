@@ -24,6 +24,7 @@ export * from './utils/songSort';
 export * from './utils/officialYouTube';
 export * from './utils/songEnrichmentRules';
 export * from './utils/songAddHints';
+export * from './utils/enrichmentKinds';
 export * from './utils/recordingLink';
 export * from './utils/enrichmentHealth';
 export * from './utils/hymnary';
