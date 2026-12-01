@@ -40,6 +40,9 @@ export function matchScriptureBooks(typed: string): string[] {
   return BOOKS.filter((b) => NAMES.some(([n, book]) => book === b && n.startsWith(t)));
 }
 
+// Longer than any real reference; keeps every check on the input cheap.
+const MAX_INPUT = 80;
+
 export type ParsedPassage = {
   book: string; chapter_start: number | null; verse_start: number | null; chapter_end: number | null; verse_end: number | null;
 };
@@ -53,18 +56,25 @@ export type ScriptureParse =
 // given numbering. Book alone lists the books it could be; a passage is checked
 // against the book's chapter and verse counts.
 export function parseScriptureRef(input: string, numbering: Numbering = "hebrew"): ScriptureParse {
+  let text = input.slice(0, MAX_INPUT).trim().replace(/[–—]/g, "-");
   // A trailing ":" or "-" is a reference still being typed.
-  const text = input.trim().replace(/[–—]/g, "-").replace(/[\s:.\-]+$/, "");
+  while (text && /[\s:.-]/.test(text[text.length - 1])) text = text.slice(0, -1);
   if (!text) return { kind: "empty" };
-  const m = /^((?:[1-3]|i{1,3})?\s*\.?\s*[a-z][a-z .]*?)\s*(?:(\d+)(?:\s*[:.]\s*(\d+))?(?:\s*-\s*(\d+)(?:\s*[:.]\s*(\d+))?)?)?\s*$/i.exec(text);
-  const books = matchScriptureBooks(m ? m[1] : text);
-  if (!m || books.length === 0) return { kind: "error", message: `No book of the Bible matches “${text}”.`, books: [] };
-  if (!m[2]) return books.length === 1 ? { kind: "passage", passage: { book: books[0], chapter_start: null, verse_start: null, chapter_end: null, verse_end: null } } : { kind: "books", books };
+  // The book is everything before the first digit that follows a letter: "1 cor 13:4" → "1 cor".
+  const letter = text.search(/[a-z]/i);
+  const digit = letter < 0 ? -1 : text.slice(letter).search(/\d/);
+  const bookPart = digit < 0 ? text : text.slice(0, letter + digit);
+  const numbers = digit < 0 ? "" : text.slice(letter + digit).replace(/\s+/g, "");
+  const books = matchScriptureBooks(bookPart);
+  if (books.length === 0) return { kind: "error", message: `No book of the Bible matches “${text}”.`, books: [] };
+  if (!numbers) return books.length === 1 ? { kind: "passage", passage: { book: books[0], chapter_start: null, verse_start: null, chapter_end: null, verse_end: null } } : { kind: "books", books };
   if (books.length > 1) return { kind: "error", message: `Which book? ${books.join(" · ")}`, books };
+  const m = /^(\d+)(?:[:.](\d+))?(?:-(\d+)(?:[:.](\d+))?)?$/.exec(numbers);
+  if (!m) return { kind: "error", message: `Couldn’t read “${numbers}” as a chapter and verse — try one like 51:1–2.`, books };
 
   const book = books[0];
   const chapters = chapterCount(book, numbering);
-  let [c1, v1, n2, v2] = [Number(m[2]), m[3] ? Number(m[3]) : null, m[4] ? Number(m[4]) : null, m[5] ? Number(m[5]) : null];
+  let [c1, v1, n2, v2] = [Number(m[1]), m[2] ? Number(m[2]) : null, m[3] ? Number(m[3]) : null, m[4] ? Number(m[4]) : null];
   // A one-chapter book's numbers are verses: "Jude 3", "Obadiah 1-4".
   if (chapters === 1 && v1 == null) [c1, v1, n2, v2] = [1, c1, n2, null];
   // "51:1-2" ends at a verse of the same chapter; "113-118" and "51:1-52:3" end at a chapter.

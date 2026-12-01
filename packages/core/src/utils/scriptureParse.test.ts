@@ -50,5 +50,11 @@ describe("parseScriptureRef", () => {
     expect(parseScriptureRef("jo 3")).toMatchObject({ kind: "error", message: "Which book? Joshua · Job · Joel · Jonah · John" });
     expect(parseScriptureRef("Psalm 51:", "english")).toMatchObject({ kind: "passage" });
     expect(parseScriptureRef("Hezekiah 3")).toMatchObject({ kind: "error", message: "No book of the Bible matches “Hezekiah 3”." });
+    expect(parseScriptureRef("Psalm 51:x")).toMatchObject({ kind: "error", message: "Couldn’t read “51:x” as a chapter and verse — try one like 51:1–2." });
+  });
+  it("stays fast on long or odd input", () => {
+    const started = Date.now();
+    for (const junk of ["a" + " ".repeat(50_000) + "!", "\t".repeat(50_000), "Psalm " + "1".repeat(50_000), "1 " + "a ".repeat(25_000)]) parseScriptureRef(junk);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 });
