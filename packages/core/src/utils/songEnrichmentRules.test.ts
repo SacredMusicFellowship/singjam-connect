@@ -145,3 +145,21 @@ describe("verifiedFirstLine", () => {
     expect(verifiedFirstLine({ first_line: "Ezekiel" }, [{ url: "x", cited_text: "Ezekiel" }])).toBeNull();
   });
 });
+
+describe("decideEnrichment — composers the National Library of Israel credits", () => {
+  const disagree = { gpt: { composers: hi(["Nurit Hirsh"]) }, claude: { composers: hi(["Debbie Friedman"]) } };
+
+  it("takes the model's composer the library credits on the song, in Hebrew", () => {
+    expect(decideEnrichment(base({ ...disagree, nli: { composers: ["נורית הירש"] } })).composers).toEqual(["Nurit Hirsh"]);
+  });
+
+  it("counts a model only fairly sure of it once the library agrees", () => {
+    expect(decideEnrichment(base({ gpt: { composers: med(["Flory Jagoda"]) }, claude: null, nli: { composers: ["Flory Jagoda"] } })).composers)
+      .toEqual(["Flory Jagoda"]);
+  });
+
+  it("names no composer when the models disagree and the library credits neither", () => {
+    expect(decideEnrichment(base(disagree)).composers).toBeUndefined();
+    expect(decideEnrichment(base({ ...disagree, nli: { composers: ["Shlomo Carlebach"] } })).composers).toBeUndefined();
+  });
+});

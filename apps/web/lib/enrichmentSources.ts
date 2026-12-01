@@ -9,6 +9,7 @@ import {
   matchesWikipediaArticle,
   parseCsvRecords,
   verifiedFirstLine,
+  nliComposers,
   sefariaCandidates,
   sefariaFacts,
   verseHoldsWords,
@@ -24,7 +25,8 @@ import {
 import { askClaudeJson, type ModelUsage } from "@/lib/enrichmentModels";
 
 // The outside sources enrichment consults besides the two models: MusicBrainz,
-// LRCLIB lyrics, Wikipedia, Wikidata, Sefaria, Genius, Hymnary.org and a web search for first lines.
+// LRCLIB lyrics, Wikipedia, Wikidata, Sefaria, the National Library of Israel,
+// Genius, Hymnary.org and a web search for first lines.
 
 export const USER_AGENT = "SingJam/1.0 ( https://singjam.org )";
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -46,6 +48,8 @@ export type SongContext = {
   addHints?: SongAddHints | null;
   // Credited to Traditional: the recording artist is one version, not the song.
   traditional?: boolean;
+  // Tag names the song already has (any type).
+  tags?: string[];
 };
 
 export async function musicbrainz(path: string) {
@@ -276,6 +280,30 @@ export async function sefariaVerseHolds(ref: string, words: string[]): Promise<b
   const text = (t?.versions ?? []).find((v: any) => v.language === "he")?.text;
   const hebrew = [text].flat(Infinity).filter((x): x is string => typeof x === "string").join(" ");
   return !!hebrew && verseHoldsWords(hebrew, words);
+}
+
+// ---- The National Library of Israel (composers of Jewish and Israeli songs) ----
+
+// Records of the song found with each composer a model names; nliComposers keeps
+// the composers credited on the ones that are the song. Nothing without a key.
+export async function lookUpNli(title: string, candidates: string[]): Promise<{ composers: string[] } | null> {
+  const key = process.env.NLI_API_KEY;
+  if (!key || !candidates.length) return null;
+  const records = [];
+  for (const name of candidates.slice(0, 3)) {
+    const query = `any,contains,${title} ${name.split(" ").pop()}`;
+    const res = await fetch(`https://api.nli.org.il/openlibrary/search?${new URLSearchParams({ api_key: key, query, output_format: "json" })}`, {
+      headers: { "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`NLI ${res.status}`);
+    const DC = "http://purl.org/dc/elements/1.1/";
+    const values = (item: any, k: string): string[] => (item[DC + k] ?? []).map((x: any) => x["@value"]).filter((v: unknown) => typeof v === "string");
+    for (const item of (await res.json()) as any[])
+      records.push({ title: values(item, "title")[0] ?? "", people: [...values(item, "creator"), ...values(item, "contributor")] });
+  }
+  const composers = nliComposers(records, title);
+  return composers.length ? { composers } : null;
 }
 
 // ---- Hymnary.org (hymnals' texts and tunes; its CSV search export) ----

@@ -17,6 +17,7 @@ import {
   coerceModelAnswer,
   enrichmentKind,
   hasHebrewScript,
+  nliCandidates,
   parseScriptureRef,
   scriptureCorpus,
   sefariaPassageRef,
@@ -39,7 +40,7 @@ import {
 } from "@singjam/core";
 import { askClaudeJson, askClaudeText, askGptJson, type ModelUsage } from "@/lib/enrichmentModels";
 import {
-  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpSefaria, lookUpWikidata, sefariaVerseHolds, lookUpWikipedia, norm, searchFirstLine,
+  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpNli, lookUpSefaria, lookUpWikidata, sefariaVerseHolds, lookUpWikipedia, norm, searchFirstLine,
   type Field, type SongContext,
 } from "@/lib/enrichmentSources";
 import { addFirstRecordings, addLandmarkRecordings, type FirstRecordingResult, type LandmarkResult } from "@/lib/enrichmentRecordings";
@@ -275,12 +276,16 @@ export async function gatherSources(
       : null,
   ]);
   const [musicbrainz, lyrics, geniusUrl, hymnary, wikidata] = await free;
-  const order = ["GPT", "Claude", "MusicBrainz", "LRCLIB", "Hymnary", "Wikipedia", "Wikidata", "Genius"];
+  // The library is asked only about composers a model named for a Jewish or Israeli song.
+  const candidates = wants("composers") ? nliCandidates(gpt, claude, song.tags) : [];
+  const nli = candidates.length ? await timed("NLI", 45_000, checks, () => lookUpNli(title, candidates)) : null;
+  const order = ["GPT", "Claude", "MusicBrainz", "LRCLIB", "Hymnary", "Wikipedia", "Wikidata", "NLI", "Genius"];
   return {
     sources: {
       gpt, claude, musicbrainz, spotifyReleaseYear: opts.spotifyReleaseYear ?? null, lyrics, artist, writers: song.writers ?? [], hymnary, title,
       firstLineHint: song.addHints?.first_line,
       wikidata,
+      nli,
     },
     wikipedia,
     geniusUrl,
@@ -433,6 +438,7 @@ async function fillSong(
     firstLine: s.first_line ?? null,
     addHints: s.add_hints ?? null,
     traditional: writers.some((w) => /^traditional$/i.test(w)),
+    tags: (s.song_tags ?? []).map((t: any) => t.tags?.name).filter(Boolean),
   };
   const { decision, notes, geniusUrl, usage, checks, firstLineSource, hymn, tune, title, sources } = await decideSong(context, {
     spotifyReleaseYear: opts.spotifyReleaseYear,

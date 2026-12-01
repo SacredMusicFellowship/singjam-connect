@@ -65,7 +65,7 @@ const HEBREW_SOUND: Record<string, string> = {
   ס: "S", פ: "P", ף: "P", צ: "C", ץ: "C", ק: "K", ר: "R", ש: "S", ת: "T",
 };
 const LATIN_SOUND: [RegExp, string][] = [
-  [/sh/g, "S"], [/[ck]h/g, "K"], [/t[sz]/g, "C"], [/ph/g, "P"], [/th/g, "T"],
+  [/sch/g, "S"], [/sh/g, "S"], [/[ck]h/g, "K"], [/t[sz]/g, "C"], [/ph/g, "P"], [/th/g, "T"],
   [/[bvw]/g, "B"], [/g/g, "G"], [/d/g, "D"], [/z/g, "Z"], [/[kqc]/g, "K"], [/t/g, "T"], [/l/g, "L"],
   [/m/g, "M"], [/n/g, "N"], [/s/g, "S"], [/[pf]/g, "P"], [/r/g, "R"],
 ];
