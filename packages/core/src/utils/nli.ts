@@ -24,8 +24,14 @@ export function nliComposer(entry: string): string | null {
 // The titles a record goes by: "Eight candles for Chanukah = Ocho kandelikas :
 // for solo voice … / by Flory Jagoda" is both titles, without subtitle or credit.
 function recordTitles(title: string): string[] {
-  return title.split(" / ")[0].replace(/\.?\[[^\]]*\]\.?/g, "").split(" = ")
-    .map((t) => t.split(" : ")[0].replace(/[.\s]+$/, "").trim()).filter(Boolean);
+  return title.split(" / ")[0].replace(/\.?\[[^[\]]*\]\.?/g, "").split(" = ")
+    .map((t) => withoutTrailingDots(t.split(" : ")[0]).trim()).filter(Boolean);
+}
+
+function withoutTrailingDots(s: string): string {
+  let end = s.length;
+  while (end && (s[end - 1] === "." || s[end - 1] === " ")) end--;
+  return s.slice(0, end);
 }
 
 function sameTitle(recordTitle: string, song: string): boolean {
