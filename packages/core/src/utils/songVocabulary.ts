@@ -73,7 +73,7 @@ export const SONG_OCCASIONS = [
 // Religious traditions and the communities inside them. The "Jewish movements" and "Anabaptist" headings are left out.
 export const SONG_COMMUNITIES = [
   "Amish", "Anglican/Episcopal", "Antiochian Orthodox", "Ashkenazi", "Baptist",
-  "Black Church (US)", "Bobov", "Breslov", "Buddhist", "Carlebach", "Catholic", "Chabad",
+  "Black Church (US)", "Bobov", "Breslov", "Buddhist", "Catholic", "Chabad",
   "Christian", "Conservative", "Coptic Orthodox", "Eastern Catholic", "Ethiopian (Beta Israel)",
   "Ethiopian Orthodox", "Evangelical", "Ger", "Greek Orthodox", "Hasidic", "Hindu", "Iraqi",
   "Jerrahi", "Jewish", "Karlin", "Latter-day Saints", "Lutheran", "Mennonite", "Methodist",
@@ -164,7 +164,7 @@ export const TAG_PARENTS: Record<VocabularyTagType, Record<string, readonly stri
     "Amish": ["Anabaptist"], "Anabaptist": ["Protestant"], "Anglican/Episcopal": ["Protestant"],
     "Antiochian Orthodox": ["Orthodox"], "Ashkenazi": ["Jewish"], "Baptist": ["Protestant"],
     "Black Church (US)": ["Christian"], "Bobov": ["Hasidic"], "Breslov": ["Hasidic"],
-    "Carlebach": ["Neo-Hasidic"], "Catholic": ["Christian"], "Chabad": ["Hasidic"],
+    "Catholic": ["Christian"], "Chabad": ["Hasidic"],
     "Conservative": ["Jewish movements"], "Coptic Orthodox": ["Orthodox"], "Eastern Catholic": ["Catholic"],
     "Ethiopian (Beta Israel)": ["Mizrahi"], "Ethiopian Orthodox": ["Orthodox"],
     "Evangelical": ["Protestant"], "Ger": ["Hasidic"], "Greek Orthodox": ["Orthodox"],
