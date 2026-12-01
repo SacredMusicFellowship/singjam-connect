@@ -48,11 +48,11 @@ describe("sameComposer", () => {
 });
 
 describe("nliCandidates", () => {
-  it("checks the composers models name for a Jewish song, never Traditional or a low guess", () => {
+  it("checks the composers models name for a Jewish song, however sure, never Traditional", () => {
     expect(nliCandidates(
       { communities: hi(["Jewish"]), composers: hi(["Nurit Hirsh"]) },
       { languages: hi(["Hebrew"]), composers: { v: ["Debbie Friedman"], c: "low" } },
-    )).toEqual(["Nurit Hirsh"]);
+    )).toEqual(["Nurit Hirsh", "Debbie Friedman"]);
     expect(nliCandidates({ communities: hi(["Chabad"]), composers: hi(["Traditional"]) }, null)).toEqual([]);
   });
 

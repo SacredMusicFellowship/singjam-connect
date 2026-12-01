@@ -638,7 +638,8 @@
   },
   "accept": {
    "genres": [
-    "Film & TV"
+    "Film & TV",
+    "Pop"
    ]
   }
  },
@@ -683,6 +684,11 @@
    "productions": "The Sound of Music",
    "genres": "unconfirmed: show tune; Jazz from Coltrane version, draft kept",
    "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  },
+  "accept": {
+   "genres": [
+    "Pop"
+   ]
   }
  },
  {
@@ -726,6 +732,11 @@
    "productions": "The Wizard of Oz",
    "genres": "unconfirmed; draft kept",
    "first_line": "first line checked against lyrics.ovh text (first two lines only) (film version omits the intro verse)"
+  },
+  "accept": {
+   "genres": [
+    "Pop"
+   ]
   }
  },
  {
@@ -770,7 +781,8 @@
   },
   "accept": {
    "genres": [
-    "Film & TV"
+    "Film & TV",
+    "Pop"
    ]
   }
  },
@@ -817,6 +829,11 @@
    "productions": "The Muppet Movie",
    "genres": "Wikipedia infobox: chamber pop, bluegrass, folk",
    "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  },
+  "accept": {
+   "genres": [
+    "Pop"
+   ]
   }
  },
  {
@@ -852,7 +869,7 @@
     "Worship song"
    ],
    "communities": [
-    "Pentecostal/Charismatic"
+    "Christian"
    ],
    "productions": [],
    "first_line": "Maybe we've made this complicated"
@@ -902,7 +919,7 @@
     "Worship song"
    ],
    "communities": [
-    "Evangelical"
+    "Christian"
    ],
    "productions": [],
    "first_line": "Sometimes I fall to my knees and pray"
@@ -953,7 +970,7 @@
     "Worship song"
    ],
    "communities": [
-    "Evangelical"
+    "Christian"
    ],
    "productions": [],
    "first_line": "A thousand generations falling down in worship"
@@ -1049,7 +1066,7 @@
     "Hymn"
    ],
    "communities": [
-    "Black Church (US)"
+    "Christian"
    ],
    "productions": [],
    "first_line": "When the storms of life are raging, stand by me"
@@ -1096,7 +1113,7 @@
     "Worship song"
    ],
    "communities": [
-    "Pentecostal/Charismatic"
+    "Christian"
    ],
    "productions": [],
    "first_line": "He's coming on the clouds"
@@ -1147,7 +1164,7 @@
     "Worship song"
    ],
    "communities": [
-    "Pentecostal/Charismatic"
+    "Christian"
    ],
    "productions": [],
    "first_line": "Who thought I'd find You at the lowest place"
@@ -1190,7 +1207,7 @@
     "Hymn"
    ],
    "communities": [
-    "Protestant"
+    "Christian"
    ],
    "productions": [],
    "first_line": "Sowing in the morning, sowing seeds of kindness"
@@ -1246,6 +1263,11 @@
    "cultures": "tune is Irish traditional",
    "communities": "in Catholic (Gather), Lutheran (ELW), Presbyterian (Glory to God) hymnals -> Christian",
    "first_line": "https://hymnary.org/text/my_soul_cries_out_with_a_joyful_shout"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -1291,6 +1313,11 @@
    "first_line": "https://hymnary.org/text/i_heard_the_voice_of_jesus_say_come_unto",
    "cultures": "Kingsfold = English traditional (hymnary); Bonar Scottish",
    "genres/forms/communities": "rules; unconfirmed beyond rules"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -1411,7 +1438,7 @@
     "Hymn"
    ],
    "communities": [
-    "Protestant"
+    "Christian"
    ],
    "productions": [],
    "first_line": "What a fellowship, what a joy divine"
@@ -1827,6 +1854,11 @@
    "year_written": "Wikipedia (1868)",
    "first_line": "Wikipedia",
    "cultures": "English tune; Brooks was American"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -2028,7 +2060,7 @@
    ],
    "forms": [],
    "communities": [
-    "Black Church (US)"
+    "Christian"
    ],
    "productions": [],
    "first_line": "I've got peace like a river"
@@ -2038,6 +2070,11 @@
    "composers/lyricists/cultures": "https://hymnary.org/text/ive_got_peace_like_a_river (African-American spiritual)",
    "first_line": "https://hymnary.org/text/ive_got_peace_like_a_river",
    "communities": "rule: Black Church (US) with African American culture"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -2081,6 +2118,11 @@
    "forms": "Wikipedia: became a civil-rights freedom song",
    "first_line": "Wikipedia 1939 transcription has dialect variant ('goin''); draft is the common form",
    "cultures": "rule: Black Church (US) needs African American"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -2368,6 +2410,11 @@
    "composers/lyricists": "https://en.wikipedia.org/wiki/Down_by_the_Bay (traditional, origin uncertain)",
    "cultures": "Wikipedia: origin 'Greece or England'; Raffi said it came from England",
    "first_line": "https://en.wikipedia.org/wiki/Down_by_the_Bay"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -2410,6 +2457,11 @@
    "composers/lyricists": "https://hymnology.hymnsam.co.uk/g/give-me-oil-in-my-lamp,-keep-me-burning (traditional, author unknown; Hymnary sometimes credits A. Sevison)",
    "cultures": "Canterbury Dictionary: possibly African American spiritual tradition; tagged United States",
    "first_line": "https://hymnary.org/text/give_me_oil_in_my_lamp_keep_me_burning"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -2760,7 +2812,7 @@
     "Psalm setting"
    ],
    "communities": [
-    "Jewish"
+    "Carlebach"
    ],
    "productions": [],
    "first_line": "Eilecha Hashem ekra"
@@ -2943,6 +2995,11 @@
    "composers": "https://en.wikipedia.org/wiki/Oh_Chanukah (English version of the traditional Yiddish 'Oy Chanukah'; English words anonymous)",
    "first_line": "https://en.wikipedia.org/wiki/Oh_Chanukah ('(Oh) Chanukah, Oh Chanukah / Come light the menorah')",
    "cultures": "unconfirmed: English version is American; tune is traditional Yiddish"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3069,6 +3126,11 @@
    "year_written": "https://en.wikipedia.org/wiki/Israel_Goldfarb",
    "communities": "Wikipedia: widely adopted in Ashkenazi congregations; parent Jewish dropped (most specific only)",
    "first_line": "standard text (Wikipedia Shalom Aleichem)"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3174,6 +3236,11 @@
   "skip": [],
   "sources": {
    "composers": "https://www.chabad.org/library/article_cdo/aid/1153768/jewish/Rostover-Nigun.htm (associated with the Rebbe Rashab, composer unknown)"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3215,6 +3282,11 @@
    "composers": "https://dilbeyti.com/en/besteler/259 (Hicaz beste by Kutbi Dede; Dil Beyti also has bestes by Danyal Mantı and Güldeniz Ekmen Ağiş)",
    "lyricists": "Dil Beyti: Yunus Emre",
    "first_line": "https://dilbeyti.com/en/besteler/259 (title = first line); hymnary.org/hymn/TIL2017/24"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3256,6 +3328,11 @@
    "composers": "https://dilbeyti.com/en/besteler/257 and https://dilbeyti.com/en/besteler/2015 (no composer named)",
    "lyricists": "Dil Beyti: Yunus Emre",
    "first_line": "https://dilbeyti.com/en/besteler/257"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3297,6 +3374,11 @@
    "composers": "our tune is a Gerdaniye ilahi not on Dil Beyti (its 3 bestes: Hüseyni anon., Beyati Şeyh Hüseyin Efendi, Hicaz Alaeddin Yavaşça) → Traditional",
    "lyricists": "https://dilbeyti.com/en/besteler/74 (güfte: Yunus Emre)",
    "first_line": "poem opening per MEB Yunus Emre text (spelling 'Severem … içeru' varies); unconfirmed for this tune"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3378,6 +3460,11 @@
    "recording_year": "https://en.wikipedia.org/wiki/Chan_Chan_(song): 1985/1989 EGREM recordings unissued until the late 1990s; recorded with Pablo Milanés for Años Vol. III, which https://en.wikipedia.org/wiki/Pablo_Milan%C3%A9s lists as 1992",
    "genres": "son cubano → Latin",
    "first_line": "https://en.wikipedia.org/wiki/Chan_Chan_(song) (chorus opens the song)"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3549,6 +3636,11 @@
    "communities": "https://en.wikipedia.org/wiki/Shalom_Aleichem_(liturgy): 'A traditional Moroccan Jewish melody is identical to the song El Rey Nimrod'",
    "cultures": "Ladino melody → blank (rule)",
    "first_line": "standard text"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  }
 ]

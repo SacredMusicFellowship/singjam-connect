@@ -179,7 +179,8 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   }
   if (!out.composers && src.nli?.composers.length) {
     const nli = src.nli.composers;
-    const confirmed = [gComp, cComp, gSure, cSure].find((m) => m && m.every((n) => nli.some((x) => sameComposer(n, x))));
+    const any = (f: ModelField<string[]>) => value(f, ["high", "medium", "low"]);
+    const confirmed = [gComp, cComp, gSure, cSure, any(g.composers), any(c.composers)].find((m) => m && m.every((n) => nli.some((x) => sameComposer(n, x))));
     if (confirmed) {
       out.composers = confirmed;
       out.lyricists = lyricistsFor(confirmed);
