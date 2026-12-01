@@ -1,0 +1,26 @@
+# Enrichment test
+
+Fills each song in `answer-key.json` from its title alone (and its artist, when it's known by a recording) as if a member had just added it, then scores every factual field right, blank or wrong. Nothing is saved. The headline number is how many fields come out wrong.
+
+```sh
+cd apps/web
+npx tsx --env-file=.env.local scripts/enrichment-eval.ts --out results.md --raw answers.json
+npx tsx --env-file=.env.local scripts/enrichment-eval.ts --rescore answers.json   # re-score for free after changing the key or scorer
+```
+
+A full run costs about $5.50 (83 songs at roughly 6¢), so it never runs in CI. `--limit`, `--kind` and `--no-hints` narrow a run.
+
+## The answer key
+
+83 songs across every kind (pop, show, worship, hymns sung to several tunes, carols, spirituals, shanties, children's songs, folk, Jewish songs and liturgy, nigunim, ilahis, songs not in English). Every fact was checked against sources other than the ones enrichment asks, and `sources` records where each came from. Tags follow the catalogue's tagging rules.
+
+- An empty list means the song has none, so anything filled in is wrong.
+- An empty year or first line means nobody knows it, so it isn't scored.
+- `skip` lists fields the sources disagree on for that song; neither answer counts.
+- The first recording year is scored only for songs known by a recording.
+
+When a run's wrong list shows the key is wrong rather than enrichment, fix the key: it improves with use.
+
+## Runs
+
+- [2026-12-01 baseline](baseline-2026-12-01.md): 115 wrong of 633 scored fields, $5.46.

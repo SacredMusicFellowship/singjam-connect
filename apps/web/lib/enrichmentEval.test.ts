@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { knownAsFor, resultsTable, scoreField, scoreSong, totals, type KeySong } from "./enrichmentEval";
+import { knownAsFor, resultsTable, savedTags, scoreField, scoreSong, totals, type KeySong } from "./enrichmentEval";
 
 const song = (over: Partial<KeySong> = {}, key: Partial<KeySong["key"]> = {}): KeySong => ({
   id: "s1", kind: "hymn", title: "Harbour Hymn", tune: null, artist: null, scored_recording_year: false,
@@ -30,11 +30,24 @@ describe("scoreField", () => {
     expect(scoreField("recording_year", song({}, { recording_year: 1999 }), 1999)).toBe("skip");
     expect(scoreField("recording_year", song({ scored_recording_year: true }, { recording_year: 1999 }), 2000)).toBe("wrong");
   });
+  it("skips a field the sources disagree on for that song", () => {
+    expect(scoreField("cultures", song({ skip: ["cultures"] }, { cultures: ["Irish"] }), ["English"])).toBe("skip");
+    expect(scoreField("genres", song({ skip: ["cultures"] }), ["Pop"])).toBe("wrong");
+  });
   it("counts a first line right when one begins the other", () => {
     expect(scoreField("first_line", song(), "Lights along the harbour")).toBe("right");
     expect(scoreField("first_line", song(), "Lights Along the Harbour, shining through the night, O Lord")).toBe("right");
     expect(scoreField("first_line", song(), "Darkness over the water")).toBe("wrong");
+    expect(scoreField("first_line", song({}, { first_line: "Oh, my life is changing every day" }), "Oh my life is changing everyday")).toBe("right");
     expect(scoreField("first_line", song(), null)).toBe("blank");
+  });
+});
+
+describe("savedTags", () => {
+  it("keeps only the tag names the catalogue holds, as the fill saves them", () => {
+    const catalogue = { genres: new Set(["sacred", "film & tv"]) };
+    expect(savedTags({ genres: ["Sacred", "Film", "Israeli Folk"], composers: ["Mara Quill"] }, catalogue)).toEqual({ genres: ["Sacred"], composers: ["Mara Quill"] });
+    expect(scoreSong(song(), { genres: ["Sacred", "Film"] }, 0, catalogue).verdicts.genres).toBe("right");
   });
 });
 

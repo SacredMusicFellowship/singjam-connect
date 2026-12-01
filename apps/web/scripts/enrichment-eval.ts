@@ -4,13 +4,16 @@
 //
 // It spends money (about 5¢ a song on GPT and Claude), so it never runs in CI.
 //   cd apps/web
-//   npx tsx --env-file=.env.local scripts/enrichment-eval.ts [--limit 5] [--kind hymn] [--no-hints] [--out results.md]
+//   npx tsx --env-file=.env.local scripts/enrichment-eval.ts [--limit 5] [--kind hymn] [--no-hints] [--out results.md] [--raw answers.json]
+// --raw keeps every answer, so a change to the scorer or the key can be scored
+// again for free with --rescore answers.json (no models are asked).
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { usageCost, type SongAddHints } from "@singjam/core";
+import { createClient } from "@supabase/supabase-js";
+import { fetchAllRows, usageCost, type SongAddHints } from "@singjam/core";
 import { decideSong } from "@/lib/songEnrichment";
-import { knownAsFor, resultsTable, scoreSong, SCORED_FIELDS, totals, type KeySong, type SongScore } from "@/lib/enrichmentEval";
+import { knownAsFor, resultsTable, scoreSong, SCORED_FIELDS, totals, type KeySong, type SongScore, type TagCatalogue } from "@/lib/enrichmentEval";
 import type { Field } from "@/lib/enrichmentSources";
 
 const args = process.argv.slice(2);
@@ -22,6 +25,8 @@ const limit = Number(flag("limit") ?? Infinity);
 const kind = flag("kind");
 const hints = !args.includes("--no-hints");
 const out = flag("out");
+const rawOut = flag("raw");
+const rescore = flag("rescore");
 const CONCURRENCY = 3;
 
 // Every field the fill can set, so each song is decided as if it were brand new.
@@ -31,7 +36,17 @@ const WANTED: Field[] = ["year_written", "recording_year", "composers", "lyricis
 const keyFile = path.join(path.dirname(fileURLToPath(import.meta.url)), "enrichment-eval", "answer-key.json");
 const songs = (JSON.parse(readFileSync(keyFile, "utf8")) as KeySong[]).filter((s) => !kind || s.kind === kind).slice(0, limit);
 
-async function run(song: KeySong): Promise<SongScore> {
+type RawAnswer = { id: string; decision: Record<string, unknown>; usd: number; failed?: string };
+
+// The catalogue's tag names (a public read), so scoring sees what the fill would save.
+async function loadCatalogue(): Promise<TagCatalogue> {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+  const rows = await fetchAllRows<{ type: string; name: string }>((f, t) => db.from("tags").select("type, name").order("type").order("id").range(f, t));
+  const of = (type: string) => new Set(rows.filter((r) => r.type === type).map((r) => r.name.trim().toLowerCase()));
+  return { genres: of("genre"), cultures: of("culture"), forms: of("form"), communities: of("community") };
+}
+
+async function run(song: KeySong): Promise<RawAnswer> {
   const artist = song.scored_recording_year ? song.artist?.split(",")[0].trim() || null : null;
   const addHints: SongAddHints | null = hints ? { known_as: knownAsFor(song) } : null;
   try {
@@ -39,24 +54,34 @@ async function run(song: KeySong): Promise<SongScore> {
       { title: song.title, artist, production: null, wanted: WANTED, artists: artist ? [artist] : [], writers: [], alternateTitles: [], firstLine: null, addHints, traditional: false },
       { links: false, linksTune: true },
     );
-    return scoreSong(song, decision as Record<string, unknown>, usageCost(usage).usd);
+    return { id: song.id, decision: decision as Record<string, unknown>, usd: usageCost(usage).usd };
   } catch (e) {
-    const failed = e instanceof Error ? e.message : String(e);
-    return { ...scoreSong(song, {}, 0), failed };
+    return { id: song.id, decision: {}, usd: 0, failed: e instanceof Error ? e.message : String(e) };
   }
 }
 
 async function main() {
-  console.log(`Filling ${songs.length} songs${hints ? " with each kind's \"How do you know it?\" answer" : " with no hints"}…`);
+  const catalogue = await loadCatalogue();
+  const answers: RawAnswer[] = rescore ? JSON.parse(readFileSync(rescore, "utf8")) : [];
+  const score = (song: KeySong, a: RawAnswer): SongScore => ({ ...scoreSong(song, a.decision, a.usd, catalogue), ...(a.failed ? { failed: a.failed } : {}) });
   const scores: SongScore[] = [];
+  if (rescore) {
+    for (const song of songs) {
+      const a = answers.find((x) => x.id === song.id);
+      if (a) scores.push(score(song, a));
+    }
+  }
+  if (!rescore) console.log(`Filling ${songs.length} songs${hints ? " with each kind's \"How do you know it?\" answer" : " with no hints"}…`);
   let next = 0;
-  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+  await Promise.all(Array.from({ length: rescore ? 0 : CONCURRENCY }, async () => {
     while (next < songs.length) {
       const song = songs[next++];
-      const score = await run(song);
-      scores.push(score);
-      const wrong = SCORED_FIELDS.filter((f) => score.verdicts[f] === "wrong");
-      console.log(`${String(scores.length).padStart(3)}/${songs.length} ${song.title}${song.tune ? ` [${song.tune}]` : ""}: ${score.failed ? `FAILED ${score.failed}` : wrong.length ? `wrong ${wrong.join(", ")}` : "no wrong fields"}`);
+      const answer = await run(song);
+      answers.push(answer);
+      const s = score(song, answer);
+      scores.push(s);
+      const wrong = SCORED_FIELDS.filter((f) => s.verdicts[f] === "wrong");
+      console.log(`${String(scores.length).padStart(3)}/${songs.length} ${song.title}${song.tune ? ` [${song.tune}]` : ""}: ${s.failed ? `FAILED ${s.failed}` : wrong.length ? `wrong ${wrong.join(", ")}` : "no wrong fields"}`);
     }
   }));
 
@@ -72,6 +97,7 @@ async function main() {
     ...(failed.length ? ["", "## Failed", "", ...failed] : [])].join("\n");
   console.log(`\n${report}`);
   if (out) writeFileSync(out, `${report}\n`);
+  if (rawOut && !rescore) writeFileSync(rawOut, JSON.stringify(answers, null, 1));
 }
 
 main().catch((e) => {

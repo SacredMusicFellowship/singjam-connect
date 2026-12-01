@@ -21,6 +21,10 @@ export type KeySong = {
   // Known by a recording: the artist is given to the fill and the recording year is scored.
   scored_recording_year: boolean;
   key: KeyFields;
+  // Fields the sources disagree on for this song, so neither answer counts.
+  skip?: ScoredField[];
+  // Where each checked fact came from.
+  sources?: Record<string, string>;
 };
 
 export type Verdict = "right" | "blank" | "wrong" | "skip";
@@ -42,13 +46,15 @@ function sameSet(field: ListField, expected: string[], got: string[]): boolean {
   return e.length === g.length && e.every((v) => g.some((w) => same(v, w)));
 }
 
-// A remembered or printed first line matches when one begins the other.
+// A remembered or printed first line matches when one begins the other
+// (spaces ignored, so "everyday" and "every day" agree).
 function sameFirstLine(expected: string, got: string): boolean {
-  const e = plain(expected), g = plain(got);
+  const e = plain(expected).replace(/ /g, ""), g = plain(got).replace(/ /g, "");
   return Math.min(e.length, g.length) >= 10 && (e.startsWith(g) || g.startsWith(e));
 }
 
 export function scoreField(field: ScoredField, song: KeySong, got: unknown): Verdict {
+  if (song.skip?.includes(field)) return "skip";
   if (field === "recording_year" && !song.scored_recording_year) return "skip";
   const expected = song.key[field];
   if ((LIST_FIELDS as readonly string[]).includes(field)) {
@@ -68,7 +74,23 @@ export function scoreField(field: ScoredField, song: KeySong, got: unknown): Ver
 
 export type SongScore = { id: string; title: string; kind: string; verdicts: Record<ScoredField, Verdict>; got: Record<string, unknown>; usd: number; failed?: string };
 
-export function scoreSong(song: KeySong, decision: Record<string, unknown>, usd: number): SongScore {
+// The tag names the catalogue holds, by field. The fill saves only names it
+// finds here (languages excepted: a new language is added), so the test scores
+// what would be saved, not every name a model offered.
+export type TagCatalogue = Partial<Record<"genres" | "cultures" | "forms" | "communities", Set<string>>>;
+
+export function savedTags(decision: Record<string, unknown>, catalogue?: TagCatalogue): Record<string, unknown> {
+  if (!catalogue) return decision;
+  const out = { ...decision };
+  for (const [field, names] of Object.entries(catalogue)) {
+    const got = out[field];
+    if (Array.isArray(got) && names) out[field] = got.filter((n) => typeof n === "string" && names.has(n.trim().toLowerCase()));
+  }
+  return out;
+}
+
+export function scoreSong(song: KeySong, raw: Record<string, unknown>, usd: number, catalogue?: TagCatalogue): SongScore {
+  const decision = savedTags(raw, catalogue);
   const verdicts = Object.fromEntries(SCORED_FIELDS.map((f) => [f, scoreField(f, song, decision[f])])) as Record<ScoredField, Verdict>;
   const got = Object.fromEntries(SCORED_FIELDS.map((f) => [f, decision[f] ?? null]));
   return { id: song.id, title: song.title, kind: song.kind, verdicts, got, usd };
