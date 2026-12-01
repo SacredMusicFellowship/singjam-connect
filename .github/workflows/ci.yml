@@ -92,6 +92,11 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
+      # Supabase's ports (54320–54329, supabase/config.toml) sit inside Linux's range for outgoing
+      # connections' local ports, so a download in an earlier step could hold one when the database
+      # starts ("failed to bind host port 0.0.0.0:54322: address already in use"). Reserve them first.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
