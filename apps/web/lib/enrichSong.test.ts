@@ -379,7 +379,7 @@ describe("enrichSong — a prayer's Hebrew title and place in the siddur", () =>
     await enrichSong(db, "song-1");
 
     expect(writes).toContainEqual({ table: "song_alternate_titles", row: { song_id: "song-1", title: "ידיד נפש" } });
-    expect(writes).toContainEqual({ table: "song_sources", row: { song_id: "song-1", corpus: "liturgy", citation: "Shabbat, Kabbalat Shabbat", relation: "quoted" } });
+    expect(writes).toContainEqual({ table: "song_sources", row: [{ song_id: "song-1", corpus: "liturgy", citation: "Shabbat, Kabbalat Shabbat", relation: "quoted" }] });
   });
 
   it("keeps a Hebrew title and source the song already has", async () => {
@@ -426,9 +426,27 @@ describe("enrichSong — the verse a Hebrew song quotes", () => {
 
     await enrichSong(db, "song-1");
 
-    expect(sourceWrites(writes)).toEqual([{
+    expect(sourceWrites(writes)).toEqual([[{
       song_id: "song-1", corpus: "tanakh", book: "Psalms", chapter_start: 133, verse_start: 1, chapter_end: null, verse_end: null, relation: "quoted",
-    }]);
+    }]]);
+  });
+
+  it("saves both the verse and the siddur place when Sefaria has both", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const u = new URL(url);
+      if (u.pathname.startsWith("/api/name/"))
+        return { ok: true, json: async () => ({ completion_objects: [{ type: "ref", title: "Siddur Ashkenaz, Shabbat, Zemirot, Hinei Ma Tov" }] }) };
+      if (u.pathname.includes("Siddur"))
+        return { ok: true, json: async () => ({ ref: "Siddur Ashkenaz, Shabbat, Zemirot, Hinei Ma Tov", heRef: "סידור אשכנז, שבת, זמירות, הנה מה טוב", categories: ["Liturgy", "Siddur"] }) };
+      return sefaria(url);
+    }));
+    answers.gpt = { scripture: hi("Psalms 133:1") };
+    answers.claude = { scripture: hi("Psalms 133:1") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect((sourceWrites(writes)[0] as Row[]).map((r) => r.corpus)).toEqual(["tanakh", "liturgy"]);
   });
 
   it("saves no verse the Hebrew doesn't confirm", async () => {

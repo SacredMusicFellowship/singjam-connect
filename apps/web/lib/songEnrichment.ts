@@ -490,13 +490,14 @@ async function fillSong(
   }
   if (sefaria?.hebrewTitle && !(s.song_alternate_titles ?? []).some((t: any) => hasHebrewScript(t.title)))
     await admin.from("song_alternate_titles").upsert({ song_id: songId, title: sefaria.hebrewTitle }, { onConflict: "song_id,title", ignoreDuplicates: true });
-  if (sefaria?.source && !(s.song_sources ?? []).length) await admin.from("song_sources").insert({ song_id: songId, ...sefaria.source });
+  if (sefaria?.sources.length && !(s.song_sources ?? []).length)
+    await admin.from("song_sources").insert(sefaria.sources.map((source) => ({ song_id: songId, ...source })));
   if (hymn && tune) await linkTextAndTune(admin, songId, hymn, tune).catch((e) => console.error("[song-enrichment] couldn't link the text and tune:", e instanceof Error ? e.message : e));
   return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
 }
 
-// A Hebrew or Aramaic prayer's Hebrew title and source, from Sefaria, when the
-// song lacks either: where in the service it is said, or else the verse a model
+// A Hebrew or Aramaic prayer's Hebrew title and sources, from Sefaria, when the
+// song lacks either: where in the service it is said, and the verse a model
 // says it quotes once Sefaria's Hebrew of that verse holds its words. Only songs
 // added as a prayer or known to be in Hebrew or Aramaic are looked up.
 async function prayerFacts(s: any, decision: EnrichmentDecision, sources: EnrichmentSources, wanted: Field[], checks: SourceCheck[]) {
@@ -510,10 +511,10 @@ async function prayerFacts(s: any, decision: EnrichmentDecision, sources: Enrich
   return timed("Sefaria", 30_000, checks, async () => {
     const found = await lookUpSefaria(titles.filter((t) => !hasHebrewScript(t)));
     const liturgy = found?.citation ? { corpus: "liturgy", citation: found.citation, relation: "quoted" } : null;
-    const verse = liturgy || !wanted.includes("scripture") ? null : await confirmedVerse(sources, [
+    const verse = !wanted.includes("scripture") ? null : await confirmedVerse(sources, [
       decision.first_line ?? s.first_line, ...titles.filter((t) => !hasHebrewScript(t)),
     ].filter(Boolean));
-    return { hebrewTitle: found?.hebrewTitle ?? null, source: liturgy ?? verse };
+    return { hebrewTitle: found?.hebrewTitle ?? null, sources: [verse, liturgy].filter((x) => x !== null) };
   });
 }
 
