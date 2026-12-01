@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { formatScriptureRef } from "@singjam/core";
+import { formatSourceRef } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { CreditsEditor, Section, TagsEditor, useCatalogSave, YearPrecisionField, type Credit, type Person } from "@/components/catalog/CatalogBits";
 import { personIdFor, syncTags } from "@/components/catalog/catalogWrites";
@@ -104,7 +104,7 @@ export default function TextEditor(props: TextEditorProps) {
           {props.sources.length === 0 && <li className="text-sm text-slate-400">None yet</li>}
           {props.sources.map((s) => (
             <li key={s.id} className="flex items-center gap-2 text-sm text-slate-700">
-              {formatScriptureRef(s)} <span className="text-slate-400">{s.relation}</span>
+              {formatSourceRef({ ...s, relation: "quoted" })} <span className="text-slate-400">{s.relation}</span>
               <button type="button" aria-label="Remove source" onClick={() => run(() => db.from("text_sources").delete().eq("id", s.id))} className="text-slate-400 hover:text-red-600">✕</button>
             </li>
           ))}
