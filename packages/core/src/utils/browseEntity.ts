@@ -3,6 +3,7 @@ import {
   capitalizeFirst, formatScriptureRef, formatSourceRef, scriptureBookFromSlug, scriptureBookSlug, scriptureKey, scriptureReadUrl,
   songSourceRefs, sortSources, APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, type SourceRef,
 } from "./scripture";
+import { englishEquivalent } from "./versification";
 import type { BrowseChip } from "./browseHub";
 import { fetchAllRows } from "./fetchAllRows";
 import { browsePath, SHOW_MEDIUM_LABEL, type BrowseKind } from "./browsePaths";
@@ -234,7 +235,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     const bookChip: LinkedTag = { name: book, slug: scriptureBookSlug(book), type: "scripture" };
     return {
       kind, slug, label: "Scripture",
-      name: chapter ? formatScriptureRef({ book, chapter_start: chapter, verse_start: null }) : book,
+      name: chapter ? chapterName(book, chapter) : book,
       subtitle: TANAKH_BOOKS.includes(book) ? "Hebrew Bible" : NEW_TESTAMENT_BOOKS.includes(book) ? "New Testament" : APOCRYPHA_BOOKS.includes(book) ? "Apocrypha" : null,
       readUrl: chapter ? scriptureReadUrl({ book, chapter_start: chapter, verse_start: null }) : null,
       notes: null,
@@ -392,4 +393,11 @@ function writerFacts(credits: any[], prefix: Record<string, string>): CardCredit
       text: c.people.name,
       link: { kind: "person", key: c.people.slug ?? c.people.name },
     }));
+}
+
+// "Joel 3 (English 2:28–32)": a chapter's title, with its English numbers where they differ.
+function chapterName(book: string, chapter: number): string {
+  const ref = { book, chapter_start: chapter, verse_start: null };
+  const english = englishEquivalent(ref);
+  return english ? `${formatScriptureRef(ref)} (English ${english})` : formatScriptureRef(ref);
 }

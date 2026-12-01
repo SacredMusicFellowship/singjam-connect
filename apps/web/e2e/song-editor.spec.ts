@@ -138,10 +138,7 @@ test("a song editor adds a psalm to a song, and it shows on the song and on the 
   if (error || !song) throw error;
   try {
     await openPage(page, `/song-editor/songs/${song.id}`);
-    await (await hydrated(page.getByLabel("Book or source"))).selectOption("Psalms");
-    await page.getByLabel("Chapter", { exact: true }).selectOption("121");
-    await page.getByLabel("Verse", { exact: true }).fill("1");
-    await page.getByLabel("To verse").fill("2");
+    await (await hydrated(page.getByLabel("Scripture reference"))).fill("ps 121:1-2");
     await page.getByRole("button", { name: "Add source" }).click();
     await expect(page.getByRole("button", { name: "Remove Psalm 121:1–2" })).toBeVisible();
 
@@ -173,5 +170,32 @@ test("the text picker finds a text by the scripture it sets", async ({ page }) =
   } finally {
     await admin.from("songs").delete().eq("id", song!.id);
     await admin.from("texts").delete().eq("id", text.id);
+  }
+});
+
+test("a song editor picks a passage in English numbering and it's saved in Hebrew numbering, showing both", async ({ page }) => {
+  const { data: song, error } = await admin.from("songs").insert({ title: `Elijah Check ${randomUUID().slice(0, 8)}` }).select("id").single();
+  if (error || !song) throw error;
+  try {
+    await openPage(page, `/song-editor/songs/${song.id}`);
+    const reference = await hydrated(page.getByLabel("Scripture reference"));
+    await reference.fill("mal");
+    await page.getByRole("button", { name: "Malachi", exact: true }).click();
+    await expect(reference).toHaveValue("Malachi ");
+    await reference.pressSequentially("4:5");
+    await page.getByRole("button", { name: "English Bible" }).click();
+    await expect(page.getByText("Saved as Malachi 3:23 (English 4:5)")).toBeVisible();
+    // In Hebrew numbering Malachi has no chapter 4.
+    await page.getByRole("button", { name: "Hebrew" }).click();
+    await expect(page.getByText("Malachi has 3 chapters.")).toBeVisible();
+    await page.getByRole("button", { name: "English Bible" }).click();
+    await page.getByRole("button", { name: "Add source" }).click();
+    await expect(page.getByRole("button", { name: "Remove Malachi 3:23 (English 4:5)" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Save", exact: true }).first().click();
+    await expect.poll(async () => (await admin.from("song_sources").select("book, chapter_start, verse_start").eq("song_id", song.id)).data)
+      .toEqual([{ book: "Malachi", chapter_start: 3, verse_start: 23 }]);
+  } finally {
+    await admin.from("songs").delete().eq("id", song.id);
   }
 });

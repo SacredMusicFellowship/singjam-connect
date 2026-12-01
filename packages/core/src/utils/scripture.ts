@@ -1,3 +1,5 @@
+import { chapterCount, englishEquivalent } from "./versification";
+
 // Scripture references on texts and songs (text_sources, migration 208;
 // song_sources, migration 260) are stored in
 // Hebrew (Masoretic) numbering. Greek/Latin numbering — the Septuagint and the
@@ -56,18 +58,9 @@ export const APOCRYPHA_BOOKS = ["Tobit", "Judith", "Wisdom of Solomon", "Sirach"
 // Chapters in each book, in the numbering references are stored in: Hebrew for
 // the Hebrew Bible (Joel has 4, Malachi 3; English Bibles have 3 and 4).
 // Baruch counts the Letter of Jeremiah as its chapter 6.
-export const BOOK_CHAPTERS: Record<string, number> = {
-  Genesis: 50, Exodus: 40, Leviticus: 27, Numbers: 36, Deuteronomy: 34, Joshua: 24, Judges: 21, Ruth: 4,
-  "1 Samuel": 31, "2 Samuel": 24, "1 Kings": 22, "2 Kings": 25, "1 Chronicles": 29, "2 Chronicles": 36,
-  Ezra: 10, Nehemiah: 13, Esther: 10, Job: 42, Psalms: 150, Proverbs: 31, Ecclesiastes: 12, "Song of Songs": 8,
-  Isaiah: 66, Jeremiah: 52, Lamentations: 5, Ezekiel: 48, Daniel: 12, Hosea: 14, Joel: 4, Amos: 9, Obadiah: 1,
-  Jonah: 4, Micah: 7, Nahum: 3, Habakkuk: 3, Zephaniah: 3, Haggai: 2, Zechariah: 14, Malachi: 3,
-  Matthew: 28, Mark: 16, Luke: 24, John: 21, Acts: 28, Romans: 16, "1 Corinthians": 16, "2 Corinthians": 13,
-  Galatians: 6, Ephesians: 6, Philippians: 4, Colossians: 4, "1 Thessalonians": 5, "2 Thessalonians": 3,
-  "1 Timothy": 6, "2 Timothy": 4, Titus: 3, Philemon: 1, Hebrews: 13, James: 5, "1 Peter": 5, "2 Peter": 3,
-  "1 John": 5, "2 John": 1, "3 John": 1, Jude: 1, Revelation: 22,
-  Tobit: 14, Judith: 16, "Wisdom of Solomon": 19, Sirach: 51, Baruch: 6, "1 Maccabees": 16, "2 Maccabees": 15,
-};
+export const BOOK_CHAPTERS: Record<string, number> = Object.fromEntries(
+  [...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS, ...APOCRYPHA_BOOKS].map((b) => [b, chapterCount(b, "hebrew")]),
+);
 
 // Which part of the Bible a book is in, as text_sources.corpus stores it.
 export function scriptureCorpus(book: string): "tanakh" | "new_testament" | "apocrypha" | null {
@@ -106,7 +99,8 @@ export function scriptureBookFromSlug(slug: string): string | null {
 // ("after Psalm 90"), and inspiration is only "inspired by" (never shown as the
 // source on a song or card).
 export function formatSourceRef(r: SourceRef): string {
-  const ref = formatScriptureRef(r);
+  const english = englishEquivalent(r);
+  const ref = english ? `${formatScriptureRef(r)} (English ${english})` : formatScriptureRef(r);
   if (!ref || !r.book) return ref;
   if (r.relation === "paraphrase" || r.relation === "metrical") return `after ${ref}`;
   if (r.relation === "inspired") return `inspired by ${ref}`;

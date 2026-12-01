@@ -12,6 +12,8 @@ export * from './utils/songVocabulary';
 export * from './utils/songTags';
 export * from './utils/songCard';
 export * from './utils/scripture';
+export * from './utils/versification';
+export * from './utils/scriptureParse';
 export * from './utils/yearDisplay';
 export * from './utils/browsePaths';
 export * from './utils/browseEntity';

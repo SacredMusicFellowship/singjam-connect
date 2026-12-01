@@ -156,6 +156,11 @@ describe("loadBrowseEntity scripture", () => {
     expect(e?.roles.has("s4")).toBe(false);
     expect(await loadBrowseEntity(db, "scripture", "masnavi")).toBeNull();
   });
+  it("gives a chapter's English numbers in its title where they differ", async () => {
+    expect((await loadBrowseEntity(db, "scripture", "joel/3"))?.name).toBe("Joel 3 (English 2:28–32)");
+    expect((await loadBrowseEntity(db, "scripture", "malachi/3"))?.name).toBe("Malachi 3 (English 3–4)");
+    expect((await loadBrowseEntity(db, "scripture", "psalms/90"))?.name).toBe("Psalm 90");
+  });
   it("opens a book of the Apocrypha", async () => {
     const e = await loadBrowseEntity(db, "scripture", "sirach");
     expect(e?.subtitle).toBe("Apocrypha");
