@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { newOutages, OUTAGE_STREAK, usageCost, type RunChecks, type TagType } from "@singjam/core";
-import { norm } from "@/lib/enrichmentSources";
+import { findTagByName, newOutages, OUTAGE_STREAK, usageCost, type RunChecks, type TagType } from "@singjam/core";
 import type { ModelUsage } from "@/lib/enrichmentModels";
 import { findKnownArtist } from "@/lib/songLookup";
 
@@ -26,18 +25,17 @@ export async function linkMembers(admin: SupabaseClient, groupId: string, names:
   if (rows.length) await admin.from("artist_members").upsert(rows, { onConflict: "group_id,member_id", ignoreDuplicates: true });
 }
 
-// Tags of one type by exact name. Only languages may be created; every other
-// vocabulary is fixed (the decision already kept to the approved lists).
+// Tags of one type by name or alias ("Tagalog" is our Filipino). Only a language
+// we don't hold under any name is created; every other vocabulary is fixed (the
+// decision already kept to the approved lists).
 export async function tagIds(admin: SupabaseClient, type: TagType, names: string[]) {
-  const { data } = await admin.from("tags").select("id, name").eq("type", type).in("name", names);
-  const ids = (data ?? []).map((r) => r.id as string);
-  if (type === "language") {
-    const known = new Set((data ?? []).map((r) => norm(r.name as string)));
-    for (const name of names.filter((n) => !known.has(norm(n)))) {
-      const { data: found } = await admin.from("tags").select("id").eq("type", "language").ilike("name", name).limit(1).maybeSingle();
-      const id = found?.id ?? (await admin.from("tags").insert({ type: "language", name, slug: name }).select("id").single()).data?.id;
-      if (id) ids.push(id);
-    }
+  const { data } = await admin.from("tags").select("id, name, aliases").eq("type", type);
+  const tags = (data ?? []) as { id: string; name: string; aliases: string[] | null }[];
+  const ids: string[] = [];
+  for (const name of names) {
+    const id = findTagByName(tags, name)?.id
+      ?? (type === "language" ? (await admin.from("tags").insert({ type, name, slug: name }).select("id").single()).data?.id : undefined);
+    if (id && !ids.includes(id)) ids.push(id);
   }
   return ids;
 }

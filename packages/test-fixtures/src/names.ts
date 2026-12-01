@@ -45,7 +45,7 @@ export const SINGING_VOICES = [["lead"], ["backup"], ["lead", "backup"], ["none"
 export const TAGS = {
   Folk: "genre", Americana: "genre", Bluegrass: "genre", Blues: "genre", Country: "genre", Gospel: "genre",
   Jazz: "genre", Motown: "genre", Pop: "genre", "R&B": "genre", Reggae: "genre", Rock: "genre", Soul: "genre",
-  Celtic: "genre", Shanty: "form",
+  "Classic Rock": "genre", Shanty: "form",
 } as const satisfies Record<string, TagType>;
 
 export type TagName = keyof typeof TAGS;
@@ -76,7 +76,7 @@ export const SONGS = [
   { title: "Moonlight on the Mill Pond", firstLine: "Still water, silver sky", genre: "Americana", vibe: "Ballad" },
   { title: "Raise the Rafters", firstLine: "Everybody sing it louder now", genre: "Gospel", vibe: "Banger" },
   { title: "Blue Kettle Blues", firstLine: "The kettle's cold and so am I", genre: "Blues", vibe: "Ballad" },
-  { title: "Dancing in the Orchard", firstLine: "Apples falling, fiddles calling", genre: "Celtic", vibe: "Banger" },
+  { title: "Dancing in the Orchard", firstLine: "Apples falling, fiddles calling", genre: "Folk", vibe: "Banger" },
   { title: "Keep the Light On", firstLine: "If you're out there on the road tonight", genre: "Soul", vibe: "Ballad" },
   { title: "Ferryman's Shanty", firstLine: "Haul away, the tide is turning", genre: "Shanty", vibe: "Banger" },
   { title: "Velvet Avenue", firstLine: "Neon hums on Velvet Avenue", genre: "Motown", vibe: "Banger" },
@@ -97,7 +97,7 @@ export const SONGS = [
   { title: "Starlight Serenade", firstLine: "Every star's a note tonight", genre: "Jazz", vibe: "Ballad" },
   { title: "Down by the Copper Creek", firstLine: "Water's high and moving fast", genre: "Americana", vibe: "Banger" },
   { title: "Brighter Days Ahead", firstLine: "Hold on, the clouds are breaking", genre: "Soul", vibe: "Banger" },
-  { title: "The Lighthouse Keeper", firstLine: "Forty years of watching waves", genre: "Celtic", vibe: "Ballad" },
+  { title: "The Lighthouse Keeper", firstLine: "Forty years of watching waves", genre: "Folk", vibe: "Ballad" },
   { title: "Sunday Best", firstLine: "Shine your shoes and comb your hair", genre: "Motown", vibe: "Banger" },
   { title: "Rain on the Tin Roof", firstLine: "Pitter patter, let it come", genre: "Country", vibe: "Ballad" },
   { title: "Tidewater", firstLine: "In and out the tide goes", genre: "Pop", vibe: "Ballad" },

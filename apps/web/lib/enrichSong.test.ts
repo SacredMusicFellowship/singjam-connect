@@ -22,6 +22,7 @@ vi.mock("@anthropic-ai/sdk", () => ({
   },
 }));
 
+import { SONG_TAG_VOCABULARY } from "@singjam/core";
 import { enrichSong } from "./songEnrichment";
 
 type Row = Record<string, unknown>;
@@ -29,6 +30,9 @@ const hi = (v: unknown) => ({ v, c: "high" });
 
 // A song with everything filled in except its production and alternate titles.
 const allTags = ["genre", "theme", "language", "culture", "form", "occasion", "community"].map((type) => ({ context: "general", tags: { type } }));
+
+// The tags table: every name the enrichment vocabulary offers.
+const catalogue = Object.values(SONG_TAG_VOCABULARY).flat();
 
 function fakeDb(songTags: Row[] = allTags, over: Row = {}) {
   const writes: { table: string; row: Row | Row[] }[] = [];
@@ -41,10 +45,9 @@ function fakeDb(songTags: Row[] = allTags, over: Row = {}) {
   };
   const db = {
     from(table: string) {
-      let names: string[] = [];
       const q: any = {
         select: () => q,
-        in: (_col: string, values: string[]) => { names = values; return q; },
+        in: () => q,
         upsert: (row: Row | Row[]) => { writes.push({ table, row }); return Promise.resolve({ error: null }); },
         eq: () => q,
         neq: () => q,
@@ -56,7 +59,7 @@ function fakeDb(songTags: Row[] = allTags, over: Row = {}) {
         maybeSingle: async () => ({ data: null }),
         update: (row: Row) => { writes.push({ table, row }); return q; },
         then: (resolve: (v: unknown) => void) =>
-          resolve({ error: null, data: table === "tags" ? names.map((name) => ({ id: `tag:${name}`, name })) : null }),
+          resolve({ error: null, data: table === "tags" ? catalogue.map((name) => ({ id: `tag:${name}`, name, aliases: [] })) : null }),
         insert: (row: Row | Row[]) => {
           writes.push({ table, row });
           if (table === "productions") return { select: () => ({ single: async () => ({ data: { id: "p1" } }) }) };

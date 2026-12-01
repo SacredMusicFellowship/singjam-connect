@@ -24,3 +24,5 @@ When a run's wrong list shows the key is wrong rather than enrichment, fix the k
 ## Runs
 
 - [2026-12-01 baseline](baseline-2026-12-01.md): 115 wrong of 633 scored fields, $5.46.
+- 2026-12-01 re-score after the tag vocabulary sync: the baseline's wrong tags with the current vocabulary and parents dropped. 88 wrong of 633 (27 fewer): R&B beside Soul, Christian beside Evangelical, Sea song beside Shanty and the like no longer count, and Gospel and Stage & Screen are no longer offered. A fresh run also measures the corrected names the models are now shown (Film & TV, Ilahi, Nordic…).
+- [2026-12-01 after the tag vocabulary sync](run-2026-12-01-tag-vocab.md): 92 wrong of 629 scored fields, $5.40. Genres 51 → 33 wrong, communities 22 → 13, forms 19 → 12. Raw answers in [answers-2026-12-01-tag-vocab.json](answers-2026-12-01-tag-vocab.json), for `--rescore`.
