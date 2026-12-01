@@ -1,0 +1,65 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ModelUsage } from "@/lib/enrichmentModels";
+import { searchFirstLine } from "@/lib/enrichmentSources";
+import { recordEnrichmentUsage } from "@/lib/enrichmentDb";
+
+// The first-line web search (about 10–13¢) runs only for songs people are about
+// to sing: once a song with no first line is in a set, and once per song, found
+// or not (songs.first_line_searched_at, migration 263). Every set add, from web
+// or native, comes through POST /api/sets/[id]/songs, which starts it.
+
+// A fill that started this long ago without finishing is taken to have died.
+const FILL_DEADLINE_MS = 20 * 60 * 1000;
+
+export type FirstLineSearchResult = "found" | "not found" | "skipped";
+
+export async function searchFirstLineOnce(admin: SupabaseClient, songId: string): Promise<FirstLineSearchResult> {
+  const { data: song } = await admin
+    .from("songs")
+    .select("id, title, first_line, first_line_searched_at, enrichment_started_at, enrichment_finished_at, display_artist, song_composers(people(name)), song_lyricists(people(name)), song_recording_artists(position, artists(name))")
+    .eq("id", songId)
+    .maybeSingle();
+  const s = song as any;
+  if (!s || s.first_line || s.first_line_searched_at) return "skipped";
+  // A fill still running may find the line itself; it runs this search when it ends.
+  const started = s.enrichment_started_at ? Date.parse(s.enrichment_started_at) : null;
+  const finished = s.enrichment_finished_at ? Date.parse(s.enrichment_finished_at) : null;
+  if (started && (!finished || finished < started) && Date.now() - started < FILL_DEADLINE_MS) return "skipped";
+
+  // Claimed by marking it searched first, so two adds at once search only once.
+  const { data: claimed } = await admin
+    .from("songs")
+    .update({ first_line_searched_at: new Date().toISOString() })
+    .eq("id", songId)
+    .is("first_line", null)
+    .is("first_line_searched_at", null)
+    .select("id")
+    .maybeSingle();
+  if (!claimed) return "skipped";
+
+  const artist = [...(s.song_recording_artists ?? [])].sort((a: any, b: any) => (a.position ?? 99) - (b.position ?? 99))[0]?.artists?.name ?? s.display_artist ?? null;
+  const writers = [...(s.song_composers ?? []), ...(s.song_lyricists ?? [])]
+    .map((r: any) => r.people?.name as string | undefined)
+    .filter((n, i, all): n is string => !!n && all.indexOf(n) === i);
+  const usage: ModelUsage[] = [];
+  const found = await searchFirstLine({ title: s.title, artist, production: null, wanted: ["first_line"], writers }, usage).catch((e) => {
+    console.error(`[first-line] ${songId} search failed:`, e instanceof Error ? e.message : e);
+    return null;
+  });
+  if (found) await admin.from("songs").update({ first_line: found.first_line, updated_at: new Date().toISOString() }).eq("id", songId).is("first_line", null);
+  await recordEnrichmentUsage(admin, songId, "first_line", usage, [{ name: "Web search", ok: !!found }]);
+  return found ? "found" : "not found";
+}
+
+// The songs just added to a set that still need the search: no first line and never searched.
+export async function songsNeedingFirstLine(admin: SupabaseClient, songIds: string[]): Promise<string[]> {
+  if (!songIds.length) return [];
+  const { data } = await admin.from("songs").select("id").in("id", songIds).is("first_line", null).is("first_line_searched_at", null);
+  return (data ?? []).map((r: { id: string }) => r.id);
+}
+
+// After a song's fill: a song already in a set and still without a first line gets the search.
+export async function searchFirstLineIfInSet(admin: SupabaseClient, songId: string): Promise<FirstLineSearchResult> {
+  const { data } = await admin.from("set_songs").select("id").eq("song_id", songId).limit(1).maybeSingle();
+  return data ? searchFirstLineOnce(admin, songId) : "skipped";
+}

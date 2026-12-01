@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { enrichSong, runEnrichmentReview } from "./songEnrichment";
+import { searchFirstLineIfInSet, searchFirstLineOnce, songsNeedingFirstLine } from "./firstLineSearch";
 
 // Deployed builds hand the work to the background function (15-minute limit) —
 // work started in-process would be frozen once the response is sent. Netlify's
@@ -28,7 +29,17 @@ async function dispatch(body: Record<string, unknown>, runLocally: (admin: Supab
 }
 
 export async function triggerSongEnrichment(songId: string, spotifyReleaseYear: number | null) {
-  await dispatch({ songId, spotifyReleaseYear }, (admin) => enrichSong(admin, songId, { spotifyReleaseYear }));
+  await dispatch({ songId, spotifyReleaseYear }, async (admin) => {
+    await enrichSong(admin, songId, { spotifyReleaseYear });
+    await searchFirstLineIfInSet(admin, songId);
+  });
+}
+
+// Songs just added to a set: each one without a first line, never searched
+// for, gets the web search in the background (firstLineSearch.ts).
+export async function triggerFirstLineSearches(admin: SupabaseClient, songIds: string[]) {
+  for (const songId of await songsNeedingFirstLine(admin, songIds))
+    await dispatch({ songId, firstLine: true }, (local) => searchFirstLineOnce(local, songId));
 }
 
 export async function triggerEnrichmentReview(songId: string, requestedAt: string) {

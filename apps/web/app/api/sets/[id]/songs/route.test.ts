@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { mockCookieClient, mockSupabaseFromBearer, mockAdminFrom } = vi.hoisted(() => ({
+const { mockCookieClient, mockSupabaseFromBearer, mockAdminFrom, mockFirstLines } = vi.hoisted(() => ({
   mockCookieClient: { auth: { getUser: vi.fn() }, from: vi.fn() },
   mockSupabaseFromBearer: vi.fn(),
   mockAdminFrom: vi.fn(),
+  mockFirstLines: vi.fn(),
 }));
+
+vi.mock("@/lib/triggerSongEnrichment", () => ({ triggerFirstLineSearches: mockFirstLines }));
 
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue(mockCookieClient),
@@ -173,6 +176,7 @@ describe("POST /api/sets/[id]/songs", () => {
         song: { id: "ss-1", song_id: "song-1" },
         knowledge: [{ user_id: OWNER_ID, song_id: "song-1", confidence: "lead" }],
       });
+      expect(mockFirstLines).toHaveBeenCalledWith(expect.anything(), ["song-1"]);
     });
 
     it("ignores a confidence value that isn't a real level", async () => {
@@ -240,6 +244,15 @@ describe("POST /api/sets/[id]/songs", () => {
         { set_id: "set-1", song_id: "song-3", position: 7, added_by_user_id: OWNER_ID },
       ]);
       expect(await res.json()).toMatchObject({ added: 3 });
+    });
+
+    it("starts the first-line search for the songs that landed", async () => {
+      const upsert = chain({ data: [{ id: "ss-2", song_id: "song-2" }] });
+      queueAdmin([isOwner(), notOwner(), chain({ data: null }), upsert, chain({ data: [] })]);
+
+      await POST(req({ songIds: ["song-1", "song-2"] }), params);
+
+      expect(mockFirstLines).toHaveBeenCalledWith(expect.anything(), ["song-2"]);
     });
 
     it("skips songs already in the set instead of failing the whole batch", async () => {

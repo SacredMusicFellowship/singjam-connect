@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { resolveApiUser } from "@/lib/supabase/apiUser";
+import { triggerFirstLineSearches } from "@/lib/triggerSongEnrichment";
 
 export async function GET(
   _req: Request,
@@ -125,10 +126,10 @@ export async function POST(
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const { data: knowledge } = await admin
-      .from("user_songs")
-      .select("user_id, song_id, confidence, key_note")
-      .eq("song_id", ids[0]);
+    const [{ data: knowledge }] = await Promise.all([
+      admin.from("user_songs").select("user_id, song_id, confidence, key_note").eq("song_id", ids[0]),
+      triggerFirstLineSearches(admin, ids),
+    ]);
 
     return NextResponse.json({ song: data, knowledge: knowledge ?? [] });
   }
@@ -140,10 +141,10 @@ export async function POST(
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const { data: knowledge } = await admin
-    .from("user_songs")
-    .select("user_id, song_id, confidence, key_note")
-    .in("song_id", ids);
+  const [{ data: knowledge }] = await Promise.all([
+    admin.from("user_songs").select("user_id, song_id, confidence, key_note").in("song_id", ids),
+    triggerFirstLineSearches(admin, (data ?? []).map((r: { song_id: string }) => r.song_id)),
+  ]);
 
   return NextResponse.json({ songs: data ?? [], added: (data ?? []).length, knowledge: knowledge ?? [] });
 }
