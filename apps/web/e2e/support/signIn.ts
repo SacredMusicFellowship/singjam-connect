@@ -24,7 +24,7 @@ export async function hydrated(locator: Locator): Promise<Locator> {
 
 export async function signIn(page: Page, email: string, password = E2E_PASSWORD): Promise<void> {
   await openPage(page, "/auth");
-  await page.locator('input[type="email"]').fill(email);
+  await (await hydrated(page.locator('input[type="email"]'))).fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // Sign-in lands on the repertoire, account setup or a claimed ticket's event, sometimes by way of
