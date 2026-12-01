@@ -9,13 +9,17 @@ import {
   matchesWikipediaArticle,
   parseCsvRecords,
   verifiedFirstLine,
+  wikidataFacts,
+  WIKIDATA_SONG_TYPES,
+  type WikidataFacts,
+  type WikidataItem,
   type HymnaryText,
   type ModelAnswer,
   type WikipediaFacts, type SongAddHints } from "@singjam/core";
 import { askClaudeJson, type ModelUsage } from "@/lib/enrichmentModels";
 
 // The outside sources enrichment consults besides the two models: MusicBrainz,
-// LRCLIB lyrics, Wikipedia, Genius, Hymnary.org and a web search for first lines.
+// LRCLIB lyrics, Wikipedia, Wikidata, Genius, Hymnary.org and a web search for first lines.
 
 export const USER_AGENT = "SingJam/1.0 ( https://singjam.org )";
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -188,6 +192,50 @@ export async function lookUpGenius(song: GeniusSong): Promise<string | null> {
     if (confirmsGeniusSong(song, details)) return r.url;
   }
   return null;
+}
+
+// ---- Wikidata (CC0: writers, dates, languages and genres of songs it has) ----
+
+async function wikidata(params: Record<string, string>): Promise<any | null> {
+  const res = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: "json", ...params })}`, {
+    headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Wikidata ${res.status}`);
+  return res.json();
+}
+
+// Items titled like the song, read with their writers', languages' and genres'
+// names; wikidataFacts keeps the ones that are this song.
+export async function lookUpWikidata(title: string, artists: string[]): Promise<WikidataFacts | null> {
+  const ids: string[] = ((await wikidata({ action: "wbsearchentities", search: title, language: "en", type: "item", limit: "10" })).search ?? []).map((h: any) => h.id);
+  if (!ids.length) return null;
+  const entities = Object.values((await wikidata({ action: "wbgetentities", ids: ids.join("|"), props: "labels|aliases|claims", languages: "en|mul" })).entities ?? {}) as any[];
+  const refs = (e: any, p: string): string[] => (e.claims?.[p] ?? []).map((c: any) => c.mainsnak?.datavalue?.value?.id).filter(Boolean);
+  const years = (e: any, p: string): number[] =>
+    (e.claims?.[p] ?? []).map((c: any) => parseInt((c.mainsnak?.datavalue?.value?.time ?? "").slice(1, 5))).filter((y: number) => y > 0);
+  const songs = entities.filter((e) => refs(e, "P31").some((t) => WIKIDATA_SONG_TYPES.includes(t)));
+  const PROPS = ["P175", "P86", "P676", "P407", "P136"];
+  const wanted = [...new Set(songs.flatMap((e) => PROPS.flatMap((p) => refs(e, p))))];
+  const names: Record<string, string> = {};
+  for (let i = 0; i < wanted.length; i += 50) {
+    const found = (await wikidata({ action: "wbgetentities", ids: wanted.slice(i, i + 50).join("|"), props: "labels", languages: "en|mul" })).entities ?? {};
+    for (const [id, e] of Object.entries<any>(found)) names[id] = e.labels?.en?.value ?? e.labels?.mul?.value ?? id;
+  }
+  const named = (e: any, p: string) => refs(e, p).map((id) => names[id] ?? id);
+  const items: WikidataItem[] = songs.map((e) => ({
+    id: e.id,
+    names: [e.labels?.en?.value, e.labels?.mul?.value, ...(e.aliases?.en ?? []).map((a: any) => a.value)].filter(Boolean),
+    types: refs(e, "P31"),
+    performers: named(e, "P175"),
+    composers: named(e, "P86"),
+    lyricists: named(e, "P676"),
+    inception: years(e, "P571"),
+    published: years(e, "P577"),
+    languages: named(e, "P407"),
+    genres: named(e, "P136"),
+  }));
+  return wikidataFacts(items, { title, artists });
 }
 
 // ---- Hymnary.org (hymnals' texts and tunes; its CSV search export) ----

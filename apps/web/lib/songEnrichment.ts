@@ -35,7 +35,7 @@ import {
 } from "@singjam/core";
 import { askClaudeJson, askClaudeText, askGptJson, type ModelUsage } from "@/lib/enrichmentModels";
 import {
-  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpWikipedia, norm, searchFirstLine,
+  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpWikidata, lookUpWikipedia, norm, searchFirstLine,
   type Field, type SongContext,
 } from "@/lib/enrichmentSources";
 import { addFirstRecordings, addLandmarkRecordings, type FirstRecordingResult, type LandmarkResult } from "@/lib/enrichmentRecordings";
@@ -252,6 +252,9 @@ export async function gatherSources(
           lookUpGenius({ title, alternateTitles: song.alternateTitles, artists: song.artists ?? (artist ? [artist] : []), writers: opts.geniusWriters ?? song.writers ?? [] }))
       : null,
     wants("first_line", "composers") || song.addHints?.known_as === "hymn" ? timed("Hymnary", 60_000, checks, () => lookUpHymnary(title)) : null,
+    wants("composers", "lyricists", "year_written", "recording_year", "languages", "genres")
+      ? timed("Wikidata", 30_000, checks, () => lookUpWikidata(title, song.traditional ? [] : song.artists ?? (artist ? [artist] : [])))
+      : null,
   ]);
   const wantsWiki = wants("notes", "productions", "alternate_titles");
   const page = wantsWiki ? await timed("Wikipedia page", 20_000, [], () => lookUpWikipedia(title, artist)) : null;
@@ -266,12 +269,13 @@ export async function gatherSources(
         })
       : null,
   ]);
-  const [musicbrainz, lyrics, geniusUrl, hymnary] = await free;
-  const order = ["GPT", "Claude", "MusicBrainz", "LRCLIB", "Hymnary", "Wikipedia", "Genius"];
+  const [musicbrainz, lyrics, geniusUrl, hymnary, wikidata] = await free;
+  const order = ["GPT", "Claude", "MusicBrainz", "LRCLIB", "Hymnary", "Wikipedia", "Wikidata", "Genius"];
   return {
     sources: {
       gpt, claude, musicbrainz, spotifyReleaseYear: opts.spotifyReleaseYear ?? null, lyrics, artist, writers: song.writers ?? [], hymnary, title,
       firstLineHint: song.addHints?.first_line,
+      wikidata,
     },
     wikipedia,
     geniusUrl,

@@ -8,7 +8,8 @@
 // --max-usd starts no new song once the run has spent that much.
 // --raw keeps every answer with the sources it was decided from, so a change to
 // the scorer, the key or the decision rules can be scored again for free with
-// --rescore answers.json (no models are asked).
+// --rescore answers.json (no models are asked). Runs from before Wikidata was a
+// source are looked up on Wikidata (free) as they're re-scored; add --raw to keep that.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +17,7 @@ import { createClient } from "@supabase/supabase-js";
 import { fetchAllRows, usageCost, type EnrichmentSources, type SongAddHints } from "@singjam/core";
 import { decideFromSources, decideSong, type GatheredSources, type ModelUsage } from "@/lib/songEnrichment";
 import { knownAsFor, resultsTable, scoreSong, SCORED_FIELDS, totals, type KeySong, type SongScore, type TagCatalogue } from "@/lib/enrichmentEval";
-import type { Field } from "@/lib/enrichmentSources";
+import { lookUpWikidata, type Field } from "@/lib/enrichmentSources";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -59,8 +60,10 @@ async function loadCatalogue(): Promise<TagCatalogue> {
   return { genres: of("genre"), cultures: of("culture"), forms: of("form"), communities: of("community") };
 }
 
+const artistOf = (song: KeySong) => (song.scored_recording_year ? song.artist?.split(",")[0].trim() || null : null);
+
 async function run(song: KeySong): Promise<RawAnswer> {
-  const artist = song.scored_recording_year ? song.artist?.split(",")[0].trim() || null : null;
+  const artist = artistOf(song);
   const addHints: SongAddHints | null = hints ? { known_as: knownAsFor(song) } : null;
   try {
     const { decision, usage, sources, wikipedia, wanted } = await decideSong(
@@ -91,7 +94,12 @@ async function main() {
   if (rescore) {
     for (const song of songs) {
       const a = answers.find((x) => x.id === song.id);
-      if (a) scores.push(score(song, a));
+      if (!a) continue;
+      if (a.sources && !("wikidata" in a.sources)) {
+        const artist = artistOf(song);
+        a.sources.wikidata = await lookUpWikidata(song.title, artist ? [artist] : []).catch(() => null);
+      }
+      scores.push(score(song, a));
     }
   }
   if (!rescore) console.log(`Filling ${songs.length} songs${hints ? " with each kind's \"How do you know it?\" answer" : " with no hints"}…`);
@@ -125,7 +133,7 @@ async function main() {
     ...(failed.length ? ["", "## Failed", "", ...failed] : [])].join("\n");
   console.log(`\n${report}`);
   if (out) writeFileSync(out, `${report}\n`);
-  if (rawOut && !rescore) writeFileSync(rawOut, JSON.stringify(answers, null, 1));
+  if (rawOut) writeFileSync(rawOut, JSON.stringify(answers, null, 1));
 }
 
 // Where the money went: each model's tokens over the run, cached ones apart.
