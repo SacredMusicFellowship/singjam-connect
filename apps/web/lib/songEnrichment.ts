@@ -298,6 +298,35 @@ export async function enrichSong(
   }
 }
 
+// What the fill would set for a song, from its context alone: gathers the
+// sources and decides with the shared rules, writing nothing. The fill saves
+// it; the enrichment test (scripts/enrichment-eval.ts) scores it.
+export async function decideSong(
+  context: SongContext,
+  opts: { spotifyReleaseYear?: number | null; links?: boolean; linksTune: boolean; genres?: string[]; searchFirstLine?: boolean },
+) {
+  const { wanted } = context;
+  const { sources, wikipedia, geniusUrl, checks, usage } = await gatherSources(context, { spotifyReleaseYear: opts.spotifyReleaseYear, links: opts.links });
+  if (opts.linksTune) await askTune(sources, usage);
+  const decision = { ...decideEnrichment(sources), ...decideListedFacts(sources, wikipedia) };
+  const hymn = opts.linksTune ? matchedHymn(sources) : null;
+  const tune = hymn ? chosenHymnTune(sources) : null;
+  if (wanted.includes("tonality") && !decision.tonality && tonalityFromKey(tune?.key)) decision.tonality = tonalityFromKey(tune?.key)!;
+  const title = properSongTitle(context.title, [matchedHymn(sources)?.title, wikipedia?.title]);
+  const notes = wanted.includes("notes") ? decideNotes(sources, wikipedia) : null;
+  let firstLineSource: string | null = null;
+  if (opts.searchFirstLine && wanted.includes("first_line") && !decision.first_line) {
+    const found = await timed("Web search", 180_000, checks, () => searchFirstLine(context, usage));
+    if (found) {
+      decision.first_line = found.first_line;
+      firstLineSource = found.url;
+    }
+  }
+  if (decision.forms)
+    decision.forms = withoutMisfitForms(decision.forms, [...(opts.genres ?? []), ...(wanted.includes("genres") ? decision.genres ?? [] : [])]);
+  return { decision, notes, geniusUrl, usage, checks, firstLineSource, hymn, tune, title };
+}
+
 async function fillSong(
   admin: SupabaseClient,
   songId: string,
@@ -323,28 +352,13 @@ async function fillSong(
     addHints: s.add_hints ?? null,
     traditional: writers.some((w) => /^traditional$/i.test(w)),
   };
-  const { sources, wikipedia, geniusUrl, checks, usage } = await gatherSources(context, { spotifyReleaseYear: opts.spotifyReleaseYear, links: !s.genius_url });
-  const linksTune = !s.text_id && !s.tune_id;
-  if (linksTune) await askTune(sources, usage);
-  const decision = { ...decideEnrichment(sources), ...decideListedFacts(sources, wikipedia) };
-  const hymn = linksTune ? matchedHymn(sources) : null;
-  const tune = hymn ? chosenHymnTune(sources) : null;
-  if (wanted.includes("tonality") && !decision.tonality && tonalityFromKey(tune?.key)) decision.tonality = tonalityFromKey(tune?.key)!;
-  const title = properSongTitle(s.title, [matchedHymn(sources)?.title, wikipedia?.title]);
-  const notes = wanted.includes("notes") ? decideNotes(sources, wikipedia) : null;
-  let firstLineSource: string | null = null;
-  if (opts.searchFirstLine && wanted.includes("first_line") && !decision.first_line) {
-    const found = await timed("Web search", 180_000, checks, () => searchFirstLine(context, usage));
-    if (found) {
-      decision.first_line = found.first_line;
-      firstLineSource = found.url;
-    }
-  }
-  if (decision.forms)
-    decision.forms = withoutMisfitForms(decision.forms, [
-      ...(s.song_tags ?? []).filter((t: any) => t.tags?.type === "genre").map((t: any) => t.tags.name as string),
-      ...(wanted.includes("genres") ? decision.genres ?? [] : []),
-    ]);
+  const { decision, notes, geniusUrl, usage, checks, firstLineSource, hymn, tune, title } = await decideSong(context, {
+    spotifyReleaseYear: opts.spotifyReleaseYear,
+    links: !s.genius_url,
+    linksTune: !s.text_id && !s.tune_id,
+    genres: (s.song_tags ?? []).filter((t: any) => t.tags?.type === "genre").map((t: any) => t.tags.name as string),
+    searchFirstLine: opts.searchFirstLine,
+  });
   if (opts.dryRun) return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource };
 
   const scalar: Record<string, unknown> = {};
