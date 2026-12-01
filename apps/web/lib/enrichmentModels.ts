@@ -47,6 +47,14 @@ export async function askGptJson<T>(
   }
 }
 
+// Opus 5.5 unless the enrichment test asks for another Claude model to compare
+// (ENRICHMENT_CLAUDE_MODEL, never set in production). Haiku has no server-side
+// fallback for refusals.
+function claudeModel() {
+  const model = process.env.ENRICHMENT_CLAUDE_MODEL || "claude-opus-5-5";
+  return model.startsWith("claude-haiku") ? { model } : { model, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" };
+}
+
 // Claude answers to `schema` (structured output); a refusal counts as no answer.
 export async function askClaudeJson<T>(
   p: ModelPrompt,
@@ -59,10 +67,8 @@ export async function askClaudeJson<T>(
   if (!process.env.ANTHROPIC_API_KEY) return null;
   try {
     const res: any = await new Anthropic().beta.messages.create({
-      model: "claude-opus-5-5",
+      ...claudeModel(),
       max_tokens: maxTokens,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "low", format: { type: "json_schema", schema } },
       system: p.system,
       messages: [{ role: "user", content: p.user }],
@@ -88,10 +94,8 @@ export async function askClaudeText(p: ModelPrompt, key: string | null, maxToken
   if (!process.env.ANTHROPIC_API_KEY) return null;
   try {
     const res: any = await new Anthropic().beta.messages.create({
-      model: "claude-opus-5-5",
+      ...claudeModel(),
       max_tokens: maxTokens,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "low" },
       system: [{ type: "text", text: p.system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: p.user }],

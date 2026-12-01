@@ -27,3 +27,13 @@ When a run's wrong list shows the key is wrong rather than enrichment, fix the k
 - 2026-12-01 re-score after the tag vocabulary sync: the baseline's wrong tags with the current vocabulary and parents dropped. 88 wrong of 633 (27 fewer): R&B beside Soul, Christian beside Evangelical, Sea song beside Shanty and the like no longer count, and Gospel and Stage & Screen are no longer offered. A fresh run also measures the corrected names the models are now shown (Film & TV, Ilahi, Nordic…).
 - [2026-12-01 after the tag vocabulary sync](run-2026-12-01-tag-vocab.md): 92 wrong of 629 scored fields, $5.40. Genres 51 → 33 wrong, communities 22 → 13, forms 19 → 12. Raw answers in [answers-2026-12-01-tag-vocab.json](answers-2026-12-01-tag-vocab.json), for `--rescore`.
 - [2026-12-01 enrichment by kind](run-2026-12-01-by-kind.md): 90 wrong of 626 scored fields, $3.06 ($0.037 a song, from $0.065). One Claude call with the rules in a cached system prompt, word lists and fields by kind, notes from Wikipedia when the song has an article. Claude's cache was read for 212k tokens; GPT's for none (a cache key per kind was added after this run). Raw answers with their sources in [answers-2026-12-01-by-kind.json](answers-2026-12-01-by-kind.json): `--rescore` decides again with the current rules.
+- 2026-12-01 re-score of the run above after Ben's rule that Film & TV may sit beside Disney & Animation (the key now `accept`s it): 87 wrong.
+- **Model test, 2026-12-01** (Ben's hymn rule in the prompt: a hymn sung across churches is Christian). Same code, only the Claude model changed with `--claude-model`; GPT 5.5 is the other model in every run.
+
+  | Claude model | Right | Blank | Wrong | Cost | A song |
+  | :- | -: | -: | -: | -: | -: |
+  | [Opus 5.5](run-2026-12-01-opus.md) | 404 | 147 | 77 | $3.06 | 3.7¢ |
+  | [Sonnet 5.5](run-2026-12-01-sonnet.md) | 357 | 189 | 79 | $1.86 | 2.2¢ |
+  | [Haiku 5.5](run-2026-12-01-haiku.md) | 339 | 218 | 69 | $1.28 | 1.5¢ |
+
+  Under the two-source rule a weaker model mostly costs blanks, not wrong answers: Haiku has the fewest wrong fields but 65 fewer right than Opus. GPT is now most of the cost (about $1.2 a run); its prompt cache barely hit even with a cache key (4k–28k of ~140k tokens). Raw answers: answers-2026-12-01-{opus,sonnet,haiku}.json.

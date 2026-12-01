@@ -1,12 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { decideEnrichment } from "@singjam/core";
 import type { ModelUsage } from "@/lib/enrichmentModels";
-import { searchFirstLine } from "@/lib/enrichmentSources";
+import { lookUpLyrics, searchFirstLine } from "@/lib/enrichmentSources";
 import { recordEnrichmentUsage } from "@/lib/enrichmentDb";
 
-// The first-line web search (about 10–13¢) runs only for songs people are about
-// to sing: once a song with no first line is in a set, and once per song, found
-// or not (songs.first_line_searched_at, migration 263). Every set add, from web
-// or native, comes through POST /api/sets/[id]/songs, which starts it.
+// A song's first line is looked for only once people are about to sing it: once a
+// song with no first line is in a set, and once per song, found or not
+// (songs.first_line_searched_at, migration 263). Every set add, from web or
+// native, comes through POST /api/sets/[id]/songs, which starts it.
+// LRCLIB's lyrics (free) come first. The paid web search (about 3–13¢) runs only
+// for a song with no recording artist or credited to Traditional: for a known
+// recording Claude won't look up copyrighted lyrics, so it found nothing for any
+// of the 37 pop songs backfilled on 2026-12-01 (Ben's decision that day).
 
 // A fill that started this long ago without finishing is taken to have died.
 const FILL_DEADLINE_MS = 20 * 60 * 1000;
@@ -42,13 +47,25 @@ export async function searchFirstLineOnce(admin: SupabaseClient, songId: string)
     .map((r: any) => r.people?.name as string | undefined)
     .filter((n, i, all): n is string => !!n && all.indexOf(n) === i);
   const usage: ModelUsage[] = [];
-  const found = await searchFirstLine({ title: s.title, artist, production: null, wanted: ["first_line"], writers }, usage).catch((e) => {
-    console.error(`[first-line] ${songId} search failed:`, e instanceof Error ? e.message : e);
-    return null;
-  });
-  if (found) await admin.from("songs").update({ first_line: found.first_line, updated_at: new Date().toISOString() }).eq("id", songId).is("first_line", null);
-  await recordEnrichmentUsage(admin, songId, "first_line", usage, [{ name: "Web search", ok: !!found }]);
-  return found ? "found" : "not found";
+  const checks: { name: string; ok: boolean }[] = [];
+  let line: string | null = null;
+  if (artist) {
+    const lyrics = await lookUpLyrics(s.title, artist);
+    // The same rule as the fill's: the lyrics' first sung line, not an ad-lib or a label.
+    line = lyrics ? decideEnrichment({ gpt: null, claude: null, musicbrainz: null, spotifyReleaseYear: null, lyrics }).first_line ?? null : null;
+    checks.push({ name: "LRCLIB", ok: !!line });
+  }
+  if (!line && (!artist || writers.some((w) => /^traditional$/i.test(w)))) {
+    const found = await searchFirstLine({ title: s.title, artist, production: null, wanted: ["first_line"], writers }, usage).catch((e) => {
+      console.error(`[first-line] ${songId} search failed:`, e instanceof Error ? e.message : e);
+      return null;
+    });
+    line = found?.first_line ?? null;
+    checks.push({ name: "Web search", ok: !!found });
+  }
+  if (line) await admin.from("songs").update({ first_line: line, updated_at: new Date().toISOString() }).eq("id", songId).is("first_line", null);
+  await recordEnrichmentUsage(admin, songId, "first_line", usage, checks);
+  return line ? "found" : "not found";
 }
 
 // The songs just added to a set that still need the search: no first line and never searched.
