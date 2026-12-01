@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { addHintLines, addSongSpellingNote, cleanTuneName, confirmedFirstLine, isPlaceholderArtist, parseAddHints } from "./songAddHints";
+import { describe, expect, it, vi } from "vitest";
+import { addHintField, addHintLines, addSongSpellingNote, cleanTuneName, confirmedFirstLine, isPlaceholderArtist, isVersionLink, KNOWN_AS, loadAddHintSuggestions, parseAddHints, suggestNames } from "./songAddHints";
 import { decideEnrichment, reviewEnrichment, type EnrichmentSources } from "./songEnrichmentRules";
 
 const base = (over: Partial<EnrichmentSources> = {}): EnrichmentSources => ({
@@ -13,6 +13,40 @@ describe("parseAddHints", () => {
   });
   it("drops anything outside the choices, and returns null when nothing is left", () => {
     expect(parseAddHints({ known_as: "opera", first_line_hint: "x" })).toBeNull();
+  });
+  it("keeps the answer's own extra field and a version link, and nothing else", () => {
+    expect(parseAddHints({ known_as: "prayer", hint: "  Sufi ", version_url: "https://dilbeyti.com/en/besteler/259" }))
+      .toEqual({ known_as: "prayer", community: "Sufi", version_url: "https://dilbeyti.com/en/besteler/259" });
+    expect(parseAddHints({ known_as: "show", hint: "Harbour Lights the Musical" })).toEqual({ known_as: "show", show: "Harbour Lights the Musical" });
+    expect(parseAddHints({ known_as: "hymn", hint: "St Anne" })).toEqual({ known_as: "hymn", hymn_tune: "St Anne" });
+    expect(parseAddHints({ known_as: "traditional", hint: "Irish" })).toEqual({ known_as: "traditional", origin: "Irish" });
+    // The artist travels as the song's artist, and a field with no answer is dropped.
+    expect(parseAddHints({ known_as: "recording", hint: "Mara Quill" })).toEqual({ known_as: "recording" });
+    expect(parseAddHints({ hint: "Irish" })).toBeNull();
+    expect(parseAddHints({ version_url: "https://example.com/song" })).toBeNull();
+  });
+});
+
+describe("the add form's choices", () => {
+  it("offers five answers, each with one extra field, and the artist field before any answer", () => {
+    expect(KNOWN_AS.map((k) => k.value)).toEqual(["recording", "traditional", "hymn", "show", "prayer"]);
+    expect(addHintField(null)).toBe("artist");
+    expect(addHintField("prayer")).toBe("community");
+    expect(addHintField("show")).toBe("show");
+  });
+  it("accepts a recording or a score page as a version link", () => {
+    expect(isVersionLink("https://youtu.be/dQw4w9WgXcQ")).toBe(true);
+    expect(isVersionLink("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")).toBe(true);
+    expect(isVersionLink("https://hymnary.org/text/amazing_grace_how_sweet_the_sound")).toBe(true);
+    expect(isVersionLink("https://example.com/song")).toBe(false);
+    expect(isVersionLink("  ")).toBe(false);
+  });
+  it("suggests names that start with what was typed first, then ones that contain it", () => {
+    const names = ["Sufi", "Jewish", "Jewish (Sephardi)", "Sikh", "Messianic Jewish"];
+    expect(suggestNames(names, "jew")).toEqual(["Jewish", "Jewish (Sephardi)", "Messianic Jewish"]);
+    expect(suggestNames(names, "s", 2)).toEqual(["Sufi", "Sikh"]);
+    expect(suggestNames(names, "Sufi")).toEqual([]);
+    expect(suggestNames(names, " ")).toEqual([]);
   });
 });
 
@@ -34,6 +68,41 @@ describe("addHintLines", () => {
   it("tells the models a song added as another tune is about the words", () => {
     expect(addHintLines({ other_tune: true, tune: "Harbour Lights" }, null)).toEqual([
       'These words are sung here to a different tune from the usual one (they call it "Harbour Lights"); describe the words, not any one melody.',
+    ]);
+  });
+});
+
+describe("loadAddHintSuggestions", () => {
+  function db(rows: { name: string | null }[]) {
+    const calls: [string, unknown[]][] = [];
+    const q: any = {};
+    for (const m of ["select", "eq", "not", "order"]) q[m] = vi.fn((...a: unknown[]) => { calls.push([m, a]); return q; });
+    q.range = vi.fn(() => Promise.resolve({ data: rows, error: null }));
+    return { from: vi.fn((t: string) => { calls.push(["from", [t]]); return q; }), calls };
+  }
+  it("reads community tags for a prayer, shows for a show, and nothing for an artist", async () => {
+    const d = db([{ name: "Sufi" }, { name: "Jewish" }, { name: "Sufi" }]);
+    expect(await loadAddHintSuggestions(d, "community")).toEqual(["Sufi", "Jewish"]);
+    expect(d.calls).toContainEqual(["eq", ["type", "community"]]);
+    const s = db([{ name: "Harbour Lights" }]);
+    await loadAddHintSuggestions(s, "show");
+    expect(s.calls[0]).toEqual(["from", ["productions"]]);
+    expect(await loadAddHintSuggestions(db([]), "artist")).toEqual([]);
+  });
+});
+
+describe("addHintLines for the extra fields", () => {
+  it("passes each answer's field and the version link to the models as hints", () => {
+    expect(addHintLines({ known_as: "prayer", community: "Sufi", version_url: "https://dilbeyti.com/en/besteler/259" }, null)).toEqual([
+      "The person adding it says it's a prayer or chant sung by the Sufi community; describe the liturgical or devotional text, not a pop recording.",
+      "They sing it like this version: https://dilbeyti.com/en/besteler/259",
+    ]);
+    expect(addHintLines({ known_as: "show", show: "Harbour Lights" }, null)).toEqual([
+      'The person adding it says it\'s from the show or film "Harbour Lights" (check it).',
+    ]);
+    expect(addHintLines({ known_as: "hymn", hymn_tune: "St Anne" }, null)).toEqual([
+      "The person adding it says it's a hymn, carol or worship song.",
+      'They sing it to the tune they call "St Anne".',
     ]);
   });
 });
