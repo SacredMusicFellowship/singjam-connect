@@ -1,0 +1,3534 @@
+[
+ {
+  "id": "67312c32-445f-4a99-82aa-9e97fad52536",
+  "kind": "pop",
+  "title": "Ain’t No Mountain High Enough",
+  "tune": null,
+  "artist": "Marvin Gaye & Tammi Terrell, Diana Ross",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Nickolas Ashford",
+    "Valerie Simpson"
+   ],
+   "lyricists": [
+    "Nickolas Ashford",
+    "Valerie Simpson"
+   ],
+   "year_written": 1966,
+   "recording_year": 1967,
+   "genres": [
+    "Motown",
+    "Soul"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Listen, baby, ain't no mountain high, ain't no valley low"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Ain%27t_No_Mountain_High_Enough",
+   "lyricists": "same",
+   "year_written": "https://en.wikipedia.org/wiki/Ain%27t_No_Mountain_High_Enough (written 1966 for Tamla)",
+   "recording_year": "Wikipedia: Gaye & Terrell single released 20 Apr 1967",
+   "genres": "Wikipedia infobox: pop, soul (Motown label)",
+   "cultures": "American writers/label",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "6da41f28-ccaf-4401-815a-9c6884b066a5",
+  "kind": "pop",
+  "title": "California Dreamin’",
+  "tune": null,
+  "artist": "The Mamas & the Papas",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "John Phillips",
+    "Michelle Phillips"
+   ],
+   "lyricists": [
+    "John Phillips",
+    "Michelle Phillips"
+   ],
+   "year_written": 1963,
+   "recording_year": 1965,
+   "genres": [
+    "Folk Rock",
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "All the leaves are brown"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/California_Dreamin%27",
+   "year_written": "Wikipedia: written 1963 in New York",
+   "recording_year": "Wikipedia: M&P single Dec 1965 (McGuire backing track same sessions)",
+   "genres": "Wikipedia infobox: sunshine pop, folk rock, soft rock",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "ea806c01-d5a5-4e7c-b095-c68f4af7cd4e",
+  "kind": "pop",
+  "title": "Can't Help Falling In Love",
+  "tune": null,
+  "artist": "Elvis Presley, UB40",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "George David Weiss",
+    "Hugo Peretti",
+    "Luigi Creatore"
+   ],
+   "lyricists": [
+    "George David Weiss",
+    "Hugo Peretti",
+    "Luigi Creatore"
+   ],
+   "year_written": null,
+   "recording_year": 1961,
+   "genres": [
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Wise men say only fools rush in"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Can%27t_Help_Falling_in_Love",
+   "year_written": "no source gives a writing year (demo predates 23 Mar 1961 session) -> null",
+   "recording_year": "Wikipedia: Elvis recorded 23 Mar 1961, released Oct/Nov 1961 (Blue Hawaii)",
+   "productions": "Wikipedia/Songfacts: featured in Blue Hawaii; no source says written for it -> left empty",
+   "genres": "Wikipedia infobox: pop, easy listening",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "078c4e5f-4d2f-43f3-9a08-d178c0175e99",
+  "kind": "pop",
+  "title": "Dreams",
+  "tune": null,
+  "artist": "The Cranberries",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Dolores O'Riordan",
+    "Noel Hogan"
+   ],
+   "lyricists": [
+    "Dolores O'Riordan"
+   ],
+   "year_written": null,
+   "recording_year": 1992,
+   "genres": [
+    "Alternative Rock",
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Oh, my life is changing every day, in every possible way"
+  },
+  "skip": [
+   "recording_year"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Dreams_(Cranberries_song) (music Hogan & O'Riordan, lyrics O'Riordan)",
+   "year_written": "no year given -> null",
+   "recording_year": "Wikipedia: single 5 Oct 1992 (a 1990 Irish-only demo by the Cranberry Saw Us preceded it)",
+   "genres": "Wikipedia infobox: alternative rock, dream pop",
+   "cultures": "Irish band, Limerick",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "0a5277f1-5ce6-46c9-83ff-bd2141381a2d",
+  "kind": "pop",
+  "title": "Dreams",
+  "tune": null,
+  "artist": "Fleetwood Mac",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Stevie Nicks"
+   ],
+   "lyricists": [
+    "Stevie Nicks"
+   ],
+   "year_written": 1976,
+   "recording_year": 1977,
+   "genres": [
+    "Classic Rock",
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Now here you go again, you say you want your freedom"
+  },
+  "skip": [
+   "genres"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Dreams_(Fleetwood_Mac_song)",
+   "year_written": "Wikipedia: written early 1976, Record Plant, Sausalito",
+   "recording_year": "Wikipedia: single 24 Mar 1977 (Rumours Feb 1977)",
+   "genres": "Wikipedia infobox: soft rock; draft kept",
+   "cultures": "written in California by American Stevie Nicks",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "0345d1f0-2e82-4114-ab98-5b7875f5eb61",
+  "kind": "pop",
+  "title": "Fire and Rain",
+  "tune": null,
+  "artist": "James Taylor, Carole King, Johnny Cash",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "James Taylor"
+   ],
+   "lyricists": [
+    "James Taylor"
+   ],
+   "year_written": null,
+   "recording_year": 1970,
+   "genres": [
+    "Folk",
+    "Soft Rock"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Just yesterday morning, they let me know you were gone"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Fire_and_Rain_(song)",
+   "year_written": "begun in London 1968, finished at Austen Riggs (1969?) — sources differ (Songfacts 1968) -> null",
+   "recording_year": "Sweet Baby James released Feb 1970 (recorded Dec 1969); no earlier release confirmed",
+   "genres": "Wikipedia infobox: folk rock, soft rock; draft kept",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "8cd7d460-f766-4a19-bce8-4fdac72d726e",
+  "kind": "pop",
+  "title": "Into the Mystic",
+  "tune": null,
+  "artist": "Van Morrison",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Van Morrison"
+   ],
+   "lyricists": [
+    "Van Morrison"
+   ],
+   "year_written": 1969,
+   "recording_year": 1970,
+   "genres": [
+    "Classic Rock",
+    "Folk Rock"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "We were born before the wind"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Into_the_Mystic",
+   "year_written": "written 1969 (Moondance songs written summer/autumn 1969, recorded Sep–Nov 1969)",
+   "recording_year": "Moondance released Jan/Feb 1970",
+   "genres": "unconfirmed (infobox: blues, folk, rock, blue-eyed soul); draft kept",
+   "cultures": "Van Morrison, Northern Irish",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "47666304-98c8-485a-8fd9-fa7ceba6306b",
+  "kind": "pop",
+  "title": "Isn’t She Lovely",
+  "tune": null,
+  "artist": "Stevie Wonder",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Stevie Wonder"
+   ],
+   "lyricists": [
+    "Stevie Wonder"
+   ],
+   "year_written": 1975,
+   "recording_year": 1976,
+   "genres": [
+    "Pop",
+    "Soul"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Isn't she lovely"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Isn%27t_She_Lovely (Wonder credited; Bunny Jones collaborated per article)",
+   "year_written": "celebrates Aisha Morris, born 1975; recorded 1975 (Wikipedia, American Songwriter)",
+   "recording_year": "Songs in the Key of Life, Sept 1976",
+   "genres": "Wikipedia infobox: soul",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "79bcfbde-b25d-4b4b-8a39-1ab6459994fe",
+  "kind": "pop",
+  "title": "Killing Me Softly",
+  "tune": null,
+  "artist": "Roberta Flack, Fugees",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Charles Fox"
+   ],
+   "lyricists": [
+    "Norman Gimbel"
+   ],
+   "year_written": 1971,
+   "recording_year": 1972,
+   "genres": [
+    "Soul"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Strumming my pain with his fingers"
+  },
+  "skip": [
+   "first_line"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Killing_Me_Softly_with_His_Song (music Fox, lyrics Gimbel)",
+   "year_written": "inspired by Don McLean show Nov 1971, recorded late 1971",
+   "recording_year": "Wikipedia: Lori Lieberman original released 1972 (Flack Jan 1973 is a cover)",
+   "genres": "Flack version: R&B/soul jazz; draft kept",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only) (Flack opens with chorus; Lieberman original opens with the verse)"
+  }
+ },
+ {
+  "id": "1ea56355-5ccf-4d78-9c78-d9e55bda7371",
+  "kind": "pop",
+  "title": "Kiss From a Rose",
+  "tune": null,
+  "artist": "Seal",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Seal"
+   ],
+   "lyricists": [
+    "Seal"
+   ],
+   "year_written": 1987,
+   "recording_year": 1994,
+   "genres": [
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "There used to be a graying tower alone on the sea"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Kiss_from_a_Rose",
+   "year_written": "Wikipedia: written 1987",
+   "recording_year": "Wikipedia: single July 1994",
+   "productions": "Wikipedia: added to Batman Forever later, not written for it",
+   "genres": "unconfirmed (infobox: rock, soul, baroque pop); draft kept",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "e573a6a9-7755-4484-a44d-6f0199a59564",
+  "kind": "pop",
+  "title": "Our House",
+  "tune": null,
+  "artist": "Crosby, Stills, Nash & Young",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Graham Nash"
+   ],
+   "lyricists": [
+    "Graham Nash"
+   ],
+   "year_written": null,
+   "recording_year": 1970,
+   "genres": [
+    "Folk Rock"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American",
+    "English"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "I'll light the fire"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Our_House_(Crosby,_Stills,_Nash_%26_Young_song)",
+   "year_written": "recorded 5 Nov 1969; Nash: written 'late 68, early 69' (NPR 2024) -> no single year, null",
+   "recording_year": "Déjà Vu released March 1970",
+   "genres": "Wikipedia infobox: baroque pop, soft rock, folk rock",
+   "cultures": "unconfirmed: written in Laurel Canyon, LA, by English-born Nash",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "c7a29d0b-46d6-4e29-8a14-71760f384cac",
+  "kind": "pop",
+  "title": "Three Little Birds",
+  "tune": null,
+  "artist": "Bob Marley & The Wailers",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Bob Marley"
+   ],
+   "lyricists": [
+    "Bob Marley"
+   ],
+   "year_written": null,
+   "recording_year": 1977,
+   "genres": [
+    "Reggae"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Jamaican"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Don't worry about a thing"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Three_Little_Birds",
+   "year_written": "no source gives a writing year -> null",
+   "recording_year": "Exodus album 1977",
+   "genres": "Wikipedia infobox: roots reggae",
+   "cultures": "Jamaican",
+   "communities": "lyrics make no faith reference; rule: pop songs get no community tag"
+  }
+ },
+ {
+  "id": "5affe1f7-0771-4d83-b38e-6245d514de49",
+  "kind": "show",
+  "title": "Can You Feel the Love Tonight?",
+  "tune": null,
+  "artist": "Elton John",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Elton John"
+   ],
+   "lyricists": [
+    "Tim Rice"
+   ],
+   "year_written": null,
+   "recording_year": 1994,
+   "genres": [
+    "Disney & Animation",
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American",
+    "English"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "The Lion King"
+   ],
+   "first_line": "There's a calm surrender to the rush of day"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Can_You_Feel_the_Love_Tonight (music John, lyrics Rice)",
+   "year_written": "recorded 1993; no writing year stated -> null",
+   "recording_year": "Elton John single 2 May 1994",
+   "productions": "written for The Lion King (1994)",
+   "genres": "Disney & Animation + Pop (infobox: pop)",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only) (Elton John version)"
+  }
+ },
+ {
+  "id": "266a0ee2-5d21-4409-b314-be18fd7f7632",
+  "kind": "show",
+  "title": "Colors of the Wind",
+  "tune": null,
+  "artist": "Vanessa Williams",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Alan Menken"
+   ],
+   "lyricists": [
+    "Stephen Schwartz"
+   ],
+   "year_written": null,
+   "recording_year": 1995,
+   "genres": [
+    "Disney & Animation",
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "Pocahontas"
+   ],
+   "first_line": "You think I'm an ignorant savage"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Colors_of_the_Wind",
+   "year_written": "first song written for Pocahontas; no year stated -> null",
+   "recording_year": "soundtrack (Judy Kuhn) 30 May 1995",
+   "productions": "Pocahontas",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only) (Judy Kuhn film version; Vanessa Williams single begins later)"
+  }
+ },
+ {
+  "id": "1280c782-262c-464b-99cc-fd7f2e188f6e",
+  "kind": "show",
+  "title": "I'll Make a Man Out of You",
+  "tune": null,
+  "artist": "Donny Osmond",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Matthew Wilder"
+   ],
+   "lyricists": [
+    "David Zippel"
+   ],
+   "year_written": null,
+   "recording_year": 1998,
+   "genres": [
+    "Disney & Animation"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "Mulan"
+   ],
+   "first_line": "Let's get down to business"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/I%27ll_Make_a_Man_Out_of_You",
+   "year_written": "no year stated -> null",
+   "recording_year": "soundtrack 2 June 1998",
+   "productions": "Mulan",
+   "cultures": "American writers for an American film; China is only the setting",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "8fe76f17-f629-48d7-8aaf-165958feef70",
+  "kind": "show",
+  "title": "My Favorite Things",
+  "tune": null,
+  "artist": "Julie Andrews, John Coltrane",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Richard Rodgers"
+   ],
+   "lyricists": [
+    "Oscar Hammerstein II"
+   ],
+   "year_written": 1959,
+   "recording_year": 1959,
+   "genres": [
+    "Broadway & Musical Theatre",
+    "Jazz"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "The Sound of Music"
+   ],
+   "first_line": "Raindrops on roses and whiskers on kittens"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/My_Favorite_Things_(song)",
+   "year_written": "published 1959 (Williamson Music); show opened Nov 1959",
+   "recording_year": "original Broadway cast album 1959",
+   "productions": "The Sound of Music",
+   "genres": "unconfirmed: show tune; Jazz from Coltrane version, draft kept",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "41b285d3-b3de-488e-b1aa-f0a51d1dfae4",
+  "kind": "show",
+  "title": "Over the Rainbow",
+  "tune": null,
+  "artist": "Judy Garland",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Harold Arlen"
+   ],
+   "lyricists": [
+    "Yip Harburg"
+   ],
+   "year_written": 1938,
+   "recording_year": 1939,
+   "genres": [
+    "Film & TV",
+    "Jazz"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "The Wizard of Oz"
+   ],
+   "first_line": "Somewhere over the rainbow, way up high"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Over_the_Rainbow",
+   "year_written": "copyrighted 1938",
+   "recording_year": "Judy Garland Decca 78, recorded July 1939, released 1939",
+   "productions": "The Wizard of Oz",
+   "genres": "unconfirmed; draft kept",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only) (film version omits the intro verse)"
+  }
+ },
+ {
+  "id": "563b9da8-e7c4-4848-aad5-1881acef5ec7",
+  "kind": "show",
+  "title": "Part of Your World",
+  "tune": null,
+  "artist": "Jodi Benson",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Alan Menken"
+   ],
+   "lyricists": [
+    "Howard Ashman"
+   ],
+   "year_written": 1986,
+   "recording_year": 1989,
+   "genres": [
+    "Disney & Animation"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "The Little Mermaid"
+   ],
+   "first_line": "Look at this stuff, isn't it neat?"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Part_of_Your_World",
+   "year_written": "Wikipedia infobox: written 1986",
+   "recording_year": "soundtrack 13 Oct 1989",
+   "productions": "The Little Mermaid",
+   "first_line": "Wikipedia: song opens with Ariel showing her collection of human objects (matches draft)"
+  }
+ },
+ {
+  "id": "9ba977a4-7ace-460c-9979-6eaa515fc4a1",
+  "kind": "show",
+  "title": "Rainbow Connection",
+  "tune": null,
+  "artist": "Willie Nelson, Kenny Loggins",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Kenneth Ascher",
+    "Paul Williams"
+   ],
+   "lyricists": [
+    "Kenneth Ascher",
+    "Paul Williams"
+   ],
+   "year_written": null,
+   "recording_year": 1979,
+   "genres": [
+    "Film & TV",
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "The Muppet Movie"
+   ],
+   "first_line": "Why are there so many songs about rainbows"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Rainbow_Connection (Williams & Ascher credited jointly)",
+   "year_written": "recorded 1978 -> written 1978 or earlier; no exact year -> null",
+   "recording_year": "Wikipedia: Kermit (Jim Henson) single June 1979, The Muppet Movie soundtrack",
+   "productions": "The Muppet Movie",
+   "genres": "Wikipedia infobox: chamber pop, bluegrass, folk",
+   "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "57ee9152-cfc8-4b58-aa6b-4cbdbbd47c4c",
+  "kind": "worship",
+  "title": "Center",
+  "tune": null,
+  "artist": "Bethel Music",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Abbie Gamboa",
+    "Brian Johnson",
+    "Gabriel Gamboa"
+   ],
+   "lyricists": [
+    "Abbie Gamboa",
+    "Brian Johnson",
+    "Gabriel Gamboa"
+   ],
+   "year_written": null,
+   "recording_year": 2024,
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "productions": [],
+   "first_line": "Maybe we've made this complicated"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/text/maybe_weve_made_this_complicated ; CCM Magazine 8 Nov 2024",
+   "year_written": "not found -> null",
+   "recording_year": "Center (Live) single 8 Nov 2024 (BroadwayWorld/CCM Magazine)",
+   "first_line": "https://hymnary.org/text/maybe_weve_made_this_complicated",
+   "communities": "unconfirmed; draft kept",
+   "cultures": "Bethel Music, Redding, California"
+  }
+ },
+ {
+  "id": "8eb58ac9-30c9-4560-a0a8-b18c0c0ea1ff",
+  "kind": "worship",
+  "title": "Come Jesus Come",
+  "tune": null,
+  "artist": "Stephen McWhirter",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Bryan Fowler",
+    "Hank Bentley",
+    "Stephen McWhirter",
+    "Tara McWhirter"
+   ],
+   "lyricists": [
+    "Bryan Fowler",
+    "Hank Bentley",
+    "Stephen McWhirter",
+    "Tara McWhirter"
+   ],
+   "year_written": null,
+   "recording_year": 2020,
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Evangelical"
+   ],
+   "productions": [],
+   "first_line": "Sometimes I fall to my knees and pray"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://www.worshiptogether.com/songs/come-jesus-come-stephen-mcwhirter/",
+   "year_written": "not found -> null",
+   "recording_year": "Come Jesus Come EP 2020 (karaoke-version listing 17 Jul 2020; Louder Than The Music 16 Dec 2020 names it as follow-up to Jan 2020 EP)",
+   "first_line": "search result: phrase is the opening of verse 1 (Multitracks/WorshipTogether listings)",
+   "communities": "unconfirmed; draft kept"
+  }
+ },
+ {
+  "id": "84de19ef-caa5-4afd-8d87-cd7faeb3d7ca",
+  "kind": "worship",
+  "title": "Holy Forever",
+  "tune": null,
+  "artist": "Chris Tomlin",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Brian Johnson",
+    "Chris Tomlin",
+    "Jason Ingram",
+    "Jenn Johnson",
+    "Phil Wickham"
+   ],
+   "lyricists": [
+    "Brian Johnson",
+    "Chris Tomlin",
+    "Jason Ingram",
+    "Jenn Johnson",
+    "Phil Wickham"
+   ],
+   "year_written": null,
+   "recording_year": 2022,
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Evangelical"
+   ],
+   "productions": [],
+   "first_line": "A thousand generations falling down in worship"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/text/a_thousand_generations ; https://en.wikipedia.org/wiki/Holy_Forever",
+   "year_written": "© 2022 only; no writing year -> null",
+   "recording_year": "Wikipedia: promo single 15 Jul 2022, album Always 9 Sep 2022",
+   "first_line": "https://hymnary.org/text/a_thousand_generations",
+   "communities": "unconfirmed; draft kept"
+  }
+ },
+ {
+  "id": "7e612b20-3908-468e-9bec-1b6e9627aa7f",
+  "kind": "worship",
+  "title": "No One Like You Lord (We Crown You)",
+  "tune": null,
+  "artist": "Bethel Music, Jenn Johnson",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Alijah Stamper",
+    "Eniola Abioye",
+    "Jenn Johnson",
+    "Jonathan Stamper",
+    "Lindy Cofer",
+    "Nathan Carter"
+   ],
+   "lyricists": [
+    "Alijah Stamper",
+    "Eniola Abioye",
+    "Jenn Johnson",
+    "Jonathan Stamper",
+    "Lindy Cofer",
+    "Nathan Carter"
+   ],
+   "year_written": null,
+   "recording_year": 2024,
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "productions": [],
+   "first_line": "There is One on the throne, Jesus, holy"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://www.hymnary.org/hymn/CCLI2024/79 (spells Alijah; PraiseCharts spells Aliyah)",
+   "year_written": "not found -> null",
+   "recording_year": "live single 19 Jul 2024 (Jesus Freak Hideout)",
+   "first_line": "https://hymnary.org/tune/there_is_one_on_the_throne_abioye",
+   "communities": "unconfirmed; draft kept"
+  }
+ },
+ {
+  "id": "2601a9a1-33b5-4870-8d13-d2dbb14252a1",
+  "kind": "worship",
+  "title": "Stand by Me",
+  "tune": null,
+  "artist": "Elvis Presley",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Charles Albert Tindley"
+   ],
+   "lyricists": [
+    "Charles Albert Tindley"
+   ],
+   "year_written": 1905,
+   "recording_year": null,
+   "genres": [
+    "Traditional Gospel"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "African American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Black Church (US)"
+   ],
+   "productions": [],
+   "first_line": "When the storms of life are raging, stand by me"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/text/when_the_storms_of_life_are_raging_stand (words & tune Tindley)",
+   "year_written": "Hymnary: 1905, Tindley's Soul Echoes; https://en.wikipedia.org/wiki/Stand_by_Me_(Charles_Albert_Tindley_song)",
+   "recording_year": "Elvis 1967 is a cover. Earliest: SecondHandSongs (via search, page blocked) lists Magdalene Tartt Lawrence released 1924; Wikipedia/DAHR list Pace Jubilee Singers 1928 -> unconfirmed, null",
+   "forms": "Wikipedia infobox: hymn / gospel song; rule: sacred-community songs need a form",
+   "first_line": "Hymnary text page + first line checked against lyrics.ovh text (first two lines only)"
+  }
+ },
+ {
+  "id": "90f2c4ea-030c-49e8-8750-dd4d74c64105",
+  "kind": "worship",
+  "title": "The Lion and the Lamb",
+  "tune": null,
+  "artist": "Bethel Music",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Brenton Brown",
+    "Brian Johnson",
+    "Leeland Mooring"
+   ],
+   "lyricists": [
+    "Brenton Brown",
+    "Brian Johnson",
+    "Leeland Mooring"
+   ],
+   "year_written": null,
+   "recording_year": 2016,
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "productions": [],
+   "first_line": "He's coming on the clouds"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://www.hymnary.org/text/hes_coming_on_the_clouds ; bethelmusic.com (© 2015)",
+   "year_written": "© 2015 only -> null",
+   "recording_year": "first on Bethel Music Have It All, released 11 Mar 2016 (Songfacts; Wikipedia album page)",
+   "first_line": "https://www.hymnary.org/text/hes_coming_on_the_clouds",
+   "communities": "unconfirmed; draft kept"
+  }
+ },
+ {
+  "id": "b6299c59-191b-44be-a681-99400adca47e",
+  "kind": "worship",
+  "title": "What a God",
+  "tune": null,
+  "artist": "SEU Worship",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Bobby Walker",
+    "Brunes Charles",
+    "Chelsea Plank",
+    "Kenzie Walker",
+    "Roosevelt Stewart"
+   ],
+   "lyricists": [
+    "Bobby Walker",
+    "Brunes Charles",
+    "Chelsea Plank",
+    "Kenzie Walker",
+    "Roosevelt Stewart"
+   ],
+   "year_written": null,
+   "recording_year": 2024,
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "productions": [],
+   "first_line": "Who thought I'd find You at the lowest place"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/hymn/CCLI2025/65 ; Air1",
+   "year_written": "not found -> null",
+   "recording_year": "Move of God (Live) album 7 Jun 2024 (Jesus Freak Hideout)",
+   "first_line": "https://hymnary.org/hymn/CCLI2025/65",
+   "communities": "unconfirmed; draft kept"
+  }
+ },
+ {
+  "id": "93388940-d53a-4fae-acd1-7d3506df7718",
+  "kind": "hymn",
+  "title": "Bringing in the Sheaves",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "George A. Minor"
+   ],
+   "lyricists": [
+    "Knowles Shaw"
+   ],
+   "year_written": 1874,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Protestant"
+   ],
+   "productions": [],
+   "first_line": "Sowing in the morning, sowing seeds of kindness"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/hymn/CYBER/643 (tune George A. Minor 1880)",
+   "lyricists": "Knowles Shaw (Hymnary)",
+   "year_written": "Hymnary CYBER/643: text 1874",
+   "first_line": "https://hymnary.org/hymn/CYBER/643",
+   "communities": "unconfirmed; draft kept"
+  }
+ },
+ {
+  "id": "79b97108-5e0e-4177-a1f1-ae735464b397",
+  "kind": "hymn",
+  "title": "Canticle of the Turning",
+  "tune": "Star of County Down",
+  "artist": "Rory Cooney",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Rory Cooney"
+   ],
+   "year_written": 1990,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "My soul cries out with a joyful shout"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/text/my_soul_cries_out_with_a_joyful_shout (tune STAR OF THE COUNTY DOWN, Irish)",
+   "lyricists": "Rory Cooney (Hymnary)",
+   "year_written": "© 1990 GIA (Hymnary)",
+   "cultures": "tune is Irish traditional",
+   "communities": "in Catholic (Gather), Lutheran (ELW), Presbyterian (Glory to God) hymnals -> Christian",
+   "first_line": "https://hymnary.org/text/my_soul_cries_out_with_a_joyful_shout"
+  }
+ },
+ {
+  "id": "764077d4-22be-4b81-ae9f-f05e810b6543",
+  "kind": "hymn",
+  "title": "I Heard the Voice of Jesus Say",
+  "tune": "Kingsfold",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Horatius Bonar"
+   ],
+   "year_written": 1846,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "Scottish"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "I heard the voice of Jesus say, \"Come unto me and rest\""
+  },
+  "skip": [],
+  "sources": {
+   "lyricists": "https://hymnary.org/text/i_heard_the_voice_of_jesus_say_come_unto",
+   "year_written": "https://hymnary.org/text/i_heard_the_voice_of_jesus_say_come_unto (written at Kelso, publ. 1846)",
+   "composers": "https://hymnary.org/tune/kingsfold_english (English traditional, arr. Vaughan Williams 1906)",
+   "first_line": "https://hymnary.org/text/i_heard_the_voice_of_jesus_say_come_unto",
+   "cultures": "Kingsfold = English traditional (hymnary); Bonar Scottish",
+   "genres/forms/communities": "rules; unconfirmed beyond rules"
+  }
+ },
+ {
+  "id": "fef7698a-649b-40eb-a669-b090930e8cef",
+  "kind": "hymn",
+  "title": "I Heard the Voice of Jesus Say",
+  "tune": "Vox Dilecti",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "John B. Dykes"
+   ],
+   "lyricists": [
+    "Horatius Bonar"
+   ],
+   "year_written": 1846,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "Scottish"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "I heard the voice of Jesus say, \"Come unto me and rest\""
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/tune/vox_dilecti_dykes (John Bacchus Dykes, 1868, England)",
+   "lyricists": "https://hymnary.org/text/i_heard_the_voice_of_jesus_say_come_unto",
+   "year_written": "https://hymnary.org/text/i_heard_the_voice_of_jesus_say_come_unto",
+   "first_line": "https://hymnary.org/text/i_heard_the_voice_of_jesus_say_come_unto",
+   "cultures": "Scottish = text (Bonar); tune is English (Dykes)"
+  }
+ },
+ {
+  "id": "52a8dabf-cdb0-46a5-8f3a-396bfea70a40",
+  "kind": "hymn",
+  "title": "I’ll Fly Away",
+  "tune": null,
+  "artist": "Alison Krauss & Gillian Welch",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Albert E. Brumley"
+   ],
+   "lyricists": [
+    "Albert E. Brumley"
+   ],
+   "year_written": null,
+   "recording_year": 1940,
+   "genres": [
+    "Country Gospel",
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Some glad morning when this life is over, I'll fly away"
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/I%27ll_Fly_Away ; https://hymnary.org/text/some_glad_morning_when_this_life_is_oer",
+   "year_written": "Conflict: Wikipedia 1929 (written 1929–32), Hymnology Archive says begun 1928; published 1932 (Hymnary) -> null",
+   "recording_year": "https://adp.library.ucsb.edu/index.php/matrix/refer/200042686 (Rev. J. M. Gates, rec. 7 Feb 1940, Bluebird B-8504 released 23 Aug 1940); https://www.hymnologyarchive.com/ill-fly-away",
+   "first_line": "https://hymnary.org/text/some_glad_morning_when_this_life_is_oer (first line with 'over'; many hymnals 'o'er')",
+   "genres": "unconfirmed (draft kept)"
+  }
+ },
+ {
+  "id": "c99bd5d1-be74-438f-a72b-a32578597a88",
+  "kind": "hymn",
+  "title": "Leaning on the Everlasting Arms",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Anthony J. Showalter"
+   ],
+   "lyricists": [
+    "Elisha Hoffman",
+    "Anthony J. Showalter"
+   ],
+   "year_written": 1887,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Protestant"
+   ],
+   "productions": [],
+   "first_line": "What a fellowship, what a joy divine"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/text/what_a_fellowship_what_a_joy_divine",
+   "lyricists": "https://en.wikipedia.org/wiki/Leaning_on_the_Everlasting_Arms (Showalter wrote refrain, Hoffman verses)",
+   "year_written": "https://hymnary.org/text/what_a_fellowship_what_a_joy_divine (1887)",
+   "first_line": "https://en.wikipedia.org/wiki/Leaning_on_the_Everlasting_Arms (lyrics section)",
+   "communities": "unconfirmed (draft kept)"
+  }
+ },
+ {
+  "id": "d525a253-f10f-49ca-b619-1d5312616ab4",
+  "kind": "hymn",
+  "title": "Let There Be Peace on Earth",
+  "tune": null,
+  "artist": "MORGXN",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Sy Miller"
+   ],
+   "lyricists": [
+    "Jill Jackson"
+   ],
+   "year_written": 1955,
+   "recording_year": null,
+   "genres": [
+    "Pop",
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Anthem",
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Let there be peace on earth"
+  },
+  "skip": [
+   "genres"
+  ],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/Let_There_Be_Peace_on_Earth (music Sy Miller, lyrics Jill Jackson-Miller)",
+   "year_written": "https://en.wikipedia.org/wiki/Let_There_Be_Peace_on_Earth (1955); Hymnary © 1955 Jan-Lee Music",
+   "recording_year": "No source names the first commercial recording -> null",
+   "first_line": "title words; Hymnary hymnal entries",
+   "communities": "Wikipedia: in hymnals of various Christian denominations",
+   "genres/forms": "unconfirmed (draft kept)"
+  }
+ },
+ {
+  "id": "f8d73298-5570-45b9-acf3-112af2c1aebe",
+  "kind": "hymn",
+  "title": "Love Divine, All Loves Excelling",
+  "tune": "Beecher",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "John Zundel"
+   ],
+   "lyricists": [
+    "Charles Wesley"
+   ],
+   "year_written": 1747,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American",
+    "English"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Love divine, all loves excelling, joy of heaven, to earth come down"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/tune/beecher_zundel (John Zundel, 1870)",
+   "lyricists": "https://en.wikipedia.org/wiki/Love_Divine,_All_Loves_Excelling",
+   "year_written": "https://hymnary.org/text/love_divine_all_loves_excelling (1747)",
+   "first_line": "https://hymnary.org/text/love_divine_all_loves_excelling",
+   "cultures": "English = text (Wesley); tune by German-born US organist"
+  }
+ },
+ {
+  "id": "00b342f1-52b1-4a97-b666-73046f8a3d5a",
+  "kind": "hymn",
+  "title": "Love Divine, All Loves Excelling",
+  "tune": "Blaenwern",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "William Rowlands"
+   ],
+   "lyricists": [
+    "Charles Wesley"
+   ],
+   "year_written": 1747,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "Welsh"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Love divine, all loves excelling, joy of heaven, to earth come down"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/tune/blaenwern_rowlands (William Penfro Rowlands, Welsh, 1905)",
+   "lyricists": "https://en.wikipedia.org/wiki/Love_Divine,_All_Loves_Excelling",
+   "year_written": "https://hymnary.org/text/love_divine_all_loves_excelling",
+   "first_line": "https://hymnary.org/text/love_divine_all_loves_excelling",
+   "cultures": "Welsh tune (hymnary)"
+  }
+ },
+ {
+  "id": "93c2c393-ac5b-4e59-8486-2e46b3c10c8f",
+  "kind": "hymn",
+  "title": "Love Divine, All Loves Excelling",
+  "tune": "Hyfrydol",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Rowland H. Prichard"
+   ],
+   "lyricists": [
+    "Charles Wesley"
+   ],
+   "year_written": 1747,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "Welsh"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Love divine, all loves excelling, joy of heaven, to earth come down"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://hymnary.org/tune/hyfrydol_prichard (Rowland Hugh Prichard, Welsh, 1830)",
+   "lyricists": "https://en.wikipedia.org/wiki/Love_Divine,_All_Loves_Excelling",
+   "year_written": "https://hymnary.org/text/love_divine_all_loves_excelling",
+   "first_line": "https://hymnary.org/text/love_divine_all_loves_excelling",
+   "cultures": "Welsh tune (hymnary)"
+  }
+ },
+ {
+  "id": "a797ddd1-0b07-48be-8286-5f020670c89a",
+  "kind": "carol",
+  "title": "Angels We Have Heard on High",
+  "tune": "Gloria",
+  "artist": "for KING & COUNTRY",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "James Chadwick",
+    "Traditional"
+   ],
+   "year_written": 1862,
+   "recording_year": null,
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "French"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Angels we have heard on high"
+  },
+  "skip": [
+   "genres"
+  ],
+  "sources": {
+   "composers": "https://hymnary.org/tune/gloria_french (trad. French carol; harm. Edward Shippen Barnes, 1937)",
+   "lyricists": "https://en.wikipedia.org/wiki/Angels_We_Have_Heard_on_High (French trad. 'Les Anges dans nos campagnes'; English paraphrase James Chadwick 1862)",
+   "year_written": "Wikipedia: Chadwick's English text 1862 (French original first printed 1805)",
+   "cultures": "French carol (Wikipedia)",
+   "first_line": "Wikipedia (title words)",
+   "genres": "unconfirmed"
+  }
+ },
+ {
+  "id": "a1112bf1-0724-4565-bb68-ecbcd52dd4a2",
+  "kind": "carol",
+  "title": "Away in a Manger",
+  "tune": "Cradle Song",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "William J. Kirkpatrick"
+   ],
+   "lyricists": [
+    "John T. McFarland",
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Away in a manger, no crib for a bed"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Away_in_a_Manger (Kirkpatrick, 1895)",
+   "lyricists": "https://hymnary.org/text/away_in_a_manger_no_crib_for_a_bed (st. 1–2 anon.; st. 3 attributed McFarland, which Wikipedia calls suspect)",
+   "year_written": "Conflict: Wikipedia 1882 (Christian Cynosure), Hymnary 1885 -> null",
+   "first_line": "https://hymnary.org/text/away_in_a_manger_no_crib_for_a_bed",
+   "cultures": "Wikipedia: wholly American in origin"
+  }
+ },
+ {
+  "id": "d5a7c2a7-6deb-4ccd-80f7-8da2087fcf43",
+  "kind": "carol",
+  "title": "Away in a Manger",
+  "tune": "Mueller",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "James R. Murray"
+   ],
+   "lyricists": [
+    "John T. McFarland",
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Away in a manger, no crib for a bed"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Away_in_a_Manger (James R. Murray, 1887; 'Mueller' misattribution)",
+   "lyricists": "https://hymnary.org/text/away_in_a_manger_no_crib_for_a_bed",
+   "year_written": "Conflict: Wikipedia 1882, Hymnary 1885 -> null",
+   "first_line": "https://hymnary.org/text/away_in_a_manger_no_crib_for_a_bed",
+   "cultures": "Wikipedia: wholly American"
+  }
+ },
+ {
+  "id": "025faf8f-9de7-463a-b99d-098eb40bd1a2",
+  "kind": "carol",
+  "title": "Here We Come A-Wassailing",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Carol"
+   ],
+   "communities": [],
+   "productions": [],
+   "first_line": "Here we come a-wassailing among the leaves so green"
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/Here_We_Come_A-Caroling (traditional English, Roud 209)",
+   "cultures": "Wikipedia: traditional English carol",
+   "first_line": "https://en.wikipedia.org/wiki/Here_We_Come_A-Caroling",
+   "year_written": "traditional; first printed by 1868 -> null"
+  }
+ },
+ {
+  "id": "01e9f079-f8d7-4d3e-a372-29ebd680ea1d",
+  "kind": "carol",
+  "title": "O Little Town of Bethlehem",
+  "tune": "Forest Green",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Phillips Brooks"
+   ],
+   "year_written": 1868,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American",
+    "English"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "O little town of Bethlehem, how still we see thee lie"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/O_Little_Town_of_Bethlehem (English folk tune 'The Ploughboy's Dream', adapted by Vaughan Williams, English Hymnal 1906)",
+   "lyricists": "Wikipedia (Phillips Brooks)",
+   "year_written": "Wikipedia (1868)",
+   "first_line": "Wikipedia",
+   "cultures": "English tune; Brooks was American"
+  }
+ },
+ {
+  "id": "501bff00-2195-4739-b635-504cafb24a45",
+  "kind": "carol",
+  "title": "O Little Town of Bethlehem",
+  "tune": "St. Louis",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Lewis H. Redner"
+   ],
+   "lyricists": [
+    "Phillips Brooks"
+   ],
+   "year_written": 1868,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "O little town of Bethlehem, how still we see thee lie"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/O_Little_Town_of_Bethlehem (Lewis Redner, 1868)",
+   "lyricists": "Wikipedia (Phillips Brooks, Boston)",
+   "year_written": "Wikipedia (1868)",
+   "cultures": "Both tune (Redner, Philadelphia) and text (Brooks) American",
+   "first_line": "Wikipedia"
+  }
+ },
+ {
+  "id": "2c716e74-3fac-48eb-a32a-66d3b5f4ea59",
+  "kind": "carol",
+  "title": "People, Look East",
+  "tune": "Besançon",
+  "artist": "Eleanor Farjeon",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Eleanor Farjeon"
+   ],
+   "year_written": 1928,
+   "recording_year": null,
+   "genres": [
+    "Folk",
+    "Sacred"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "French"
+   ],
+   "forms": [
+    "Carol"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "People, look east, the time is near"
+  },
+  "skip": [],
+  "sources": {
+   "lyricists": "https://hymnary.org/text/people_look_east_the_time_is_near (Eleanor Farjeon, Oxford Book of Carols 1928)",
+   "composers": "https://hymnary.org/tune/besancon_french (traditional French carol)",
+   "year_written": "https://hymnary.org/text/people_look_east_the_time_is_near",
+   "first_line": "https://hymnary.org/text/people_look_east_the_time_is_near",
+   "cultures": "English text, French tune",
+   "genres": "unconfirmed (draft kept)"
+  }
+ },
+ {
+  "id": "9b484a43-257e-49c7-9b49-80ab733522ab",
+  "kind": "carol",
+  "title": "Sleigh Ride",
+  "tune": null,
+  "artist": "The Ronettes, Arthur Fiedler, Gwen Stefani",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Leroy Anderson"
+   ],
+   "lyricists": [
+    "Mitchell Parish"
+   ],
+   "year_written": 1948,
+   "recording_year": 1949,
+   "genres": [
+    "Pop"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/Sleigh_Ride (Anderson 1947–48; Parish lyrics 1950)",
+   "recording_year": "Wikipedia: Arthur Fiedler/Boston Pops instrumental 1949; first vocal Andrews Sisters 1950",
+   "year_written": "music finished Feb 1948, lyrics 1950 -> left null",
+   "first_line": "could not confirm exact spelling (jingling vs jingle-ing) from a source -> null"
+  }
+ },
+ {
+  "id": "72ee2d89-bdd1-4a5d-8131-04fc4a505f38",
+  "kind": "spiritual",
+  "title": "Down to the River to Pray",
+  "tune": null,
+  "artist": "Alison Krauss, Doc Watson",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk",
+    "Spiritual"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Appalachian"
+   ],
+   "forms": [],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "As I went down in the river to pray"
+  },
+  "skip": [
+   "cultures"
+  ],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/Down_to_the_River_to_Pray (traditional)",
+   "cultures": "Wikipedia: origin unknown; called African-American spiritual, Appalachian, Southern gospel; earliest print Slave Songs of the United States 1867",
+   "first_line": "Wikipedia: 'in the river' is the later variant used in the Krauss recording; earliest prints differ",
+   "genres/communities": "unconfirmed (draft kept)"
+  }
+ },
+ {
+  "id": "83744a8e-59dc-45f2-992e-860a1fa5228a",
+  "kind": "spiritual",
+  "title": "I've Got Peace Like a River",
+  "tune": null,
+  "artist": "Elizabeth Mitchell",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Children's Music",
+    "Spiritual"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "African American"
+   ],
+   "forms": [],
+   "communities": [
+    "Black Church (US)"
+   ],
+   "productions": [],
+   "first_line": "I've got peace like a river"
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists/cultures": "https://hymnary.org/text/ive_got_peace_like_a_river (African-American spiritual)",
+   "first_line": "https://hymnary.org/text/ive_got_peace_like_a_river",
+   "communities": "rule: Black Church (US) with African American culture"
+  }
+ },
+ {
+  "id": "4c60c92c-3614-4b29-bd97-31bd5c065cb3",
+  "kind": "spiritual",
+  "title": "This Little Light of Mine",
+  "tune": null,
+  "artist": "Odetta, The Seekers",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Children's Music",
+    "Spiritual"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "African American"
+   ],
+   "forms": [
+    "Freedom song"
+   ],
+   "communities": [
+    "Black Church (US)"
+   ],
+   "productions": [],
+   "first_line": "This little light of mine, I'm gonna let it shine"
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/This_Little_Light_of_Mine (origin unclear; Loes authorship unproven)",
+   "forms": "Wikipedia: became a civil-rights freedom song",
+   "first_line": "Wikipedia 1939 transcription has dialect variant ('goin''); draft is the common form",
+   "cultures": "rule: Black Church (US) needs African American"
+  }
+ },
+ {
+  "id": "571c1166-1bbb-413b-8272-e552c9d992fd",
+  "kind": "shanty",
+  "title": "Leave Her, Johnny",
+  "tune": null,
+  "artist": "The High Kings, The Clancy Brothers, The Longest Johns, Stan Rogers",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Shanty"
+   ],
+   "communities": [],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists": "https://folkinfo.mainlynorfolk.info/songs/579.html (Roud 354, traditional)",
+   "forms": "pump/capstan shanty (Hugill via mainlynorfolk, balladindex Doe089)",
+   "first_line": "versions differ ('skipper say', 'Old Man say', 'times are hard') -> null",
+   "cultures": "unconfirmed (draft kept)"
+  }
+ },
+ {
+  "id": "d8325564-a66f-446c-9695-17c93019287c",
+  "kind": "shanty",
+  "title": "Liverpool Judies",
+  "tune": null,
+  "artist": "Ewan MacColl",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American",
+    "English"
+   ],
+   "forms": [
+    "Shanty"
+   ],
+   "communities": [],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [
+   "cultures"
+  ],
+  "sources": {
+   "composers/lyricists": "https://folkinfo.mainlynorfolk.info/songs/136.html (Roud 928, Hugill: c. 1840s)",
+   "cultures": "unconfirmed: Hugill notes say sung in Irish/Liverpool-Irish style; Liverpool and New York/San Francisco versions",
+   "first_line": "versions differ -> null"
+  }
+ },
+ {
+  "id": "4647a539-0f5c-4ea0-b670-1903361f6ab0",
+  "kind": "shanty",
+  "title": "Rolling Home",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "Scottish"
+   ],
+   "forms": [
+    "Ballad",
+    "Shanty"
+   ],
+   "communities": [],
+   "productions": [],
+   "first_line": "Call all hands to man the capstan"
+  },
+  "skip": [
+   "forms",
+   "lyricists"
+  ],
+  "sources": {
+   "composers/lyricists": "https://mainlynorfolk.info/songs/rollinghome.html (Roud 4766; linked to Charles Mackay poem 1858; Hugill doubts it)",
+   "cultures": "mainlynorfolk: Scottish (Mackay); English unconfirmed",
+   "first_line": "https://mainlynorfolk.info/songs/rollinghome.html (all listed versions)",
+   "forms": "homeward-bound capstan shanty"
+  }
+ },
+ {
+  "id": "3d17aff6-54a1-4e6c-9477-78146b4c9b07",
+  "kind": "shanty",
+  "title": "The Drunken Sailor",
+  "tune": null,
+  "artist": "The King's Singers",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "English",
+    "Irish"
+   ],
+   "forms": [
+    "Shanty"
+   ],
+   "communities": [],
+   "productions": [],
+   "first_line": "What shall we do with a drunken sailor?"
+  },
+  "skip": [
+   "cultures"
+  ],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/Drunken_Sailor (Roud 322, origin unknown)",
+   "cultures": "unconfirmed: Wikipedia notes resemblance to Irish 'Óró sé do bheatha abhaile'; earliest record 1839 American whaler",
+   "first_line": "Wikipedia: song usually opens with this question"
+  }
+ },
+ {
+  "id": "396be518-9ebf-4e7a-bd55-365d699b277f",
+  "kind": "children",
+  "title": "Baby Beluga",
+  "tune": null,
+  "artist": "Raffi",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Debi Pike",
+    "Raffi"
+   ],
+   "lyricists": [
+    "Debi Pike",
+    "Raffi"
+   ],
+   "year_written": 1979,
+   "recording_year": 1980,
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Canadian"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Baby beluga in the deep blue sea"
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists": "Raffi album credits (raffinews.com baby_beluga_credits.pdf: words & music Raffi and D. Pike)",
+   "year_written": "https://en.wikipedia.org/wiki/Raffi (wrote it after meeting Kavna at Vancouver Aquarium, 1979)",
+   "recording_year": "https://en.wikipedia.org/wiki/Baby_Beluga (album released 10 Jul 1980)",
+   "first_line": "raffinews.com lyrics PDF / common title line",
+   "cultures": "Raffi Canadian"
+  }
+ },
+ {
+  "id": "eb58524f-c98e-402e-961b-589a2ddc739d",
+  "kind": "children",
+  "title": "Boa Constrictor",
+  "tune": null,
+  "artist": "Peter, Paul and Mary, Johnny Cash",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Shel Silverstein"
+   ],
+   "lyricists": [
+    "Shel Silverstein"
+   ],
+   "year_written": null,
+   "recording_year": 1962,
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/Boa_Constrictor_(song)",
+   "recording_year": "Wikipedia: first on Silverstein's Inside Folk Songs (Atlantic, 1962); Cash 1966",
+   "year_written": "no source gives a writing year (only 1962 release) -> null",
+   "first_line": "versions differ ('swallowed' vs 'eaten', with/without 'Oh') -> null"
+  }
+ },
+ {
+  "id": "2c2eb537-ae00-4556-80d9-d24b0c227a82",
+  "kind": "children",
+  "title": "Down by the Bay",
+  "tune": null,
+  "artist": "Raffi",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Children's Music"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Down by the bay, where the watermelons grow,"
+  },
+  "skip": [
+   "cultures"
+  ],
+  "sources": {
+   "composers/lyricists": "https://en.wikipedia.org/wiki/Down_by_the_Bay (traditional, origin uncertain)",
+   "cultures": "Wikipedia: origin 'Greece or England'; Raffi said it came from England",
+   "first_line": "https://en.wikipedia.org/wiki/Down_by_the_Bay"
+  }
+ },
+ {
+  "id": "f007ec28-5f8c-4002-af99-19480fe7c9d8",
+  "kind": "children",
+  "title": "Give Me Oil in My Lamp",
+  "tune": null,
+  "artist": "Cedarmont Kids",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Children's Music"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [
+    "Christian"
+   ],
+   "productions": [],
+   "first_line": "Give me oil in my lamp, keep me burning"
+  },
+  "skip": [
+   "forms",
+   "genres"
+  ],
+  "sources": {
+   "composers/lyricists": "https://hymnology.hymnsam.co.uk/g/give-me-oil-in-my-lamp,-keep-me-burning (traditional, author unknown; Hymnary sometimes credits A. Sevison)",
+   "cultures": "Canterbury Dictionary: possibly African American spiritual tradition; tagged United States",
+   "first_line": "https://hymnary.org/text/give_me_oil_in_my_lamp_keep_me_burning"
+  }
+ },
+ {
+  "id": "086ecb49-f7d5-482e-b001-f1c6d74b8087",
+  "kind": "children",
+  "title": "I Love the Mountains",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Round / Canon"
+   ],
+   "communities": [],
+   "productions": [],
+   "first_line": "I love the mountains, I love the rolling hills"
+  },
+  "skip": [],
+  "sources": {
+   "composers/lyricists/cultures": "https://en.wikipedia.org/wiki/I_Love_the_Mountains_(Boom_De_Yada) (American folk song, unknown origin, at least 1950s)",
+   "first_line": "Wikipedia (first verse)"
+  }
+ },
+ {
+  "id": "43143ed6-598c-4a5c-9acf-47fae7329157",
+  "kind": "folk",
+  "title": "Finnegan's Wake",
+  "tune": null,
+  "artist": "The Irish Rovers, The Dubliners",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": 1864,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Tim Finnegan lived in Walkin Street"
+  },
+  "skip": [
+   "cultures"
+  ],
+  "sources": {
+   "composers": "Wikipedia Finnegan's Wake: authorship never established (Roud 1009)",
+   "lyricists": "same",
+   "year_written": "https://en.wikipedia.org/wiki/Finnegan%27s_Wake (first published New York 1864, William A. Pond)",
+   "genres": "Wikipedia: comic folk ballad",
+   "cultures": "Wikipedia: 'Irish-American comic folk ballad' (Irish kept, see question)",
+   "first_line": "https://www.thebards.net/music/lyrics/Finnegans_Wake.shtml (street spelling varies: Walkin/Watling/Walker, Irish Times 2019)"
+  }
+ },
+ {
+  "id": "e8f0a48e-d1b5-43f9-b2b8-e0dfa2fbd576",
+  "kind": "folk",
+  "title": "House of the Rising Sun",
+  "tune": null,
+  "artist": "The Animals",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Classic Rock",
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "There is a house in New Orleans they call the rising sun"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/The_House_of_the_Rising_Sun (traditional, authorship uncertain, Roud 6393)",
+   "year_written": "no reliable year (known 1905, lyrics printed 1925)",
+   "cultures": "Wikipedia: American traditional folk song",
+   "genres": "unconfirmed; Animals version is the known one (Classic Rock) + folk origin",
+   "first_line": "https://www.songfacts.com/facts/the-animals/the-house-of-the-rising-sun"
+  }
+ },
+ {
+  "id": "04ef24dc-10e7-4554-a400-4f3eee69c896",
+  "kind": "folk",
+  "title": "Molly Malone",
+  "tune": null,
+  "artist": "The Dubliners, Maxine Sullivan",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": 1876,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "In Dublin's fair city, where the girls are so pretty"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Molly_Malone (1884 London edition credits James Yorkston; origin uncertain)",
+   "year_written": "Wikipedia: not recorded earlier than 1876 (Carmina Collegensia, Boston); no source for 1883",
+   "cultures": "Wikipedia: Dublin's unofficial anthem; unconfirmed origin",
+   "first_line": "https://en.wikipedia.org/wiki/Molly_Malone (lyrics + Fair City title note)"
+  }
+ },
+ {
+  "id": "8d62a5c5-21b9-4018-918f-388f961ef746",
+  "kind": "folk",
+  "title": "Star of the County Down",
+  "tune": null,
+  "artist": "The Irish Rovers, Van Morrison",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Cathal MacGarvey"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Near Banbridge town, in the County Down"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Star_of_the_County_Down (tune traditional, = Dives and Lazarus / Kingsfold)",
+   "lyricists": "https://en.wikipedia.org/wiki/Star_of_the_County_Down (words by Cathal MacGarvey, 1866–1927)",
+   "year_written": "Wikipedia gives no date; 1890 unsourced",
+   "first_line": "https://en.wikipedia.org/wiki/Star_of_the_County_Down (quoted)"
+  }
+ },
+ {
+  "id": "b23be372-55a9-44b3-b6d3-38eaef11f005",
+  "kind": "folk",
+  "title": "The Wild Rover",
+  "tune": null,
+  "artist": "The Dubliners, The Clancy Brothers, The High Kings, Dropkick Murphys",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "I've been a wild rover for many a year"
+  },
+  "skip": [
+   "cultures"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/The_Wild_Rover (Roud 1173; possibly 17th-c. broadside by Thomas Lanfiere per Brian Peters, unproven)",
+   "cultures": "unconfirmed: Wikipedia says many territories claim it; may be English in origin",
+   "first_line": "https://mainlynorfolk.info/lloyd/songs/thewildrover (common text; wording varies by singer)"
+  }
+ },
+ {
+  "id": "7b11255c-ce7e-4f4f-a08a-d8abb3af206f",
+  "kind": "folk",
+  "title": "Wild Mountain Thyme",
+  "tune": null,
+  "artist": "The Corries, The Clancy Brothers",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Francis McPeake"
+   ],
+   "lyricists": [
+    "Francis McPeake"
+   ],
+   "year_written": 1957,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "Irish",
+    "Scottish"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Oh, the summer time is coming"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Wild_Mountain_Thyme (Francis McPeake of Belfast adapted Tannahill's 'The Braes of Balquhither')",
+   "year_written": "Wikipedia: first published/recorded 1957",
+   "cultures": "Wikipedia: Scottish source song (Tannahill, 1822), Belfast adapter: both supported",
+   "first_line": "https://electricscotland.com/culture/features/singasang/wild_mountain_thyme.htm"
+  }
+ },
+ {
+  "id": "47625fe8-fd2e-432f-a2ed-d788dbe9e9df",
+  "kind": "jewish",
+  "title": "Adon Olam",
+  "tune": "Adon Olam (Hitman)",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Uzi Hitman"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": 1976,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "forms": [
+    "Piyyut"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": "Adon olam asher malach"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Adon_Olam (Uzi Hitman tune, 8th Hasidic Song Festival 1976)",
+   "lyricists": "liturgical hymn, author uncertain → Traditional",
+   "year_written": "https://en.wikipedia.org/wiki/Adon_Olam ('In 1976, Uzi Hitman created a more upbeat tune')",
+   "cultures": "Israeli composer (rule)",
+   "forms": "unconfirmed: Wikipedia calls it a hymn of the Jewish liturgy; Piyyut kept",
+   "first_line": "https://en.wikipedia.org/wiki/Adon_Olam (text table)"
+  }
+ },
+ {
+  "id": "2d66688f-2cac-45fd-b523-2db9240782b5",
+  "kind": "jewish",
+  "title": "Eilecha",
+  "tune": null,
+  "artist": "Shlomo Carlebach",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Shlomo Carlebach"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Contemporary Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Psalm setting"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": "Eilecha Hashem ekra"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "unconfirmed: Carlebach melody (no discography found)",
+   "lyricists": "words are Psalm 30:9 (https://www.sefaria.org/Psalms.30.9) → Traditional",
+   "recording_year": "could not find the first release in Dartmouth/FAU catalogues → null",
+   "first_line": "https://www.sefaria.org/Psalms.30.9 (verse opening; song start assumed from title)"
+  }
+ },
+ {
+  "id": "81cb7106-c266-4f03-a9c7-3cade6e3f127",
+  "kind": "jewish",
+  "title": "Hava Nagilah",
+  "tune": null,
+  "artist": "Harry Belafonte, Dick Dale",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": 1918,
+   "recording_year": null,
+   "genres": [
+    "Folk"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "forms": [],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": "Hava nagila"
+  },
+  "skip": [
+   "composers",
+   "lyricists"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Hava_Nagila (Sadigura Hasidic nigun; arrangement claimed by Idelsohn and Nathanson)",
+   "lyricists": "Wikipedia: text probably refined by Idelsohn; kept Traditional",
+   "year_written": "https://en.wikipedia.org/wiki/Hava_Nagila (composed 1918, Jerusalem)",
+   "cultures": "unconfirmed: composed in Jerusalem 1918 on a Ukrainian Hasidic melody",
+   "first_line": "https://en.wikipedia.org/wiki/Hava_Nagila (lyrics table)"
+  }
+ },
+ {
+  "id": "98a11619-12bf-4934-a87d-32464e035401",
+  "kind": "jewish",
+  "title": "Hinei Ma Tov",
+  "tune": "Hinei Ma Tov (Traditional)",
+  "artist": "Isaac Zones",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Folk",
+    "Sacred"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "forms": [
+    "Psalm setting"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": "Hinei ma tov umah na'im"
+  },
+  "skip": [
+   "cultures"
+  ],
+  "sources": {
+   "composers": "tune labelled traditional (zemirotdatabase.org/view_song.php?id=17 lists several tunes)",
+   "lyricists": "https://en.wikipedia.org/wiki/Hine_Ma_Tov (Psalm 133:1) → Traditional",
+   "forms": "Psalm 133",
+   "cultures": "unconfirmed",
+   "first_line": "https://en.wikipedia.org/wiki/Hine_Ma_Tov"
+  }
+ },
+ {
+  "id": "916343db-6289-46f8-82d1-530c21bb4b32",
+  "kind": "jewish",
+  "title": "Miriam's Song",
+  "tune": null,
+  "artist": "Debbie Friedman",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Debbie Friedman"
+   ],
+   "lyricists": [
+    "Debbie Friedman"
+   ],
+   "year_written": null,
+   "recording_year": 1989,
+   "genres": [
+    "Contemporary Jewish"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [],
+  "sources": {
+   "composers": "Debbie Friedman (unconfirmed beyond album credits)",
+   "recording_year": "https://en.wikipedia.org/wiki/Debbie_Friedman (And You Shall Be a Blessing, 1989); Hey Alma calls it 'the 1989 folk classic'; song on that album per songbook track list",
+   "first_line": "no accessible source → null"
+  }
+ },
+ {
+  "id": "2ded7d41-9239-48ca-b8ae-2673702012e4",
+  "kind": "jewish",
+  "title": "Oh Hanukkah",
+  "tune": null,
+  "artist": "Maccabeats",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Children's Music",
+    "Contemporary Jewish"
+   ],
+   "languages": [
+    "English"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": "Hanukkah, oh Hanukkah, come light the menorah"
+  },
+  "skip": [
+   "cultures",
+   "genres"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Oh_Chanukah (English version of the traditional Yiddish 'Oy Chanukah'; English words anonymous)",
+   "first_line": "https://en.wikipedia.org/wiki/Oh_Chanukah ('(Oh) Chanukah, Oh Chanukah / Come light the menorah')",
+   "cultures": "unconfirmed: English version is American; tune is traditional Yiddish"
+  }
+ },
+ {
+  "id": "d7928174-cd0e-49ba-b4a5-16cd0a41b3a1",
+  "kind": "jewish",
+  "title": "Oseh Shalom",
+  "tune": "Oseh Shalom (Hirsh)",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Nurit Hirsh"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": 1969,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "forms": [
+    "Liturgical setting"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": "Oseh shalom bimromav"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Nurit_Hirsh",
+   "lyricists": "liturgy (end of Kaddish/Amidah) → Traditional",
+   "year_written": "https://en.wikipedia.org/wiki/Nurit_Hirsh (composed for the first Hasidic Song Festival, 1969)",
+   "first_line": "liturgical text"
+  }
+ },
+ {
+  "id": "6770e2d7-789e-48d6-8d39-cea2ccff783e",
+  "kind": "jewish",
+  "title": "Sevivon Sov, Sov, Sov",
+  "tune": null,
+  "artist": "Kenny Ellis",
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "forms": [],
+   "communities": [
+    "Jewish"
+   ],
+   "productions": [],
+   "first_line": "Sevivon sov sov sov"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "Israeli folk song, no composer named in sources (Wikipedia Hanukkah music; education.gov.il songbook)",
+   "first_line": "https://en.wikipedia.org/wiki/Hanukkah_music (Sevivon section)"
+  }
+ },
+ {
+  "id": "67a7f24f-ec5c-4152-a7ef-7ac95ba0375b",
+  "kind": "jewish",
+  "title": "Shalom Aleichem",
+  "tune": "Shalom Aleichem (Goldfarb)",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Israel Goldfarb"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": 1918,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Zemer"
+   ],
+   "communities": [
+    "Ashkenazi"
+   ],
+   "productions": [],
+   "first_line": "Shalom aleichem, malachei hashareit, malachei elyon"
+  },
+  "skip": [
+   "composers"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Shalom_Aleichem_(liturgy) and https://en.wikipedia.org/wiki/Israel_Goldfarb (composed by Israel Goldfarb, May 1918; published with his brother Samuel in Friday Evening Melodies)",
+   "lyricists": "liturgical poem → Traditional",
+   "year_written": "https://en.wikipedia.org/wiki/Israel_Goldfarb",
+   "communities": "Wikipedia: widely adopted in Ashkenazi congregations; parent Jewish dropped (most specific only)",
+   "first_line": "standard text (Wikipedia Shalom Aleichem)"
+  }
+ },
+ {
+  "id": "90b44212-5c43-4ca9-80f0-f4ef99073771",
+  "kind": "nigun",
+  "title": "Bina's Niggun",
+  "tune": null,
+  "artist": "Joey Weisenberg",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Joey Weisenberg"
+   ],
+   "lyricists": [],
+   "year_written": null,
+   "recording_year": 2013,
+   "genres": [
+    "Contemporary Jewish"
+   ],
+   "languages": [],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Nigun"
+   ],
+   "communities": [
+    "Rising Song (Hadar)"
+   ],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://joeyweisenberg.bandcamp.com/album/nigunim-vol-iii-live-in-the-choir-loft",
+   "lyricists": "wordless nigun (Bandcamp: no lyrics)",
+   "recording_year": "Bandcamp: Nigunim Vol. III released October 1, 2013, track 1; not on Vol. I (2011) or II (2012)"
+  }
+ },
+ {
+  "id": "ff9c849f-0399-46f8-aade-fd7523830e54",
+  "kind": "nigun",
+  "title": "Niggun Daled Bavos",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Shneur Zalman of Liadi"
+   ],
+   "lyricists": [],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [],
+   "cultures": [],
+   "forms": [
+    "Nigun"
+   ],
+   "communities": [
+    "Chabad"
+   ],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [
+   "composers"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Niggun_of_Four_Stanzas (Schneur Zalman of Liadi); Chabad.org says 'ascribed', not established"
+  }
+ },
+ {
+  "id": "1a9170af-a0d3-420e-bb49-ee62645df334",
+  "kind": "nigun",
+  "title": "Rostover Niggun",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [],
+   "cultures": [],
+   "forms": [
+    "Nigun"
+   ],
+   "communities": [
+    "Chabad"
+   ],
+   "productions": [],
+   "first_line": null
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://www.chabad.org/library/article_cdo/aid/1153768/jewish/Rostover-Nigun.htm (associated with the Rebbe Rashab, composer unknown)"
+  }
+ },
+ {
+  "id": "13263e60-208d-4e2d-bd6a-f1d8860248cf",
+  "kind": "ilahi",
+  "title": "Dağlar İle Taşlar İle",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Kutbi Dede"
+   ],
+   "lyricists": [
+    "Yunus Emre"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Turkish"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "forms": [
+    "Ilahi"
+   ],
+   "communities": [
+    "Sufi"
+   ],
+   "productions": [],
+   "first_line": "Dağlar ile taşlar ile çağırayım Mevlâm seni"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://dilbeyti.com/en/besteler/259 (Hicaz beste by Kutbi Dede; Dil Beyti also has bestes by Danyal Mantı and Güldeniz Ekmen Ağiş)",
+   "lyricists": "Dil Beyti: Yunus Emre",
+   "first_line": "https://dilbeyti.com/en/besteler/259 (title = first line); hymnary.org/hymn/TIL2017/24"
+  }
+ },
+ {
+  "id": "bf23e218-d88a-40b7-ba6a-912bffb3b28f",
+  "kind": "ilahi",
+  "title": "Nice Bir Uyursun Uyanmaz Mısın",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Yunus Emre"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Turkish"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "forms": [
+    "Ilahi"
+   ],
+   "communities": [
+    "Sufi"
+   ],
+   "productions": [],
+   "first_line": "Nice bir uyursun uyanmaz mısın"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://dilbeyti.com/en/besteler/257 and https://dilbeyti.com/en/besteler/2015 (no composer named)",
+   "lyricists": "Dil Beyti: Yunus Emre",
+   "first_line": "https://dilbeyti.com/en/besteler/257"
+  }
+ },
+ {
+  "id": "846d441b-9513-4de5-ad1e-8e9de73ca0d7",
+  "kind": "ilahi",
+  "title": "Severim Ben Seni",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Yunus Emre"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Turkish"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "forms": [
+    "Ilahi"
+   ],
+   "communities": [
+    "Sufi"
+   ],
+   "productions": [],
+   "first_line": "Severim ben seni candan içeri"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "our tune is a Gerdaniye ilahi not on Dil Beyti (its 3 bestes: Hüseyni anon., Beyati Şeyh Hüseyin Efendi, Hicaz Alaeddin Yavaşça) → Traditional",
+   "lyricists": "https://dilbeyti.com/en/besteler/74 (güfte: Yunus Emre)",
+   "first_line": "poem opening per MEB Yunus Emre text (spelling 'Severem … içeru' varies); unconfirmed for this tune"
+  }
+ },
+ {
+  "id": "2eabcf76-6274-4a36-ada7-7b5e6899cd8d",
+  "kind": "ilahi",
+  "title": "Ömrün Bitirmiş Virane Miyem",
+  "tune": null,
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Abdullah el-Ferec"
+   ],
+   "lyricists": [
+    "Muzaffer Ozak"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Turkish"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "forms": [
+    "Ilahi"
+   ],
+   "communities": [
+    "Jerrahi"
+   ],
+   "productions": [],
+   "first_line": "Ömrün bitirmiş virane miyem"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://dilbeyti.com/en/besteler/264 (Hicaz beste: Abdullah el-Ferec; a Bestenigar beste by Kemal Tezergil also exists, https://dilbeyti.com/en/besteler/1157)",
+   "lyricists": "https://dilbeyti.com/en/besteler/264 (güfte: Aşki Süleyman Muzaffer Efendi = Muzaffer Ozak)",
+   "communities": "Ozak was the Jerrahi sheikh",
+   "first_line": "https://dilbeyti.com/en/besteler/264"
+  }
+ },
+ {
+  "id": "6b2bd1f7-024a-4cb8-9c06-eba24f5cdb0d",
+  "kind": "non-english",
+  "title": "Chan Chan",
+  "tune": null,
+  "artist": "Buena Vista Social Club, Compay Segundo",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Compay Segundo"
+   ],
+   "lyricists": [
+    "Compay Segundo"
+   ],
+   "year_written": 1984,
+   "recording_year": 1992,
+   "genres": [
+    "Latin"
+   ],
+   "languages": [
+    "Spanish"
+   ],
+   "cultures": [
+    "Cuban"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "De Alto Cedro voy para Marcané"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Chan_Chan_(song)",
+   "year_written": "https://en.wikipedia.org/wiki/Chan_Chan_(song) ('written in 1984 by Compay Segundo'; 1987 is when Eliades Ochoa was approached)",
+   "recording_year": "https://en.wikipedia.org/wiki/Chan_Chan_(song): 1985/1989 EGREM recordings unissued until the late 1990s; recorded with Pablo Milanés for Años Vol. III, which https://en.wikipedia.org/wiki/Pablo_Milan%C3%A9s lists as 1992",
+   "genres": "son cubano → Latin",
+   "first_line": "https://en.wikipedia.org/wiki/Chan_Chan_(song) (chorus opens the song)"
+  }
+ },
+ {
+  "id": "3a150533-8350-461d-93b8-2df7e166bd29",
+  "kind": "non-english",
+  "title": "Dahil Sa Iyo",
+  "tune": null,
+  "artist": "Pilita Corrales",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Mike Velarde, Jr."
+   ],
+   "lyricists": [
+    "Dominador Santiago"
+   ],
+   "year_written": 1938,
+   "recording_year": null,
+   "genres": [
+    "Pop"
+   ],
+   "languages": [
+    "Filipino"
+   ],
+   "cultures": [
+    "Filipino"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [
+    "Bituing Marikit"
+   ],
+   "first_line": null
+  },
+  "skip": [
+   "genres"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Dahil_sa_Iyo (Mike Velarde Jr.)",
+   "lyricists": "https://en.wikipedia.org/wiki/Dahil_sa_Iyo (writer: Dominador Santiago and Mike Velarde, Jr.; 'original lyrics by Dominador Santiago')",
+   "year_written": "https://en.wikipedia.org/wiki/Dahil_sa_Iyo (1938, written for the film Bituing Marikit)",
+   "productions": "https://en.wikipedia.org/wiki/Dahil_sa_Iyo",
+   "genres": "unconfirmed: kundiman (no vocab tag)",
+   "recording_year": "first commercial release not found (film 1938; Beloy single 1964) → null",
+   "first_line": "Wikipedia: recordings open with a verse before the chorus; draft line is the chorus; verse text not confirmed → null"
+  }
+ },
+ {
+  "id": "2fe83128-7430-45bf-9747-ac15d216987b",
+  "kind": "non-english",
+  "title": "Feliz Navidad",
+  "tune": null,
+  "artist": "José Feliciano",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "José Feliciano"
+   ],
+   "lyricists": [
+    "José Feliciano"
+   ],
+   "year_written": 1970,
+   "recording_year": 1970,
+   "genres": [
+    "Pop"
+   ],
+   "languages": [
+    "English",
+    "Spanish"
+   ],
+   "cultures": [
+    "American",
+    "Puerto Rican"
+   ],
+   "forms": [],
+   "communities": [],
+   "productions": [],
+   "first_line": "Feliz Navidad"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Feliz_Navidad_(song)",
+   "year_written": "Wikipedia: written and first recorded 1970",
+   "recording_year": "Wikipedia: released 9 Nov 1970 (RCA)",
+   "languages": "Wikipedia: Spanish, English",
+   "cultures": "Wikipedia: Puerto Rican writer, written in Los Angeles; Puerto Rican aguinaldo style",
+   "first_line": "title line"
+  }
+ },
+ {
+  "id": "3e36f141-893e-4f41-8d82-fa41a2b67f14",
+  "kind": "non-english",
+  "title": "Ocho Kandelikas",
+  "tune": null,
+  "artist": "Idina Menzel",
+  "scored_recording_year": true,
+  "key": {
+   "composers": [
+    "Flory Jagoda"
+   ],
+   "lyricists": [
+    "Flory Jagoda"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Contemporary Jewish",
+    "Pop"
+   ],
+   "languages": [
+    "Ladino"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [],
+   "communities": [
+    "Sephardi"
+   ],
+   "productions": [],
+   "first_line": "Hanukka linda sta aki"
+  },
+  "skip": [
+   "genres"
+  ],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Ocho_Kandelikas (Flory Jagoda)",
+   "year_written": "conflict: Wikipedia says 1983, but sephardicmusic.org dates Kantikas di mi Nona (which includes it) to 1981 (re-released 1989; Wikipedia: 1988) → null",
+   "recording_year": "first recording is Jagoda's Kantikas di mi Nona (sephardicmusic.org: 'introduced' the song), year 1981 vs 1988 unresolved → null; 2019 (Idina Menzel) is not the first",
+   "first_line": "https://en.wikipedia.org/wiki/Ocho_Kandelikas (Ladino transliteration)",
+   "forms": "no form in vocabulary fits"
+  }
+ },
+ {
+  "id": "0c39ec18-d820-47a5-b27e-4961467b4e41",
+  "kind": "non-english",
+  "title": "Shalom Aleichem",
+  "tune": "Kuando el Rey Nimrod",
+  "artist": null,
+  "scored_recording_year": false,
+  "key": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "year_written": null,
+   "recording_year": null,
+   "genres": [
+    "Sacred"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "cultures": [],
+   "forms": [
+    "Zemer"
+   ],
+   "communities": [
+    "Moroccan"
+   ],
+   "productions": [],
+   "first_line": "Shalom aleichem, malachei hashareit, malachei elyon"
+  },
+  "skip": [],
+  "sources": {
+   "composers": "https://en.wikipedia.org/wiki/Kuando_el_rey_Nimrod (anonymous 18th-c. Ottoman Sephardic song)",
+   "communities": "https://en.wikipedia.org/wiki/Shalom_Aleichem_(liturgy): 'A traditional Moroccan Jewish melody is identical to the song El Rey Nimrod'",
+   "cultures": "Ladino melody → blank (rule)",
+   "first_line": "standard text"
+  }
+ }
+]
