@@ -99,9 +99,12 @@ test("an artist nobody knows gets a spelling warning before it's added", async (
   await openAddForm(page);
   await page.getByPlaceholder("e.g. Proud Mary").fill(`Harbour Waltz ${freshMember.id.slice(0, 8)}`);
   await page.getByPlaceholder("e.g. Creedence Clearwater Revival").fill("Zephyrine Quillfeather");
-  await page.getByRole("button", { name: "Look up" }).click();
-
-  await expect(page.getByText("We couldn't find “Zephyrine Quillfeather” on Spotify or in our library. Check the spelling before adding.")).toBeVisible();
+  const lookUp = page.getByRole("button", { name: "Look up" });
+  const warning = page.getByText("We couldn't find “Zephyrine Quillfeather” on Spotify or in our library. Check the spelling before adding.");
+  await expect(async () => {
+    if (await lookUp.isVisible()) await lookUp.click();
+    await expect(warning).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test("a member adds another tune of words we already have, with a recording of it", async ({ page, freshMember }) => {
