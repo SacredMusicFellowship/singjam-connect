@@ -56,6 +56,8 @@ export async function generateMetadata({
     title: name,
     description,
     alternates: { canonical: `/jam/${jam.short_code}` },
+    // Only jams anyone can find on /jams belong in search results.
+    robots: jam.visibility === "public" || jam.visibility === "official" ? undefined : { index: false },
     openGraph: { title: name, description, url: `/jam/${jam.short_code}` },
   };
 }

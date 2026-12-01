@@ -165,3 +165,33 @@ export function sortBrowseHub(hub: BrowseHub, order: BrowseHubOrder): BrowseHub 
     traditional: az(hub.traditional),
   };
 }
+
+// Every browse page with songs, for the sitemap: every tag, writer, artist,
+// show, tune, text, book of scripture and culture's traditional songs.
+export async function loadBrowsePaths(db: any): Promise<string[]> {
+  const withSongs = (table: "tunes" | "texts") =>
+    fetchAllRows<{ slug: string | null; songs: { count: number }[] }>((f, t) =>
+      db.from(table).select("slug, songs(count)").order("id").range(f, t));
+  const [hub, writers, artists, tags, { data: counts }, tunes, texts] = await Promise.all([
+    loadBrowseHub(db),
+    loadBrowseIndex(db, "person"),
+    loadBrowseIndex(db, "artist"),
+    fetchAllRows<{ id: string; slug: string; type: TagType }>((f, t) => db.from("tags").select("id, slug, type").order("id").range(f, t)),
+    db.rpc("tag_song_counts"),
+    withSongs("tunes"),
+    withSongs("texts"),
+  ]);
+  const tagged = new Set(((counts ?? []) as { tag_id: string; songs: number }[]).filter((c) => c.songs > 0).map((c) => c.tag_id));
+  const linked = (rows: { slug: string | null; songs: { count: number }[] }[], kind: "tune" | "text") =>
+    rows.filter((r) => r.slug && (r.songs[0]?.count ?? 0) > 0).map((r) => browsePath(kind, r.slug!));
+  return [...new Set([
+    ...tags.filter((t) => tagged.has(t.id)).map((t) => browsePath(t.type, t.slug)),
+    ...writers.map((c) => c.href),
+    ...artists.map((c) => c.href),
+    ...hub.shows.flatMap((g) => g.chips.map((c) => c.href)),
+    ...hub.traditional.map((c) => c.href),
+    ...hub.scripture.map((c) => c.href),
+    ...linked(tunes, "tune"),
+    ...linked(texts, "text"),
+  ])];
+}

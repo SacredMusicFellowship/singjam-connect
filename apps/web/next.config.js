@@ -91,6 +91,13 @@ const nextConfig = {
           { key: "Cache-Control", value: "private, no-store" },
         ],
       },
+      // Sign-in, personal and editing pages stay out of search results. Sets
+      // are shared by link with the people singing them, not published.
+      ...[
+        "/:root(auth|account|admin|feedback|friends|matches|notifications|profile|repertoire|set|sets|song-editor|u)/:rest*",
+        "/jam/new",
+        "/jam/:id/:sub(edit|tickets)/:rest*",
+      ].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex" }] })),
     ];
   },
 };
