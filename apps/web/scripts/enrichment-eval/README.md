@@ -8,7 +8,7 @@ npx tsx --env-file=.env.local scripts/enrichment-eval.ts --out results.md --raw 
 npx tsx --env-file=.env.local scripts/enrichment-eval.ts --rescore answers.json   # re-score for free after changing the key or scorer
 ```
 
-A full run costs about $5.50 (83 songs at roughly 6¢), so it never runs in CI. `--limit`, `--kind` and `--no-hints` narrow a run.
+A full run costs a few dollars, so it never runs in CI. `--limit`, `--kind` and `--no-hints` narrow a run, and `--max-usd` caps what it spends. `--raw` keeps each song's sources as well as its answers, so `--rescore` decides again with the current rules (runs from before enrichment by kind kept the answers only, so they're re-scored as they were).
 
 ## The answer key
 

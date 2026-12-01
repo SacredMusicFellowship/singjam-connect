@@ -14,14 +14,15 @@ import {
   tonalityFromKey,
   trimTrailing,
   addHintLines,
-  SONG_COMMUNITIES,
+  coerceModelAnswer,
+  enrichmentKind,
+  kindFields,
+  kindVocabulary,
   SONG_CULTURES,
-  SONG_FORMS,
-  SONG_GENRES,
   SONG_METERS,
-  SONG_OCCASIONS,
   SONG_THEMES,
   SONG_TONALITIES,
+  type EnrichmentKind,
   type TagType,
   type EnrichmentDecision,
   type EnrichmentSources,
@@ -32,7 +33,7 @@ import {
   type ModelField,
   type WikipediaFacts,
 } from "@singjam/core";
-import { askClaudeJson, askGptJson, type ModelUsage } from "@/lib/enrichmentModels";
+import { askClaudeJson, askClaudeText, askGptJson, type ModelUsage } from "@/lib/enrichmentModels";
 import {
   extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpWikipedia, norm, searchFirstLine,
   type Field, type SongContext,
@@ -47,7 +48,8 @@ export { searchFirstLine, type SongContext } from "@/lib/enrichmentSources";
 export { addFirstRecordings, addLandmarkRecordings, type FirstRecordingResult, type LandmarkResult } from "@/lib/enrichmentRecordings";
 export { idsFor, recordEnrichmentUsage, tagIds } from "@/lib/enrichmentDb";
 
-const FIELD_RULES: Record<Field, string> = {
+// Each field's rule, with the word lists the song's kind is shown.
+const fieldRules = (kind: EnrichmentKind): Record<Field, string> => ({
   year_written: "year_written: year the song was composed (not recorded)",
   recording_year: "recording_year: year the named artist's recording was first released (original single or studio album, not a compilation, remaster or live album)",
   composers: 'composers: full canonical names of who wrote the music; ["Traditional"] for traditional songs',
@@ -55,13 +57,13 @@ const FIELD_RULES: Record<Field, string> = {
   tonality: `tonality: one of ${SONG_TONALITIES.join(", ")}`,
   meter: `meter: time-signature numerator, one of ${SONG_METERS.join(", ")}`,
   vibe: 'vibe: "Banger" (upbeat, high energy) or "Ballad" (slow, tender), as the song is usually sung, not as the named artist arranged it',
-  genres: `genres: 1 to 3 for the song itself, not the named artist's style (a traditional carol recorded by a pop act is not Pop), each from: ${SONG_GENRES.join(", ")}`,
+  genres: `genres: 1 to 3 for the song itself, not the named artist's style (a traditional carol recorded by a pop act is not Pop), each from: ${kindVocabulary(kind, "genre").join(", ")}`,
   themes: `themes: 1 to 3 lyrical themes, each from: ${SONG_THEMES.join(", ")}. A Bible story is not Mythology`,
   languages: "languages: languages it is sung in, plain English names",
-  cultures: `cultures: where the song comes from (nationality, ethnicity or region), each from: ${SONG_CULTURES.join(", ")}. Never "British". Religious traditions go in communities. Name the song's own musical tradition, never the performers' ethnicity: a spiritual or a traditional blues is African American; a soul or hip-hop record by Black artists gets no culture for that reason alone`,
-  forms: `forms: what kind of piece it is, only if it clearly is one, each from: ${SONG_FORMS.join(", ")}. Empty for an ordinary popular song`,
-  occasions: `occasions: when it is traditionally sung, only if it is strongly tied to one, each from: ${SONG_OCCASIONS.join(", ")}. Empty if none`,
-  communities: `communities: the religious tradition or community it belongs to, only if it clearly belongs to one, each from: ${SONG_COMMUNITIES.join(", ")}. Empty if none`,
+  cultures: `cultures: where the song comes from (nationality, ethnicity or region), each from: ${kindVocabulary(kind, "culture").join(", ")}. Never "British". Religious traditions go in communities. Name the song's own musical tradition, never the performers' ethnicity: a spiritual or a traditional blues is African American; a soul or hip-hop record by Black artists gets no culture for that reason alone`,
+  forms: `forms: what kind of piece it is, only if it clearly is one, each from: ${kindVocabulary(kind, "form").join(", ")}. Empty for an ordinary popular song`,
+  occasions: `occasions: when it is traditionally sung, only if it is strongly tied to one, each from: ${kindVocabulary(kind, "occasion").join(", ")}. Empty if none`,
+  communities: `communities: the religious tradition or community it belongs to, only if it clearly belongs to one, each from: ${kindVocabulary(kind, "community").join(", ")}. Empty if none`,
   first_line: "first_line: the first sung line, verbatim, without section labels",
   hook: "hook: the most recognisable lyric phrase, usually from the chorus, verbatim and short",
   notes: "notes: a short factual paragraph on the song's origin and history that a musician would find useful (disputed credits, notable recordings; Roud or Child numbers for traditional songs). Null if nothing solid",
@@ -69,15 +71,36 @@ const FIELD_RULES: Record<Field, string> = {
   alternate_titles: "alternate_titles: other titles the song is commonly known by, not the name of the hymn tune it is sung to; empty if none",
   music_culture: `music_culture: for a traditional song, the tradition its melody comes from, one of: ${SONG_CULTURES.join(", ")}. Null otherwise`,
   lyric_culture: `lyric_culture: for a traditional song, the tradition its words come from, one of: ${SONG_CULTURES.join(", ")}. Null otherwise`,
-};
+});
 
-const ALL_FIELDS = Object.keys(FIELD_RULES) as Field[];
+const ALL_FIELDS = Object.keys(fieldRules("general")) as Field[];
 const ARRAY_FIELDS = new Set<Field>(["composers", "lyricists", "genres", "themes", "languages", "cultures", "forms", "occasions", "communities", "productions", "alternate_titles"]);
 const NUMBER_FIELDS = new Set<Field>(["year_written", "recording_year"]);
 
-function prompt(song: SongContext) {
-  const system = `You are a careful music researcher filling gaps in a song database. Accuracy matters more than coverage: a wrong value is far worse than a missing one.
-Only use the listed values where a list is given. For each field give confidence "high", "medium" or "low", and use null for the value when you don't know. Never guess facts or reconstruct lyrics you are unsure of.`;
+const ROLE = `You are a careful music researcher filling gaps in a song database. Accuracy matters more than coverage: a wrong value is far worse than a missing one.
+Only use the listed values where a list is given. For each field give confidence "high", "medium" or "low". Never guess facts or reconstruct lyrics you are unsure of.`;
+
+// Asked only in an editor's review, never by the fill.
+const REVIEW_ONLY: Field[] = ["music_culture", "lyric_culture"];
+
+// The fixed part of the question: the role and every rule and word list the
+// kind uses. It's the same for every fill of a kind, so both models cache it.
+function systemPrompt(kind: EnrichmentKind, review: boolean) {
+  const rules = fieldRules(kind);
+  const fields = kindFields(kind, ALL_FIELDS).filter((f) => review || !REVIEW_ONLY.includes(f));
+  return `${ROLE}
+Answer in JSON only: {"fields": {"<field>": {"v": <value>, "c": "high" | "medium" | "low"}}}, with only the fields you're asked for. Leave out a field you know nothing about; when you have some idea, answer with low confidence.
+
+How to fill each field:
+${fields.map((f) => `- ${rules[f]}`).join("\n")}`;
+}
+
+// One song's question: the fixed rules first, then the song and the fields it needs.
+function cachedPrompt(song: SongContext, kind: EnrichmentKind) {
+  return { system: systemPrompt(kind, song.wanted.some((f) => REVIEW_ONLY.includes(f))), user: songQuestion(song, `Fill these fields: ${song.wanted.join(", ")}.`) };
+}
+
+function songQuestion(song: SongContext, ask: string) {
   // A traditional song's recording artist is one version of it: naming the
   // artist beside the title drew models to the cover's genres (a carol as Pop).
   const hinted = song.addHints?.known_as === "traditional" || song.addHints?.known_as === "hymn";
@@ -88,11 +111,20 @@ Only use the listed values where a list is given. For each field give confidence
     ...addHintLines(song.addHints, song.artist),
     oneVersion && !hinted ? `It's a traditional song; ${song.artist}'s recording is one version of it, so describe the song itself.` : null,
   ].filter(Boolean).join("\n");
-  const user = `Song: "${song.title}"${oneVersion ? "" : ` — ${song.artist ?? "(no artist)"}`}${song.production ? ` — from ${song.production}` : ""}${known ? `\n${known}\nAnswer about this song, not another song with the same title.` : ""}
-Fill these fields:
-${song.wanted.map((f) => `- ${FIELD_RULES[f]}`).join("\n")}
-Return JSON: {"fields": {"<field>": {"v": <value or null>, "c": "high" | "medium" | "low"}}}. Where null isn't allowed, use "", 0 or [] for unknown.`;
-  return { system, user };
+  return `Song: "${song.title}"${oneVersion ? "" : ` — ${song.artist ?? "(no artist)"}`}${song.production ? ` — from ${song.production}` : ""}${known ? `\n${known}\nAnswer about this song, not another song with the same title.` : ""}
+${ask}`;
+}
+
+// The question as it was asked before the rules moved to a cached system
+// prompt: every rule inline, for Claude's schema-bound fallback.
+function inlinePrompt(song: SongContext, kind: EnrichmentKind) {
+  const rules = fieldRules(kind);
+  return {
+    system: `${ROLE} Use null for the value when you don't know.`,
+    user: songQuestion(song, `Fill these fields:
+${song.wanted.map((f) => `- ${rules[f]}`).join("\n")}
+Return JSON: {"fields": {"<field>": {"v": <value or null>, "c": "high" | "medium" | "low"}}}. Where null isn't allowed, use "", 0 or [] for unknown.`),
+  };
 }
 
 function schemaFor(wanted: Field[]) {
@@ -126,7 +158,19 @@ function schemaFor(wanted: Field[]) {
   };
 }
 
-const askGpt = (song: SongContext, usage: ModelUsage[]) => askGptJson<ModelAnswer>(prompt(song), "fields", "fill", usage, "none");
+// Notes are asked of Claude alone: only one model's notes are ever used (decideNotes).
+const askGpt = async (song: SongContext, kind: EnrichmentKind, usage: ModelUsage[]) => {
+  const wanted = song.wanted.filter((f) => f !== "notes");
+  return wanted.length ? onlyAsked(await askGptJson<unknown>(cachedPrompt({ ...song, wanted }, kind), null, "fill", usage, "none"), wanted) : null;
+};
+
+// The answer's fields in the expected shapes, keeping only those asked about.
+// A model that answers with the fields bare, without the "fields" wrapper, counts.
+function onlyAsked(json: unknown, wanted: Field[]): ModelAnswer | null {
+  const raw = json && typeof json === "object" && "fields" in json ? (json as { fields: unknown }).fields : json;
+  const answer = coerceModelAnswer(raw);
+  return answer && (Object.fromEntries(Object.entries(answer).filter(([f]) => wanted.includes(f as Field))) as ModelAnswer);
+}
 
 function blankToNull(answer: ModelAnswer | null): ModelAnswer | null {
   if (!answer) return null;
@@ -136,15 +180,18 @@ function blankToNull(answer: ModelAnswer | null): ModelAnswer | null {
   return out as ModelAnswer;
 }
 
-// Claude refuses a structured-output schema of about 20 fields or more ("compiled
-// grammar is too large"; a new song's fill reached that in #456), so it's asked
-// in parts of at most 11 fields, side by side, and the answers are merged.
+// Claude answers every field in one plain-JSON call. If that gives no usable
+// answer, it's asked again with a schema. Claude refuses a structured-output
+// schema of about 20 fields or more ("compiled grammar is too large"; #456),
+// so that fallback asks in parts of at most 11 fields and merges the answers.
 const CLAUDE_FIELDS_PER_CALL = 11;
-async function askClaude(song: SongContext, usage: ModelUsage[]) {
+async function askClaude(song: SongContext, kind: EnrichmentKind, usage: ModelUsage[]) {
+  const answer = onlyAsked(await askClaudeText(cachedPrompt(song, kind), null, 16000, "fill", usage), song.wanted);
+  if (answer) return answer;
   const parts: Field[][] = [];
   for (let i = 0; i < song.wanted.length; i += CLAUDE_FIELDS_PER_CALL) parts.push(song.wanted.slice(i, i + CLAUDE_FIELDS_PER_CALL));
   const answers = await Promise.all(parts.map((wanted) =>
-    askClaudeJson<ModelAnswer>(prompt({ ...song, wanted }), schemaFor(wanted), "fields", 16000, "fill", usage)));
+    askClaudeJson<ModelAnswer>(inlinePrompt({ ...song, wanted }, kind), schemaFor(wanted), "fields", 16000, "fill", usage)));
   const got = answers.filter((a): a is ModelAnswer => !!a);
   return got.length ? blankToNull(Object.assign({}, ...got)) : null;
 }
@@ -184,33 +231,42 @@ export type GatheredSources = {
 };
 
 // Asks each source only when a wanted field needs it. Both the automatic fill
-// and the editor's review go through here.
+// and the editor's review go through here. The free sources start first, and
+// the song's Wikipedia article is found before the models are asked: a song
+// with an article takes its notes from it, so no model is asked for notes.
+// `kind` picks the word lists the models are shown (the song's own unless given).
 export async function gatherSources(
   song: SongContext,
-  opts: { spotifyReleaseYear?: number | null; links?: boolean; geniusWriters?: string[] } = {},
+  opts: { spotifyReleaseYear?: number | null; links?: boolean; geniusWriters?: string[]; kind?: EnrichmentKind } = {},
 ): Promise<GatheredSources> {
   const { title, artist, wanted } = song;
+  const kind = opts.kind ?? enrichmentKind(song.addHints);
   const usage: ModelUsage[] = [];
   const checks: SourceCheck[] = [];
   const wants = (...f: Field[]) => f.some((x) => wanted.includes(x));
-  const [gpt, claude, musicbrainz, lyrics, wikipedia, geniusUrl, hymnary] = await Promise.all([
-    timed("GPT", 150_000, checks, () => askGpt(song, usage)),
-    timed("Claude", 150_000, checks, () => askClaude(song, usage)),
+  const free = Promise.all([
     artist && wants("recording_year", "composers") ? timed("MusicBrainz", 60_000, checks, () => lookUpMusicBrainz(title, artist)) : null,
     artist && wants("first_line", "hook") ? timed("LRCLIB", 20_000, checks, () => lookUpLyrics(title, artist)) : null,
-    wants("notes", "productions", "alternate_titles")
-      ? timed("Wikipedia", 90_000, checks, async () => {
-          const page = await lookUpWikipedia(title, artist);
-          const facts = page && (await extractWikipediaFacts(title, page.extract, usage));
-          return page && facts ? { ...facts, title: page.title, url: page.url } : null;
-        })
-      : null,
     opts.links
       ? timed("Genius", 20_000, checks, () =>
           lookUpGenius({ title, alternateTitles: song.alternateTitles, artists: song.artists ?? (artist ? [artist] : []), writers: opts.geniusWriters ?? song.writers ?? [] }))
       : null,
     wants("first_line", "composers") || song.addHints?.known_as === "hymn" ? timed("Hymnary", 60_000, checks, () => lookUpHymnary(title)) : null,
   ]);
+  const wantsWiki = wants("notes", "productions", "alternate_titles");
+  const page = wantsWiki ? await timed("Wikipedia page", 20_000, [], () => lookUpWikipedia(title, artist)) : null;
+  const asked = { ...song, wanted: page ? wanted.filter((f) => f !== "notes") : wanted };
+  const [gpt, claude, wikipedia] = await Promise.all([
+    timed("GPT", 150_000, checks, () => askGpt(asked, kind, usage)),
+    timed("Claude", 150_000, checks, () => askClaude(asked, kind, usage)),
+    wantsWiki
+      ? timed("Wikipedia", 90_000, checks, async () => {
+          const facts = page && (await extractWikipediaFacts(title, page.extract, usage));
+          return page && facts ? { ...facts, title: page.title, url: page.url } : null;
+        })
+      : null,
+  ]);
+  const [musicbrainz, lyrics, geniusUrl, hymnary] = await free;
   const order = ["GPT", "Claude", "MusicBrainz", "LRCLIB", "Hymnary", "Wikipedia", "Genius"];
   return {
     sources: {
@@ -305,15 +361,13 @@ export async function decideSong(
   context: SongContext,
   opts: { spotifyReleaseYear?: number | null; links?: boolean; linksTune: boolean; genres?: string[]; searchFirstLine?: boolean },
 ) {
+  // A kind's fields the song can't have aren't asked or filled (kindFields).
+  context = { ...context, wanted: kindFields(enrichmentKind(context.addHints), context.wanted) };
   const { wanted } = context;
   const { sources, wikipedia, geniusUrl, checks, usage } = await gatherSources(context, { spotifyReleaseYear: opts.spotifyReleaseYear, links: opts.links });
   if (opts.linksTune) await askTune(sources, usage);
-  const decision = { ...decideEnrichment(sources), ...decideListedFacts(sources, wikipedia) };
-  const hymn = opts.linksTune ? matchedHymn(sources) : null;
-  const tune = hymn ? chosenHymnTune(sources) : null;
-  if (wanted.includes("tonality") && !decision.tonality && tonalityFromKey(tune?.key)) decision.tonality = tonalityFromKey(tune?.key)!;
-  const title = properSongTitle(context.title, [matchedHymn(sources)?.title, wikipedia?.title]);
-  const notes = wanted.includes("notes") ? decideNotes(sources, wikipedia) : null;
+  const decided = decideFromSources(context, sources, wikipedia, opts);
+  const { decision } = decided;
   let firstLineSource: string | null = null;
   if (opts.searchFirstLine && wanted.includes("first_line") && !decision.first_line) {
     const found = await timed("Web search", 180_000, checks, () => searchFirstLine(context, usage));
@@ -322,9 +376,27 @@ export async function decideSong(
       firstLineSource = found.url;
     }
   }
+  return { ...decided, geniusUrl, usage, checks, firstLineSource, sources, wikipedia, wanted };
+}
+
+// The decision from sources already gathered, asking nothing. The enrichment
+// test keeps each song's sources so it can decide again for free after a rule changes.
+export function decideFromSources(
+  context: Pick<SongContext, "title" | "wanted">,
+  sources: EnrichmentSources,
+  wikipedia: GatheredSources["wikipedia"],
+  opts: { linksTune: boolean; genres?: string[] },
+) {
+  const { wanted } = context;
+  const decision = { ...decideEnrichment(sources), ...decideListedFacts(sources, wikipedia) };
+  const hymn = opts.linksTune ? matchedHymn(sources) : null;
+  const tune = hymn ? chosenHymnTune(sources) : null;
+  if (wanted.includes("tonality") && !decision.tonality && tonalityFromKey(tune?.key)) decision.tonality = tonalityFromKey(tune?.key)!;
+  const title = properSongTitle(context.title, [matchedHymn(sources)?.title, wikipedia?.title]);
+  const notes = wanted.includes("notes") ? decideNotes(sources, wikipedia) : null;
   if (decision.forms)
     decision.forms = withoutMisfitForms(decision.forms, [...(opts.genres ?? []), ...(wanted.includes("genres") ? decision.genres ?? [] : [])]);
-  return { decision, notes, geniusUrl, usage, checks, firstLineSource, hymn, tune, title };
+  return { decision, notes, hymn, tune, title };
 }
 
 async function fillSong(
@@ -508,7 +580,7 @@ export async function proposeEnrichment(admin: SupabaseClient, songId: string) {
   const geniusWriters = [...(s.song_composers ?? []), ...(s.song_lyricists ?? [])].map((r: any) => r.people?.name).filter(Boolean);
   context.traditional = geniusWriters.some((w: string) => /^traditional$/i.test(w));
   const [gathered, landmarks] = await Promise.all([
-    gatherSources(context, { links: true, geniusWriters }),
+    gatherSources(context, { links: true, geniusWriters, kind: "general" }),
     addLandmarkRecordings(admin, songId, { dryRun: true }).catch(() => ({ added: [] as LandmarkResult[], usage: [] as ModelUsage[] })),
   ]);
   await askTune(gathered.sources, gathered.usage);

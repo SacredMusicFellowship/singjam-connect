@@ -1,21 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const answers = vi.hoisted(() => ({ gpt: {} as Record<string, unknown>, claude: {} as Record<string, unknown>, claudeSchemas: [] as any[], claudePrompts: [] as string[], gptEfforts: [] as string[] }));
+const answers = vi.hoisted(() => ({
+  gpt: {} as Record<string, unknown>, claude: {} as Record<string, unknown>, claudeSchemas: [] as any[], claudePrompts: [] as string[], claudeSystems: [] as any[],
+  gptPrompts: [] as string[], gptEfforts: [] as string[], claudeNoJson: false,
+}));
 
 vi.mock("openai", () => ({
   default: class {
-    chat = { completions: { create: async (req: any) => (answers.gptEfforts.push(req.reasoning_effort), { model: "gpt", usage: {}, choices: [{ message: { content: JSON.stringify({ fields: answers.gpt }) } }] }) } };
+    chat = {
+      completions: {
+        create: async (req: any) => (answers.gptEfforts.push(req.reasoning_effort), answers.gptPrompts.push(req.messages?.[1]?.content ?? ""),
+          { model: "gpt", usage: {}, choices: [{ message: { content: JSON.stringify({ fields: answers.gpt }) } }] }),
+      },
+    };
   },
 }));
 vi.mock("@anthropic-ai/sdk", () => ({
   default: class {
     beta = {
       messages: {
-        create: async (req: any) => (answers.claudeSchemas.push(req.output_config?.format?.schema), answers.claudePrompts.push(req.messages?.[0]?.content ?? ""), {
+        create: async (req: any) => (answers.claudeSchemas.push(req.output_config?.format?.schema), answers.claudePrompts.push(req.messages?.[0]?.content ?? ""),
+          answers.claudeSystems.push(req.system), {
           model: "claude",
           usage: { input_tokens: 0, output_tokens: 0 },
           stop_reason: "end_turn",
-          content: [{ type: "text", text: JSON.stringify({ fields: answers.claude }) }],
+          content: [{ type: "text", text: answers.claudeNoJson && !req.output_config?.format ? "I don't know this song." : JSON.stringify({ fields: answers.claude }) }],
         }),
       },
     };
@@ -27,6 +36,9 @@ import { enrichSong } from "./songEnrichment";
 
 type Row = Record<string, unknown>;
 const hi = (v: unknown) => ({ v, c: "high" });
+// The fields a prompt asks for ("Fill these fields: a, b.").
+const fieldsAsked = (prompts: string[]) =>
+  prompts.flatMap((p) => p.match(/Fill these fields: (.*)\./)?.[1].split(", ") ?? []);
 
 // A song with everything filled in except its production and alternate titles.
 const allTags = ["genre", "theme", "language", "culture", "form", "occasion", "community"].map((type) => ({ context: "general", tags: { type } }));
@@ -83,14 +95,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const newSong = { year_written: null, tonality: null, meter: null, vibe: null, first_line: null, hook: null, song_composers: [], song_lyricists: [] };
+
 describe("enrichSong — asking Claude", () => {
-  it("asks about a new song's fields in parts small enough for Claude's schema, and uses every part's answers", async () => {
+  it("asks about every field of a new song in one call, with the fixed rules in a cached system prompt", async () => {
     answers.claudeSchemas = [];
+    answers.claudePrompts = [];
+    answers.claudeSystems = [];
     answers.gpt = { alternate_titles: hi(["Cups"]) };
     answers.claude = { alternate_titles: hi(["Cups"]) };
-    const { db, writes } = fakeDb([], { year_written: null, tonality: null, meter: null, vibe: null, first_line: null, hook: null, song_composers: [], song_lyricists: [] });
+    const { db, writes } = fakeDb([], newSong);
 
     await enrichSong(db, "song-1");
+
+    const i = answers.claudePrompts.findIndex((p) => p.includes("Fill these fields"));
+    expect(answers.claudePrompts.filter((p) => p.includes("Fill these fields"))).toHaveLength(1);
+    expect(answers.claudeSchemas[i]).toBeUndefined();
+    expect(answers.claudeSystems[i][0]).toMatchObject({ cache_control: { type: "ephemeral" } });
+    expect(answers.claudeSystems[i][0].text).toContain("- genres: 1 to 3");
+    expect(fieldsAsked(answers.claudePrompts)).toEqual(expect.arrayContaining(["genres", "communities", "notes", "alternate_titles"]));
+    expect(writes).toContainEqual({ table: "song_alternate_titles", row: [{ song_id: "song-1", title: "Cups" }] });
+  });
+
+  it("asks again in parts small enough for Claude's schema when its reply holds no JSON, and uses every part's answers", async () => {
+    answers.claudeSchemas = [];
+    answers.claudeNoJson = true;
+    answers.gpt = { alternate_titles: hi(["Cups"]) };
+    answers.claude = { alternate_titles: hi(["Cups"]) };
+    const { db, writes } = fakeDb([], newSong);
+
+    await enrichSong(db, "song-1");
+    answers.claudeNoJson = false;
 
     const fieldCalls = answers.claudeSchemas.filter((s) => s?.properties?.fields);
     const asked = fieldCalls.map((s) => s.properties.fields.required as string[]);
@@ -111,6 +146,50 @@ describe("enrichSong — asking Claude", () => {
     expect(answers.gptEfforts[0]).toBe("none");
     expect(answers.gptEfforts.slice(1)).toEqual(["low"]);
   });
+
+  it("never asks GPT for notes, as only one model's notes are used", async () => {
+    answers.gptPrompts = [];
+    answers.gpt = {};
+    answers.claude = {};
+    const { db } = fakeDb(allTags, { notes: null });
+
+    await enrichSong(db, "song-1");
+
+    expect(fieldsAsked(answers.gptPrompts)).not.toContain("notes");
+    expect(fieldsAsked(answers.claudePrompts.slice(-3))).toContain("notes");
+  });
+});
+
+describe("enrichSong — by kind", () => {
+  it("asks a hymn about no production, and shows it Christian communities only", async () => {
+    answers.claudePrompts = [];
+    answers.claudeSystems = [];
+    answers.gpt = {};
+    answers.claude = {};
+    const { db } = fakeDb([], { ...newSong, add_hints: { known_as: "hymn" } });
+
+    await enrichSong(db, "song-1");
+
+    const i = answers.claudePrompts.findIndex((p) => p.includes("Fill these fields"));
+    expect(fieldsAsked([answers.claudePrompts[i]])).not.toContain("productions");
+    const system = answers.claudeSystems[i][0].text as string;
+    expect(system).toMatch(/- communities: .*Methodist/);
+    expect(system).not.toMatch(/- communities: .*Chabad/);
+  });
+
+  it("asks a show tune about no form or community", async () => {
+    answers.claudePrompts = [];
+    answers.gpt = {};
+    answers.claude = {};
+    const { db } = fakeDb([], { ...newSong, add_hints: { known_as: "show", show: "Pitch Perfect" } });
+
+    await enrichSong(db, "song-1");
+
+    const asked = fieldsAsked(answers.claudePrompts);
+    expect(asked).toContain("productions");
+    expect(asked).not.toContain("forms");
+    expect(asked).not.toContain("communities");
+  });
 });
 
 describe("enrichSong — a traditional song's recording", () => {
@@ -130,7 +209,7 @@ describe("enrichSong — a traditional song's recording", () => {
 
 describe("enrichSong — another tune of a text we hold", () => {
   it("asks nothing about the melody and looks for no other recordings", async () => {
-    answers.claudeSchemas = [];
+    answers.claudePrompts = [];
     answers.gptEfforts = [];
     answers.gpt = {};
     answers.claude = {};
@@ -141,7 +220,7 @@ describe("enrichSong — another tune of a text we hold", () => {
 
     await enrichSong(db, "song-1");
 
-    const asked = answers.claudeSchemas.filter((s) => s?.properties?.fields).flatMap((s) => s.properties.fields.required as string[]);
+    const asked = fieldsAsked(answers.claudePrompts);
     expect(asked).toContain("genres");
     for (const f of ["composers", "lyricists", "year_written", "tonality", "meter", "vibe", "notes"]) expect(asked).not.toContain(f);
     // Only the song's fields went to GPT: no landmark-recordings question.
@@ -191,8 +270,8 @@ describe("enrichSong — notes", () => {
     writes.find((w) => w.table === "songs" && "notes" in (w.row as Row))?.row as Row | undefined;
 
   it("fills empty notes from a model and marks them AI-written", async () => {
-    answers.gpt = { notes: hi("Written for the film.") };
-    answers.claude = {};
+    answers.gpt = {};
+    answers.claude = { notes: hi("Written for the film.") };
     const { db, writes } = fakeDb();
 
     await enrichSong(db, "song-1");
