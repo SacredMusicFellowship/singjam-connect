@@ -1,13 +1,4 @@
-import {
-  SONG_COMMUNITIES,
-  SONG_CULTURES,
-  SONG_FORMS,
-  SONG_GENRES,
-  SONG_METERS,
-  SONG_OCCASIONS,
-  SONG_THEMES,
-  SONG_TONALITIES,
-} from "./songVocabulary";
+import { SONG_CULTURES, SONG_METERS, SONG_TONALITIES, specificTags, type VocabularyTagType } from "./songVocabulary";
 import { sameArtist } from "./landmarkRecordings";
 import { titleCase } from "./songTitleCase";
 import { hymnTuneCredits, pickHymnaryText, tonalityFromKey, samePerson, trimTrailing, type HymnaryText, type HymnaryTune } from "./hymnary";
@@ -110,12 +101,11 @@ function firstLyricLine(lyrics: string): string | null {
 // Tags both models chose come first; GPT's remaining picks fill up to the cap.
 // Both models must have answered: when one is missing (a failed call, or no
 // answer), one model's taste would decide alone, so nothing is tagged.
-function mergeTags(gpt: string[] | null, claude: string[] | null, allowed: readonly string[]): string[] | undefined {
-  const ok = (list: string[] | null) => (list ?? []).filter((t) => allowed.includes(t));
-  const g = ok(gpt), c = ok(claude);
+function mergeTags(gpt: string[] | null, claude: string[] | null, type: VocabularyTagType): string[] | undefined {
+  const g = specificTags(type, gpt ?? []), c = specificTags(type, claude ?? []);
   if (!g.length || !c.length) return undefined;
   const both = g.filter((t) => c.includes(t));
-  return [...both, ...g.filter((t) => !both.includes(t))].slice(0, MAX_TAGS);
+  return specificTags(type, [...both, ...g.filter((t) => !both.includes(t))]).slice(0, MAX_TAGS);
 }
 
 // Every fact needs two independent signals — two models agreeing, or a model
@@ -169,19 +159,19 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   agree("meter", SONG_METERS);
   agree("vibe", ["Banger", "Ballad"]);
 
-  const genres = mergeTags(value(g.genres, SURE), value(c.genres, SURE), SONG_GENRES);
+  const genres = mergeTags(value(g.genres, SURE), value(c.genres, SURE), "genre");
   if (genres) out.genres = genres;
-  const themes = mergeTags(value(g.themes, SURE), value(c.themes, SURE), SONG_THEMES);
+  const themes = mergeTags(value(g.themes, SURE), value(c.themes, SURE), "theme");
   if (themes) out.themes = themes;
   // Both models must name a culture, form, occasion or community for it to be used.
-  const bothNamed = (f: "cultures" | "forms" | "occasions" | "communities", allowed: readonly string[]) => {
-    const picked = (value(g[f], SURE) ?? []).filter((x) => allowed.includes(x) && (value(c[f], SURE) ?? []).includes(x));
+  const bothNamed = (f: "cultures" | "forms" | "occasions" | "communities", type: VocabularyTagType) => {
+    const picked = specificTags(type, (value(g[f], SURE) ?? []).filter((x) => (value(c[f], SURE) ?? []).includes(x)));
     if (picked.length) out[f] = picked.slice(0, MAX_TAGS);
   };
-  bothNamed("cultures", SONG_CULTURES);
-  bothNamed("forms", SONG_FORMS);
-  bothNamed("occasions", SONG_OCCASIONS);
-  bothNamed("communities", SONG_COMMUNITIES);
+  bothNamed("cultures", "culture");
+  bothNamed("forms", "form");
+  bothNamed("occasions", "occasion");
+  bothNamed("communities", "community");
   const langs = (value(g.languages, SURE) ?? []).filter((x) => (value(c.languages, SURE) ?? []).map(norm).includes(norm(x)));
   if (langs.length) out.languages = langs.slice(0, MAX_TAGS);
 
@@ -395,7 +385,7 @@ export function reviewEnrichment(
     return fallback;
   };
   const inList = (allowed: readonly string[]) => (v: string | null) => (v && allowed.includes(v) ? v : null);
-  const listIn = (allowed: readonly string[]) => (v: string[] | null) => (v ?? []).filter((x) => allowed.includes(x));
+  const listIn = (type: VocabularyTagType) => (v: string[] | null) => specificTags(type, v ?? []);
   const wiki = extra.wikipedia ?? null;
   const fromWikipedia = new Set<string>();
   // Two of the three (GPT, Claude, the Wikipedia article) naming an item confirms it.
@@ -423,12 +413,12 @@ export function reviewEnrichment(
     tonality: pick("tonality", d.tonality, inList(SONG_TONALITIES)(one<string>("tonality"))),
     meter: pick("meter", d.meter, inList(SONG_METERS)(one<string>("meter"))),
     vibe: pick("vibe", d.vibe, inList(["Banger", "Ballad"])(one<string>("vibe"))) as "Banger" | "Ballad" | null,
-    genres: pick("genres", d.genres, listIn(SONG_GENRES)(one<string[]>("genres")).slice(0, MAX_TAGS)) ?? [],
-    themes: pick("themes", d.themes, listIn(SONG_THEMES)(one<string[]>("themes")).slice(0, MAX_TAGS)) ?? [],
-    cultures: pick("cultures", d.cultures, listIn(SONG_CULTURES)(one<string[]>("cultures")).slice(0, MAX_TAGS)) ?? [],
-    forms: pick("forms", d.forms, listIn(SONG_FORMS)(one<string[]>("forms")).slice(0, MAX_TAGS)) ?? [],
-    occasions: pick("occasions", d.occasions, listIn(SONG_OCCASIONS)(one<string[]>("occasions")).slice(0, MAX_TAGS)) ?? [],
-    communities: pick("communities", d.communities, listIn(SONG_COMMUNITIES)(one<string[]>("communities")).slice(0, MAX_TAGS)) ?? [],
+    genres: pick("genres", d.genres, listIn("genre")(one<string[]>("genres")).slice(0, MAX_TAGS)) ?? [],
+    themes: pick("themes", d.themes, listIn("theme")(one<string[]>("themes")).slice(0, MAX_TAGS)) ?? [],
+    cultures: pick("cultures", d.cultures, listIn("culture")(one<string[]>("cultures")).slice(0, MAX_TAGS)) ?? [],
+    forms: pick("forms", d.forms, listIn("form")(one<string[]>("forms")).slice(0, MAX_TAGS)) ?? [],
+    occasions: pick("occasions", d.occasions, listIn("occasion")(one<string[]>("occasions")).slice(0, MAX_TAGS)) ?? [],
+    communities: pick("communities", d.communities, listIn("community")(one<string[]>("communities")).slice(0, MAX_TAGS)) ?? [],
     languages: pick("languages", d.languages, (one<string[]>("languages") ?? []).slice(0, MAX_TAGS)) ?? [],
     music_culture: culture("music_culture"),
     lyric_culture: culture("lyric_culture"),

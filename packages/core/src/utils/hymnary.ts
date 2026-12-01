@@ -1,5 +1,5 @@
 import { sameArtist } from "./landmarkRecordings";
-import { SONG_CULTURES } from "./songVocabulary";
+import { SONG_CULTURES, specificTags } from "./songVocabulary";
 
 // Hymnary.org's search export (`&export=csv`): quoted fields, "" for a quote.
 export function parseCsvRecords(text: string): Record<string, string>[] {
@@ -92,7 +92,7 @@ export function hymnTuneCredits(tune: Pick<HymnaryTune, "composers" | "sources">
   const spaced = (t: string) => ` ${t.toLowerCase().replace(/\./g, "").replace(/[^a-z]+/g, " ").trim()} `;
   const words = spaced(sources);
   const says = (word: string) => words.includes(spaced(word));
-  const cultures = SONG_CULTURES.filter((c) => says(c) || COUNTRY_CULTURES.some(([country, culture]) => culture === c && says(country)));
+  const cultures = specificTags("culture", SONG_CULTURES.filter((c) => says(c) || COUNTRY_CULTURES.some(([country, culture]) => culture === c && says(country))));
   const folk = /\b(melody|traditional|trad\.|folk|carol|air)\b/i.test(sources);
   const people = tune.composers.filter((c) => !TRADITIONAL.has(norm(c)));
   return folk

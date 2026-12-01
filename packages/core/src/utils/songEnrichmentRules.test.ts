@@ -50,6 +50,14 @@ describe("decideEnrichment — tags and musical fields", () => {
     expect(d.themes).toBeUndefined();
   });
 
+  it("drops a parent beside its child before the cap, so the child's place isn't lost", () => {
+    const d = decideEnrichment(base({
+      gpt: { genres: hi(["R&B", "Soul", "Motown"]), communities: hi(["Christian", "Evangelical"]) },
+      claude: { genres: hi(["Soul", "R&B"]), communities: hi(["Christian", "Evangelical"]) },
+    }));
+    expect(d.genres).toEqual(["Soul", "Motown"]);
+    expect(d.communities).toEqual(["Evangelical"]);
+  });
   it("caps genres and themes at 3 from the approved lists, shared picks first", () => {
     const d = decideEnrichment(base({ gpt: { genres: hi(["Rock", "Pop", "Soul", "Funk"]), themes: hi(["Love", "Made Up Theme"]) }, claude: { genres: hi(["Soul"]), themes: hi(["Love"]) } }));
     expect(d.genres).toEqual(["Soul", "Rock", "Pop"]);
