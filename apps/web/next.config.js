@@ -23,6 +23,10 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 const nextConfig = {
   // The e2e server builds into its own folder so it never disturbs a running `npm run dev`.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // next dev drops a page no open tab has pinged for a minute and builds it
+  // again on the next visit. The e2e browsers' hot-reload sockets are silenced
+  // (e2e/fixtures.ts), so they never ping; keep every page built instead.
+  ...(process.env.E2E ? { onDemandEntries: { maxInactiveAge: 24 * 60 * 60 * 1000, pagesBufferLength: 1000 } } : {}),
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
   // MSW only loads under the e2e suite (instrumentation.ts); Node resolves it rather than webpack.

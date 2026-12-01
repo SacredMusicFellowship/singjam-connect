@@ -14,6 +14,7 @@ export const authFile = (persona: PersonaKey) => path.join(import.meta.dirname, 
 
 type Fixtures = {
   blockOutsideRequests: void;
+  silenceHotReload: void;
   // A throwaway member, already signed in on `page`, removed after the test.
   freshMember: FreshMember;
 };
@@ -24,6 +25,16 @@ export const test = base.extend<Fixtures>({
   blockOutsideRequests: [
     async ({ context }, use) => {
       await context.route((url) => !isLocalRequest(url), (route) => route.abort("blockedbyclient"));
+      await use();
+    },
+    { auto: true },
+  ],
+  // next dev pushes Fast Refresh updates whenever it builds something, and WebKit turns an update
+  // that arrives mid-navigation into a full reload of the old page, cancelling the navigation. Pages
+  // here never need live updates, so their hot-reload socket opens but hears nothing.
+  silenceHotReload: [
+    async ({ context }, use) => {
+      await context.routeWebSocket(/\/_next\/webpack-hmr/, () => {});
       await use();
     },
     { auto: true },
