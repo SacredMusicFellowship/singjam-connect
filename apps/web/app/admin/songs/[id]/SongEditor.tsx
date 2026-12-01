@@ -724,7 +724,7 @@ export default function SongEditor({
 
       {suggesting && (
         <div role="status" className="rounded-xl border border-violet-200 bg-violet-50 px-5 py-4 text-sm text-violet-800">
-          Checking GPT, Claude, MusicBrainz, LRCLIB, Wikipedia and Genius — usually about 20 seconds. You can keep editing meanwhile.
+          Checking GPT, Claude, MusicBrainz, LRCLIB, Wikipedia, Wikidata and Genius — usually about 20 seconds. You can keep editing meanwhile.
         </div>
       )}
 

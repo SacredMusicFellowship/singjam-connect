@@ -4,6 +4,7 @@ import { titleCase } from "./songTitleCase";
 import { hymnTuneCredits, pickHymnaryText, tonalityFromKey, samePerson, trimTrailing, type HymnaryText, type HymnaryTune } from "./hymnary";
 import { withoutGenericFaithThemes } from "./genericThemes";
 import { confirmedFirstLine } from "./songAddHints";
+import { sameWriters, type WikidataFacts } from "./wikidata";
 
 export type Confidence = "high" | "medium" | "low";
 export type ModelField<T> = { v: T | null; c: Confidence } | null | undefined;
@@ -49,6 +50,7 @@ export type EnrichmentSources = {
   title?: string;
   // How the person adding the song says it starts (SongAddHints.first_line).
   firstLineHint?: string;
+  wikidata?: WikidataFacts | null;
 };
 
 // A spiritual is neither a hymn nor a contemporary worship song, though
@@ -98,18 +100,18 @@ function firstLyricLine(lyrics: string): string | null {
   return null;
 }
 
-// Tags both models chose come first; GPT's remaining picks fill up to the cap.
-// Both models must have answered: when one is missing (a failed call, or no
-// answer), one model's taste would decide alone, so nothing is tagged.
-function mergeTags(gpt: string[] | null, claude: string[] | null, type: VocabularyTagType): string[] | undefined {
+// Tags two of GPT, Claude and Wikidata chose come first; GPT's remaining picks
+// fill up to the cap. With one model missing (a failed call, or no answer), only
+// tags Wikidata confirms are used, so one model's taste never decides alone.
+function mergeTags(gpt: string[] | null, claude: string[] | null, type: VocabularyTagType, wikidata: string[] = []): string[] | undefined {
   const g = specificTags(type, gpt ?? []), c = specificTags(type, claude ?? []);
-  if (!g.length || !c.length) return undefined;
-  const both = g.filter((t) => c.includes(t));
-  return specificTags(type, [...both, ...g.filter((t) => !both.includes(t))]).slice(0, MAX_TAGS);
+  const two = [...g, ...c].filter((t, i, all) => all.indexOf(t) === i && [g, c, wikidata].filter((l) => l.includes(t)).length >= 2);
+  if (!g.length || !c.length) return two.length ? specificTags(type, two).slice(0, MAX_TAGS) : undefined;
+  return specificTags(type, [...two, ...g.filter((t) => !two.includes(t))]).slice(0, MAX_TAGS);
 }
 
 // Every fact needs two independent signals — two models agreeing, or a model
-// confirmed by MusicBrainz / Spotify / LRCLIB. A field with only one signal, or
+// confirmed by MusicBrainz / Spotify / LRCLIB / Wikidata. A field with only one signal, or
 // with signals that disagree, is left out rather than guessed.
 export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   const out: EnrichmentDecision = {};
@@ -118,12 +120,15 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
 
   const gYear = value(g.recording_year, HIGH), cYear = value(c.recording_year, HIGH);
   const mbYear = src.musicbrainz?.recordingYear ?? null, spYear = src.spotifyReleaseYear;
-  const votes = [gYear, cYear, mbYear, spYear].filter((y): y is number => typeof y === "number");
+  const wd = src.wikidata;
+  const votes = [gYear, cYear, mbYear, spYear, wd?.recordingYear].filter((y): y is number => typeof y === "number");
   const agreedYears = votes.filter((y) => votes.filter((x) => x === y).length >= 2);
   if (agreedYears.length) out.recording_year = Math.min(...agreedYears);
 
   const gWritten = value(g.year_written, HIGH), cWritten = value(c.year_written, HIGH);
-  if (gWritten && gWritten === cWritten && (!out.recording_year || gWritten <= out.recording_year)) out.year_written = gWritten;
+  const written = gWritten && (gWritten === cWritten || gWritten === wd?.yearWritten) ? gWritten
+    : cWritten && cWritten === wd?.yearWritten ? cWritten : null;
+  if (written && (!out.recording_year || written <= out.recording_year)) out.year_written = written;
 
   const mb = src.musicbrainz;
   const gComp = value(g.composers, HIGH), cComp = value(c.composers, HIGH);
@@ -148,6 +153,14 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   } else if (artistWroteIt) {
     out.composers = gSure!;
     out.lyricists = lyricistsFor(gSure!);
+  } else if (wd?.composers.length) {
+    const confirmed = [gComp, cComp].find((m) => m && sameWriters(m, wd.composers));
+    if (confirmed) {
+      out.composers = confirmed;
+      out.lyricists = wd.lyricists.length && !sameWriters(wd.lyricists, confirmed)
+        ? [g.lyricists, c.lyricists].map((f) => value(f, HIGH)).find((l) => l && sameWriters(l, wd.lyricists)) ?? undefined
+        : lyricistsFor(confirmed);
+    }
   }
   if (!out.lyricists) delete out.lyricists;
 
@@ -159,7 +172,7 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   agree("meter", SONG_METERS);
   agree("vibe", ["Banger", "Ballad"]);
 
-  const genres = mergeTags(value(g.genres, SURE), value(c.genres, SURE), "genre");
+  const genres = mergeTags(value(g.genres, SURE), value(c.genres, SURE), "genre", wd?.genres);
   if (genres) out.genres = genres;
   const themes = mergeTags(value(g.themes, SURE), value(c.themes, SURE), "theme");
   if (themes) out.themes = themes;
@@ -172,7 +185,9 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   bothNamed("forms", "form");
   bothNamed("occasions", "occasion");
   bothNamed("communities", "community");
-  const langs = (value(g.languages, SURE) ?? []).filter((x) => (value(c.languages, SURE) ?? []).map(norm).includes(norm(x)));
+  const langLists = [value(g.languages, SURE) ?? [], value(c.languages, SURE) ?? [], wd?.languages ?? []];
+  const langs = langLists.flat().filter((x, i, all) =>
+    all.findIndex((y) => norm(y) === norm(x)) === i && langLists.filter((l) => l.map(norm).includes(norm(x))).length >= 2);
   if (langs.length) out.languages = langs.slice(0, MAX_TAGS);
 
   const lines = [value(g.first_line, SURE), value(c.first_line, SURE)].filter((l): l is string => !!l);
@@ -220,6 +235,12 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
         ? ["Traditional"]
         : tune.composers.filter((c) => modelComposers.some((m) => samePerson(c, m)));
     }
+  }
+
+  // A hymn's words with no tune credit yet: Wikidata and a model naming the same writers.
+  if (!out.lyricists && wd?.lyricists.length) {
+    const confirmed = [g.lyricists, c.lyricists].map((f) => value(f, HIGH)).find((l) => l && sameWriters(l, wd.lyricists));
+    if (confirmed) out.lyricists = confirmed;
   }
 
   // The remembered first line, once the lyrics or a hymnal print it.

@@ -82,6 +82,11 @@ export const musicHandlers = [
     await recordCall("wikidata", request);
     return HttpResponse.json({ head: { vars: [] }, results: { bindings: [] } });
   }),
+  // Wikidata's API: no item matches a search
+  http.get("https://www.wikidata.org/w/api.php", async ({ request }) => {
+    await recordCall("wikidata", request);
+    return HttpResponse.json(new URL(request.url).searchParams.get("action") === "wbsearchentities" ? { search: [] } : { entities: {} });
+  }),
 
   // LRCLIB (lyrics)
   http.get("https://lrclib.net/api/search", async ({ request }) => {
