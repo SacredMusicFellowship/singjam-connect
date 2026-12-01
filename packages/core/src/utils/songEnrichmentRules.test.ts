@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decideEnrichment, verifiedFirstLine, withoutMisfitForms, type EnrichmentSources, type ModelAnswer } from "./songEnrichmentRules";
+import { decideEnrichment, isAdLib, verifiedFirstLine, withoutMisfitForms, type EnrichmentSources, type ModelAnswer } from "./songEnrichmentRules";
 
 const base = (over: Partial<EnrichmentSources> = {}): EnrichmentSources => ({
   gpt: null, claude: null, musicbrainz: null, spotifyReleaseYear: null, lyrics: null, ...over,
@@ -161,5 +161,32 @@ describe("decideEnrichment — composers the National Library of Israel credits"
   it("names no composer when the models disagree and the library credits neither", () => {
     expect(decideEnrichment(base(disagree)).composers).toBeUndefined();
     expect(decideEnrichment(base({ ...disagree, nli: { composers: ["Shlomo Carlebach"] } })).composers).toBeUndefined();
+  });
+});
+
+describe("isAdLib", () => {
+  it("knows a line of sounds sung without words", () => {
+    expect(isAdLib("Huh, yeah, woo, hey, huh")).toBe(true);
+    expect(isAdLib("Ooh-ooh, uh-huh, mmm-hmm")).toBe(true);
+    expect(isAdLib("Whoa-oh-oh (for the longest-)")).toBe(true);
+    expect(isAdLib("Hoo-ooh-ooh-ooh-hoo, hoo-ooh-ooh-ooh-hoo")).toBe(true);
+    expect(isAdLib("Oh, what a beautiful morning")).toBe(false);
+    expect(isAdLib("Hey Jude, don't make it bad")).toBe(false);
+  });
+});
+
+describe("decideEnrichment — a first line from lyrics alone", () => {
+  const lyrics = (opening: string) => `${opening}\nClock strikes upon the hour and the sun begins to fade\nStill enough time to figure out`;
+
+  it("skips an opening ad-lib for the first sung line", () => {
+    expect(decideEnrichment(base({ lyrics: lyrics("Huh, yeah, woo, hey, huh") })).first_line)
+      .toBe("Clock strikes upon the hour and the sun begins to fade");
+    expect(decideEnrichment(base({ lyrics: lyrics("Whoa-oh-oh (for the longest-)") })).first_line)
+      .toBe("Clock strikes upon the hour and the sun begins to fade");
+  });
+
+  it("still takes a model's line confirmed after the ad-lib", () => {
+    expect(decideEnrichment(base({ lyrics: lyrics("Ooh-ooh, uh-huh, mmm-hmm"), gpt: { first_line: hi("Clock strikes upon the hour") } })).first_line)
+      .toBe("Clock strikes upon the hour");
   });
 });

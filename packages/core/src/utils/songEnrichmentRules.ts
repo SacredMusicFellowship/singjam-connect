@@ -95,12 +95,22 @@ const value = <T>(f: ModelField<T>, levels: Confidence[]): T | null =>
 const sameNames = (a: string[], b: string[]) =>
   a.length === b.length && [...a].map(norm).sort().join("|") === [...b].map(norm).sort().join("|");
 
-const VOCAL = /^((oh|ooh|yeah|hey|mm+|mh|hm+|la|na|whoa|uh|ah|a)\s*)+$/;
+// Sounds sung without words: oh, ooh, yeah, hey, huh, woo, whoa, hoo, mmm, la, na…
+const VOCABLE = /^(a|ah+|o+h*|w?h?oa+h*|ye+a*h*|he+y|hu+h|wo+|w?ho+|u+h*|mm+|mh|hm+|la+|na+|da+|doo+|ba+)$/;
 
-function firstLyricLine(lyrics: string): string | null {
+// A line of ad-libs or backing vocals only, asides in brackets aside
+// ("Huh, yeah, woo, hey, huh", "Whoa-oh-oh (for the longest-)").
+export function isAdLib(line: string): boolean {
+  const words = norm(line.replace(/\([^()]*\)/g, " ")).split(" ").filter(Boolean);
+  return words.length > 0 && words.every((w) => VOCABLE.test(w));
+}
+
+const isLabel = (line: string) => /^[[(].*[\])]$/.test(line);
+
+function firstLyricLine(lyrics: string, skipAdLibs = false): string | null {
   for (const raw of lyrics.split("\n")) {
     const line = raw.trim();
-    if (line && !/^[[(].*[\])]$/.test(line)) return line;
+    if (line && !isLabel(line) && !(skipAdLibs && isAdLib(line))) return line;
   }
   return null;
 }
@@ -209,7 +219,8 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
     const head = norm(src.lyrics.slice(0, 400));
     const all = ` ${norm(src.lyrics)} `;
     const lrc = firstLyricLine(src.lyrics);
-    const opensWithAdLib = !!lrc && VOCAL.test(norm(lrc));
+    const opensWithAdLib = !!lrc && isAdLib(lrc);
+    const sung = firstLyricLine(src.lyrics, true);
     // A model's line at the top of the lyrics wins; failing that, a model's
     // line found later in them beats the lyrics' own first line, which can be a
     // performer's spoken introduction (Tom Dooley's "This one next tells a story…").
@@ -217,7 +228,7 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
       lines.find((l) => norm(l).length >= 12 && (head.startsWith(norm(l)) || (opensWithAdLib && head.includes(norm(l))))) ??
       lines.find((l) => norm(l).length >= 12 && all.includes(` ${norm(l)} `));
     if (fromModel) out.first_line = fromModel;
-    else if (lrc && lrc.length >= 20 && !VOCAL.test(norm(lrc)) && !/chorus|verse|intro|[{}*]/i.test(lrc)) out.first_line = lrc;
+    else if (sung && sung.length >= 20 && !/chorus|verse|intro|[{}*]/i.test(sung)) out.first_line = sung;
     const hook = hooks.find((h) => all.includes(` ${norm(h)} `));
     if (hook) out.hook = hook;
   } else {
