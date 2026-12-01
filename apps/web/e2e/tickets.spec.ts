@@ -15,6 +15,14 @@ async function emailsTo(page: Page, address: string) {
   return calls.map((c) => JSON.parse(c.body)).filter((body) => [body.to].flat().includes(address));
 }
 
+// The event page swaps its /jam/<uuid> address for the short link once it has
+// loaded (ShortUrl). Clicking before then lets that swap land mid-checkout and
+// pull iPhone Safari back to the event, so wait for it first.
+async function openEvent(page: Page, eventId: string) {
+  await openPage(page, `/jam/${eventId}`);
+  await expect(page).not.toHaveURL(new RegExp(eventId));
+}
+
 async function orderFor(jamId: string, buyerId: string) {
   const { data } = await admin.from("ticket_orders").select("id, status, amount_cents").eq("jam_id", jamId).eq("buyer_user_id", buyerId).maybeSingle();
   return data;
@@ -59,7 +67,7 @@ test.describe("tickets", () => {
   });
 
   test("a member holds a paid ticket, pays through Stripe and gets the confirmation and email", async ({ page, freshMember }) => {
-    await openPage(page, `/jam/${event.id}`);
+    await openEvent(page, event.id);
     await page.getByRole("button", { name: "Add one General admission" }).click();
     await page.getByRole("button", { name: /^Buy 1 ticket/ }).click();
 
@@ -88,7 +96,7 @@ test.describe("tickets", () => {
   });
 
   test("a free ticket skips payment and is confirmed straight away", async ({ page, freshMember }) => {
-    await openPage(page, `/jam/${event.id}`);
+    await openEvent(page, event.id);
     await page.getByRole("button", { name: "Add one Under 12" }).click();
     await page.getByRole("button", { name: /^(Buy|Get) 1 ticket/ }).click();
 
