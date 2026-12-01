@@ -26,6 +26,7 @@ export * from './utils/songEnrichmentRules';
 export * from './utils/songAddHints';
 export * from './utils/enrichmentKinds';
 export * from './utils/recordingLink';
+export * from './utils/searchQuery';
 export * from './utils/enrichmentHealth';
 export * from './utils/hymnary';
 export * from './utils/wikidata';

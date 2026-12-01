@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -42,8 +42,11 @@ function spotifyTrackId(url: string | null): string | null {
 // `setId` lets enrichment use that set's jam tags as context.
 export type AddedSong = { id: string; title: string; display_artist: string | null };
 
-export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, setId }: {
+export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", defaultVersionUrl = "", onAdded, onCancel, setId }: {
   defaultTitle?: string;
+  // From the search box: "Title - Artist", or a pasted link and what it names.
+  defaultArtist?: string;
+  defaultVersionUrl?: string;
   setId?: string;
   onAdded?: (song: AddedSong) => void;
   onCancel?: () => void;
@@ -51,15 +54,26 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
   const router = useRouter();
   const [open, setOpen] = useState(!!onAdded);
   const [title, setTitle] = useState(defaultTitle);
-  const [artist, setArtist] = useState("");
+  const [artist, setArtist] = useState(defaultArtist);
   const [knownAs, setKnownAs] = useState<KnownAs | null>(null);
   const [hint, setHint] = useState("");
-  const [versionUrl, setVersionUrl] = useState("");
+  const [versionUrl, setVersionUrl] = useState(defaultVersionUrl);
   const [firstLine, setFirstLine] = useState("");
   const [step, setStep] = useState<Step>({ type: "input" });
   const [addingTune, setAddingTune] = useState(false);
   const [newTune, setNewTune] = useState<NewTune>({ recording_url: "", name: "" });
   const [error, setError] = useState<string | null>(null);
+
+  // Fields still showing the search box's last defaults follow new ones (a pasted
+  // link's title arrives a moment later); anything the member typed stays.
+  const defaults = useRef({ title: defaultTitle, artist: defaultArtist, versionUrl: defaultVersionUrl });
+  useEffect(() => {
+    const was = defaults.current;
+    setTitle((t) => (t === was.title ? defaultTitle : t));
+    setArtist((a) => (a === was.artist ? defaultArtist : a));
+    setVersionUrl((v) => (v === was.versionUrl ? defaultVersionUrl : v));
+    defaults.current = { title: defaultTitle, artist: defaultArtist, versionUrl: defaultVersionUrl };
+  }, [defaultTitle, defaultArtist, defaultVersionUrl]);
 
   function reset() {
     setStep({ type: "input" });
@@ -129,7 +143,12 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
       <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-5 py-4 text-center">
         <p className="text-sm text-zinc-500">Can't find your song?</p>
         <button
-          onClick={() => { setOpen(true); if (!title.trim()) setTitle(defaultTitle); }}
+          onClick={() => {
+            setOpen(true);
+            if (!title.trim()) setTitle(defaultTitle);
+            if (!artist.trim()) setArtist(defaultArtist);
+            if (!versionUrl.trim()) setVersionUrl(defaultVersionUrl);
+          }}
           className="mt-2 rounded-full bg-zinc-800 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 transition-colors"
         >
           Add a missing song

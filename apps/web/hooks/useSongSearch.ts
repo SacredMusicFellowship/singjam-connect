@@ -37,7 +37,7 @@ export type SongSearchResult = {
 export function useSongSearch(
   query: string,
   { limit = 50, debounceMs = 250, entities = false }: { limit?: number; debounceMs?: number; entities?: boolean } = {}
-): { results: SongSearchResult[]; total: number; entityRows: BrowseEntityRow[]; loading: boolean; error: string | null } {
+): { results: SongSearchResult[]; total: number; entityRows: BrowseEntityRow[]; loading: boolean; error: string | null; resultQuery: string } {
   const supabase = useRef(supabaseBrowser()).current;
   const [results, setResults] = useState<SongSearchResult[]>([]);
   const [total, setTotal] = useState(0);
@@ -45,6 +45,8 @@ export function useSongSearch(
   const [entityRows, setEntityRows] = useState<BrowseEntityRow[]>([]);
   const [loading, setLoading] = useState(() => query.trim().length > 0);
   const [error, setError] = useState<string | null>(null);
+  // The query the shown results answer, so a caller can tell "nothing found" from "not searched yet".
+  const [resultQuery, setResultQuery] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestSeq = useRef(0);
 
@@ -60,6 +62,7 @@ export function useSongSearch(
       setEntityRows([]);
       setLoading(false);
       setError(null);
+      setResultQuery("");
       return;
     }
     setLoading(true);
@@ -70,6 +73,7 @@ export function useSongSearch(
       ]);
       if (seq !== requestSeq.current) return;
       setLoading(false);
+      setResultQuery(trimmed);
       setEntityRows(rows);
       if (rpcError) {
         setError("Search failed. Please try again.");
@@ -86,5 +90,5 @@ export function useSongSearch(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, limit, debounceMs, entities]);
 
-  return { results, total, entityRows, loading, error };
+  return { results, total, entityRows, loading, error, resultQuery };
 }

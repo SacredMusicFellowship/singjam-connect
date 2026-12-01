@@ -32,21 +32,26 @@ type NewTune = { recording_url: string; name: string };
 // `setId` lets enrichment use that set's jam tags as context.
 export default function SubmitMissingSong({
   defaultTitle = '',
+  defaultArtist = '',
+  defaultVersionUrl = '',
   forSet = false,
   setId,
   onCreated,
 }: {
   defaultTitle?: string;
+  // From the search box: "Title - Artist", or a pasted link and what it names.
+  defaultArtist?: string;
+  defaultVersionUrl?: string;
   forSet?: boolean;
   setId?: string;
   onCreated: (songId: string, title: string) => void;
 }) {
   const [title, setTitle] = useState(defaultTitle);
-  const [artist, setArtist] = useState('');
+  const [artist, setArtist] = useState(defaultArtist);
   const [match, setMatch] = useState<Match | null>(null);
   const [knownAs, setKnownAs] = useState<KnownAs | null>(null);
   const [hint, setHint] = useState('');
-  const [versionUrl, setVersionUrl] = useState('');
+  const [versionUrl, setVersionUrl] = useState(defaultVersionUrl);
   const [firstLine, setFirstLine] = useState('');
   const [busy, setBusy] = useState<'lookup' | 'submit' | null>(null);
   const [error, setError] = useState<string | null>(null);

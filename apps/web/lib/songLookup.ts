@@ -147,3 +147,28 @@ export async function findExistingSong(db: SupabaseClient, titles: string[], art
   }
   return matches.find((m) => m.match === "same") ?? matches[0] ?? null;
 }
+
+// A pasted YouTube video's title and channel, from YouTube's oEmbed (free, no quota).
+export async function youtubeVideo(videoId: string): Promise<{ title: string; channel: string } | null> {
+  const url = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+  const res = await fetch(`https://www.youtube.com/oembed?${new URLSearchParams({ url, format: "json" })}`, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) return null;
+  const json = await res.json();
+  return typeof json.title === "string" ? { title: json.title, channel: typeof json.author_name === "string" ? json.author_name : "" } : null;
+}
+
+// The song in the catalogue that already links this video or track, if any.
+export async function songWithRecording(admin: SupabaseClient, link: { kind: "youtube"; id: string } | { kind: "spotify"; trackId: string }) {
+  // YouTube ids can hold "_", a LIKE wildcard.
+  const id = (link.kind === "youtube" ? link.id : link.trackId).replace(/[\\%_]/g, "\\$&");
+  const column = link.kind === "youtube" ? "youtube_url" : "spotify_url";
+  const { data: recording } = await admin.from("song_recording_artists").select("song_id").ilike(column, `%${id}%`).limit(1).maybeSingle();
+  let songId: string | null = recording?.song_id ?? null;
+  if (!songId && link.kind === "youtube") {
+    const { data: song } = await admin.from("songs").select("id").ilike("youtube_url", `%${id}%`).limit(1).maybeSingle();
+    songId = song?.id ?? null;
+  }
+  if (!songId) return null;
+  const { data } = await admin.from("songs").select("id, slug, title, display_artist").eq("id", songId).maybeSingle();
+  return data ?? null;
+}
