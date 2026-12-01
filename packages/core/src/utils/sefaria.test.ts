@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasHebrewScript, sefariaCandidates, sefariaFacts, sefariaPassageRef, transliterationKey, verseHoldsWords } from "./sefaria";
+import { hasHebrewScript, hebrewSounds, sefariaCandidates, sefariaFacts, sefariaPassageRef, transliterationKey, verseHoldsWords } from "./sefaria";
 
 describe("transliterationKey", () => {
   it("matches the usual spellings of one Hebrew title", () => {
@@ -104,5 +104,14 @@ describe("sefariaPassageRef", () => {
     expect(sefariaPassageRef({ book: "Psalms", chapter_start: 133, verse_start: 1 })).toBe("Psalms 133:1");
     expect(sefariaPassageRef({ book: "1 Samuel", chapter_start: 2, verse_start: 1, verse_end: 2 })).toBe("I Samuel 2:1-2");
     expect(sefariaPassageRef({ book: "Psalms", chapter_start: 150, verse_start: null })).toBe("Psalms 150");
+  });
+});
+
+describe("hebrewSounds", () => {
+  it("drops markup from Sefaria's text, and stays fast on stray angle brackets", () => {
+    expect(hebrewSounds("<b>אֲדוֹן עוֹלָם</b>")).toBe(hebrewSounds("אדון עולם"));
+    const start = Date.now();
+    hebrewSounds("<".repeat(50_000));
+    expect(Date.now() - start).toBeLessThan(500);
   });
 });
