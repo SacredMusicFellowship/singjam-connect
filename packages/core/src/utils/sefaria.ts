@@ -8,7 +8,7 @@ export type SefariaText = { ref: string; heRef: string; categories: string[] };
 export type SefariaFacts = {
   url: string;
   hebrewTitle: string | null;
-  // Where in the service the text is said ("Siddur Ashkenaz, Shabbat, Kabbalat Shabbat"), saved as a liturgy source.
+  // Where in the service the text is said ("Shabbat, Kabbalat Shabbat"), saved as a liturgy source.
   citation: string | null;
 };
 
@@ -42,7 +42,7 @@ export function sefariaCandidates(titles: string[], refs: string[]): string[] {
 export const isLiturgy = (t: SefariaText) => t.categories[0] === "Liturgy" && ["Siddur", "Piyutim"].includes(t.categories[1]);
 
 // The Hebrew title (vowel points dropped, as titles are typed) and, from a
-// siddur, where the text is said.
+// siddur, where in the service the text is said, without the siddur's name.
 export function sefariaFacts(texts: SefariaText[]): SefariaFacts | null {
   const found = texts.filter(isLiturgy);
   if (!found.length) return null;
@@ -51,6 +51,6 @@ export function sefariaFacts(texts: SefariaText[]): SefariaFacts | null {
   return {
     url: `https://www.sefaria.org/${encodeURIComponent(found[0].ref.replace(/ /g, "_"))}`,
     hebrewTitle: hasHebrewScript(he) ? he : null,
-    citation: siddur ? siddur.ref.split(",").slice(0, -1).map((p) => p.trim()).join(", ") : null,
+    citation: siddur ? siddur.ref.split(",").slice(1, -1).map((p) => p.trim()).join(", ") || null : null,
   };
 }

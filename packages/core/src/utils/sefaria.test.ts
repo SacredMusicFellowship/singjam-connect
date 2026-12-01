@@ -41,14 +41,14 @@ describe("sefariaCandidates", () => {
 });
 
 describe("sefariaFacts", () => {
-  it("takes the Hebrew title without vowel points and the siddur place it is said", () => {
+  it("takes the Hebrew title without vowel points and where in the service it is said", () => {
     expect(sefariaFacts([
       { ref: "Lekha Dodi", heRef: "לְכָה דוֹדִי", categories: ["Liturgy", "Piyutim"] },
       { ref: "Siddur Ashkenaz, Shabbat, Kabbalat Shabbat, Lekha Dodi", heRef: "סידור אשכנז, שבת, קבלת שבת, לכה דודי", categories: ["Liturgy", "Siddur"] },
     ])).toEqual({
       url: "https://www.sefaria.org/Lekha_Dodi",
       hebrewTitle: "לכה דודי",
-      citation: "Siddur Ashkenaz, Shabbat, Kabbalat Shabbat",
+      citation: "Shabbat, Kabbalat Shabbat",
     });
   });
 

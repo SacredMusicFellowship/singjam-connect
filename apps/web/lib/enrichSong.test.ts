@@ -379,7 +379,7 @@ describe("enrichSong — a prayer's Hebrew title and place in the siddur", () =>
     await enrichSong(db, "song-1");
 
     expect(writes).toContainEqual({ table: "song_alternate_titles", row: { song_id: "song-1", title: "ידיד נפש" } });
-    expect(writes).toContainEqual({ table: "song_sources", row: { song_id: "song-1", corpus: "liturgy", citation: "Siddur Ashkenaz, Shabbat, Kabbalat Shabbat", relation: "quoted" } });
+    expect(writes).toContainEqual({ table: "song_sources", row: { song_id: "song-1", corpus: "liturgy", citation: "Shabbat, Kabbalat Shabbat", relation: "quoted" } });
   });
 
   it("keeps a Hebrew title and source the song already has", async () => {
