@@ -34,6 +34,13 @@ describe("scoreField", () => {
     expect(scoreField("cultures", song({ skip: ["cultures"] }, { cultures: ["Irish"] }), ["English"])).toBe("skip");
     expect(scoreField("genres", song({ skip: ["cultures"] }), ["Pop"])).toBe("wrong");
   });
+  it("lets a name the key also accepts sit beside the key's own", () => {
+    const disney = song({ accept: { genres: ["Film & TV"] } }, { genres: ["Disney & Animation"] });
+    expect(scoreField("genres", disney, ["Disney & Animation", "Film & TV"])).toBe("right");
+    expect(scoreField("genres", disney, ["Disney & Animation"])).toBe("right");
+    expect(scoreField("genres", disney, ["Film & TV"])).toBe("blank");
+    expect(scoreField("genres", disney, ["Disney & Animation", "Pop"])).toBe("wrong");
+  });
   it("counts a first line right when one begins the other", () => {
     expect(scoreField("first_line", song(), "Lights along the harbour")).toBe("right");
     expect(scoreField("first_line", song(), "Lights Along the Harbour, shining through the night, O Lord")).toBe("right");

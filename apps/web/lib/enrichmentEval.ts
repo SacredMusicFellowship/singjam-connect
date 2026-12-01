@@ -23,6 +23,9 @@ export type KeySong = {
   key: KeyFields;
   // Fields the sources disagree on for this song, so neither answer counts.
   skip?: ScoredField[];
+  // Names also fine beside the key's own, so an answer with them still counts
+  // as right (Film & TV beside Disney & Animation: Ben, 2026-12-01).
+  accept?: Partial<Record<ListField, string[]>>;
   // Where each checked fact came from.
   sources?: Record<string, string>;
 };
@@ -59,7 +62,8 @@ export function scoreField(field: ScoredField, song: KeySong, got: unknown): Ver
   const expected = song.key[field];
   if ((LIST_FIELDS as readonly string[]).includes(field)) {
     const e = (expected as string[]) ?? [];
-    const g = Array.isArray(got) ? (got as string[]).filter((v) => typeof v === "string" && v.trim()) : [];
+    const extra = (song.accept?.[field as ListField] ?? []).map(plain);
+    const g = Array.isArray(got) ? (got as string[]).filter((v) => typeof v === "string" && v.trim() && !extra.includes(plain(v))) : [];
     // An empty list in the key means the song has none: anything filled in is wrong.
     if (!e.length) return g.length ? "wrong" : "skip";
     if (!g.length) return "blank";

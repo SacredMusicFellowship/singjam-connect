@@ -541,6 +541,11 @@
    "productions": "written for The Lion King (1994)",
    "genres": "Disney & Animation + Pop (infobox: pop)",
    "first_line": "first line checked against lyrics.ovh text (first two lines only) (Elton John version)"
+  },
+  "accept": {
+   "genres": [
+    "Film & TV"
+   ]
   }
  },
  {
@@ -583,6 +588,11 @@
    "recording_year": "soundtrack (Judy Kuhn) 30 May 1995",
    "productions": "Pocahontas",
    "first_line": "first line checked against lyrics.ovh text (first two lines only) (Judy Kuhn film version; Vanessa Williams single begins later)"
+  },
+  "accept": {
+   "genres": [
+    "Film & TV"
+   ]
   }
  },
  {
@@ -625,6 +635,11 @@
    "productions": "Mulan",
    "cultures": "American writers for an American film; China is only the setting",
    "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  },
+  "accept": {
+   "genres": [
+    "Film & TV"
+   ]
   }
  },
  {
@@ -752,6 +767,11 @@
    "recording_year": "soundtrack 13 Oct 1989",
    "productions": "The Little Mermaid",
    "first_line": "Wikipedia: song opens with Ariel showing her collection of human objects (matches draft)"
+  },
+  "accept": {
+   "genres": [
+    "Film & TV"
+   ]
   }
  },
  {

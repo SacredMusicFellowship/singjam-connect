@@ -7,6 +7,7 @@ const reply = vi.hoisted(() => ({
   system: null as unknown,
   claudeUsage: { input_tokens: 7, output_tokens: 3 } as Record<string, number>,
   gptCached: 0,
+  req: null as any,
 }));
 
 vi.mock("openai", () => ({
@@ -32,6 +33,7 @@ vi.mock("@anthropic-ai/sdk", () => ({
         create: async (req: any) => {
           reply.schema = req.output_config.format?.schema ?? null;
           reply.system = req.system;
+          reply.req = req;
           if (reply.claude instanceof Error) throw reply.claude;
           return { model: "claude-opus-5-5", usage: reply.claudeUsage, stop_reason: reply.claude.stop_reason, content: [{ type: "text", text: reply.claude.text }] };
         },
@@ -104,6 +106,17 @@ describe("askClaudeText", () => {
     expect(reply.schema).toBeNull();
     expect(reply.system).toEqual([{ type: "text", text: "s", cache_control: { type: "ephemeral" } }]);
     expect(usage).toEqual([{ model: "claude-opus-5-5", input: 40, output: 3, cacheRead: 900, cacheWrite: 0 }]);
+  });
+
+  it("asks Opus with the refusal fallback, or the model the enrichment test names", async () => {
+    reply.claude = { stop_reason: "end_turn", text: "{}" };
+    await askClaudeText(p, null, 100, "t", []);
+    expect(reply.req).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default" });
+    process.env.ENRICHMENT_CLAUDE_MODEL = "claude-haiku-5-5";
+    await askClaudeText(p, null, 100, "t", []);
+    delete process.env.ENRICHMENT_CLAUDE_MODEL;
+    expect(reply.req.model).toBe("claude-haiku-5-5");
+    expect(reply.req.fallbacks).toBeUndefined();
   });
 
   it("answers null for a reply without JSON or a refusal", async () => {

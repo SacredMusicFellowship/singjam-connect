@@ -4,7 +4,7 @@
 //
 // It spends money (a few cents a song on GPT and Claude), so it never runs in CI.
 //   cd apps/web
-//   npx tsx --env-file=.env.local scripts/enrichment-eval.ts [--limit 5] [--kind hymn] [--no-hints] [--max-usd 5] [--out results.md] [--raw answers.json]
+//   npx tsx --env-file=.env.local scripts/enrichment-eval.ts [--limit 5] [--kind hymn] [--no-hints] [--max-usd 5] [--claude-model claude-sonnet-5-5] [--out results.md] [--raw answers.json]
 // --max-usd starts no new song once the run has spent that much.
 // --raw keeps every answer with the sources it was decided from, so a change to
 // the scorer, the key or the decision rules can be scored again for free with
@@ -30,6 +30,9 @@ const out = flag("out");
 const rawOut = flag("raw");
 const rescore = flag("rescore");
 const maxUsd = Number(flag("max-usd") ?? Infinity);
+// --claude-model claude-sonnet-5-5 asks that model in place of Opus (the model test).
+const claudeModel = flag("claude-model");
+if (claudeModel) process.env.ENRICHMENT_CLAUDE_MODEL = claudeModel;
 const CONCURRENCY = 3;
 
 // Every field the fill can set, so each song is decided as if it were brand new.
