@@ -78,7 +78,7 @@ function collapse(s: string) {
 }
 
 export function hebrewSounds(hebrew: string): string {
-  const letters = hebrew.replace(/<[^>]*>|\u05BE/g, " ").replace(/[^א-ת\s]/g, "").replace(/יהוה|(^|\s)אדני(?=\s|$)/g, " ");
+  const letters = hebrew.replace(/<[^<>]*>|\u05BE/g, " ").replace(/[^א-ת\s]/g, "").replace(/יהוה|(^|\s)אדני(?=\s|$)/g, " ");
   return collapse([...letters].map((c) => HEBREW_SOUND[c] ?? "").join(""));
 }
 
