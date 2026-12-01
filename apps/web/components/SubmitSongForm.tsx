@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { addSongSpellingNote, KNOWN_AS, parseRecordingLink, type KnownAs } from "@singjam/core";
+import {
+  ADD_HINT_FIELDS, addHintField, addSongSpellingNote, isVersionLink, KNOWN_AS, loadAddHintSuggestions, parseRecordingLink, suggestNames,
+  type AddHintField, type KnownAs,
+} from "@singjam/core";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Match = {
   title: string;
@@ -49,6 +53,8 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
   const [title, setTitle] = useState(defaultTitle);
   const [artist, setArtist] = useState("");
   const [knownAs, setKnownAs] = useState<KnownAs | null>(null);
+  const [hint, setHint] = useState("");
+  const [versionUrl, setVersionUrl] = useState("");
   const [firstLine, setFirstLine] = useState("");
   const [step, setStep] = useState<Step>({ type: "input" });
   const [addingTune, setAddingTune] = useState(false);
@@ -62,8 +68,13 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
     setNewTune({ recording_url: "", name: "" });
   }
 
+  // Only the field the answer shows is sent: the artist for a recording (or no answer), otherwise the answer's own field.
+  const field = addHintField(knownAs);
+  const sentArtist = field === "artist" ? artist.trim() : "";
+  const version = isVersionLink(versionUrl) ? versionUrl.trim() : null;
+
   const typed = (): Match => ({
-    title: title.trim(), artist: artist.trim() || null, spotify_url: null, release_year: null, youtube_id: null, youtube_official: false, existing: null,
+    title: title.trim(), artist: sentArtist || null, spotify_url: null, release_year: null, youtube_id: null, youtube_official: false, existing: null,
   });
 
   async function lookup() {
@@ -71,7 +82,8 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
     setError(null);
     setStep({ type: "looking-up" });
     const params = new URLSearchParams({ title: title.trim() });
-    if (artist.trim()) params.set("artist", artist.trim());
+    if (sentArtist) params.set("artist", sentArtist);
+    if (version) params.set("link", version);
     try {
       const res = await fetch(`/api/songs/lookup?${params}`);
       setStep({ type: "preview", match: res.ok ? await res.json() : typed() });
@@ -88,7 +100,8 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...match, confirmed: true, add_anyway: addAnyway, new_tune: newTune ?? null,
-        known_as: knownAs, first_line_hint: firstLine.trim() || null, set_id: setId ?? null,
+        known_as: knownAs, hint: field === "artist" ? null : hint.trim() || null, version_url: version,
+        first_line_hint: firstLine.trim() || null, set_id: setId ?? null,
       }),
     });
     const json = await res.json();
@@ -144,29 +157,45 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-zinc-700 mb-1">
-            Song title <span className="text-red-500">*</span>
-          </label>
-          <input
-            value={title}
-            onChange={(e) => { setTitle(e.target.value); reset(); }}
-            disabled={busy}
-            placeholder="e.g. Proud Mary"
-            className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-zinc-700 mb-1">Recording artist</label>
-          <input
-            value={artist}
-            onChange={(e) => { setArtist(e.target.value); reset(); }}
-            disabled={busy}
-            placeholder="e.g. Creedence Clearwater Revival"
-            className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
-          />
-        </div>
+      <div>
+        <label htmlFor="add-song-title" className="block text-sm font-medium text-zinc-700 mb-1">
+          Song title <span className="text-red-500">*</span>
+        </label>
+        <input
+          id="add-song-title"
+          value={title}
+          onChange={(e) => { setTitle(e.target.value); reset(); }}
+          disabled={busy}
+          placeholder="e.g. Proud Mary"
+          className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
+        />
+      </div>
+
+      <KnownAsChoice knownAs={knownAs} disabled={busy} onKnownAs={(v) => { setKnownAs(v); reset(); }} />
+
+      <HintField
+        field={field}
+        value={field === "artist" ? artist : hint}
+        disabled={busy}
+        onChange={(v) => { if (field === "artist") setArtist(v); else setHint(v); reset(); }}
+      />
+
+      <div>
+        <label htmlFor="add-song-version" className="block text-sm font-medium text-zinc-700 mb-1">
+          A version you sing it like <span className="font-normal text-zinc-400">Optional</span>
+        </label>
+        <input
+          id="add-song-version"
+          value={versionUrl}
+          onChange={(e) => { setVersionUrl(e.target.value); reset(); }}
+          disabled={busy}
+          inputMode="url"
+          placeholder="A YouTube, Spotify, Hymnary or Dil Beyti link"
+          className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
+        />
+        {versionUrl.trim() && !version && (
+          <p className="mt-1 text-xs text-amber-700">Paste a link to one YouTube video, Spotify track or score page.</p>
+        )}
       </div>
 
       {isLookingUp && <p className="text-xs text-zinc-400">Looking it up…</p>}
@@ -184,11 +213,11 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
           onAddTune={() => submit(step.match, true, newTune)}
         />
       ) : (
-        <MatchPreview match={step.match} typedArtist={artist} />
+        <MatchPreview match={step.match} typedArtist={sentArtist} />
       ))}
 
       {step.type === "preview" && !tunes && step.match.existing?.match !== "same" && (
-        <AddHints knownAs={knownAs} onKnownAs={setKnownAs} firstLine={firstLine} onFirstLine={setFirstLine} />
+        <FirstLineHint firstLine={firstLine} onFirstLine={setFirstLine} />
       )}
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -215,7 +244,7 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
               </button>
             )}
 
-            {step.type === "preview" && step.match.existing?.match === "possible" && (!tunes || !!artist.trim()) && (
+            {step.type === "preview" && step.match.existing?.match === "possible" && (!tunes || !!sentArtist) && (
               <button
                 onClick={() => submit(step.match, true)}
                 className="rounded-full border border-zinc-200 px-5 py-2 text-sm text-zinc-500 hover:bg-zinc-50 transition-colors"
@@ -244,7 +273,7 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
             )}
 
             <button
-              onClick={() => { setOpen(false); setTitle(""); setArtist(""); setKnownAs(null); setFirstLine(""); reset(); onCancel?.(); }}
+              onClick={() => { setOpen(false); setTitle(""); setArtist(""); setKnownAs(null); setHint(""); setVersionUrl(""); setFirstLine(""); reset(); onCancel?.(); }}
               className="rounded-full border border-zinc-200 px-5 py-2 text-sm text-zinc-600 hover:bg-zinc-50 transition-colors"
             >
               Cancel
@@ -256,49 +285,98 @@ export default function SubmitSongForm({ defaultTitle = "", onAdded, onCancel, s
   );
 }
 
-// Two optional details that help enrichment get the song right; skipping them
-// adds the song exactly as before.
-function AddHints({ knownAs, onKnownAs, firstLine, onFirstLine }: {
-  knownAs: KnownAs | null;
-  onKnownAs: (v: KnownAs | null) => void;
-  firstLine: string;
-  onFirstLine: (v: string) => void;
-}) {
+// How the person knows the song tells enrichment where to look.
+function KnownAsChoice({ knownAs, disabled, onKnownAs }: { knownAs: KnownAs | null; disabled: boolean; onKnownAs: (v: KnownAs | null) => void }) {
   return (
-    <div className="space-y-3 rounded-xl bg-zinc-50 p-3">
-      <div>
-        <p id="known-as-label" className="text-sm font-medium text-zinc-700">
-          How do you know it? <span className="font-normal text-zinc-400">Optional</span>
-        </p>
-        <div role="group" aria-labelledby="known-as-label" className="mt-1.5 flex flex-wrap gap-2">
-          {KNOWN_AS.map((k) => (
+    <div>
+      <p id="known-as-label" className="text-sm font-medium text-zinc-700">
+        How do you know it? <span className="font-normal text-zinc-400">Optional</span>
+      </p>
+      <div role="group" aria-labelledby="known-as-label" className="mt-1.5 flex flex-wrap gap-2">
+        {KNOWN_AS.map((k) => (
+          <button
+            key={k.value}
+            type="button"
+            disabled={disabled}
+            aria-pressed={knownAs === k.value}
+            onClick={() => onKnownAs(knownAs === k.value ? null : k.value)}
+            className={`rounded-full border px-3 py-1 text-sm transition-colors disabled:opacity-50 ${
+              knownAs === k.value ? "border-amber-500 bg-amber-500 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
+            }`}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// The one field an answer brings up, suggesting names we already hold as the person types.
+function HintField({ field, value, disabled, onChange }: { field: AddHintField; value: string; disabled: boolean; onChange: (v: string) => void }) {
+  const [names, setNames] = useState<Record<string, string[]>>({});
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (field === "artist" || names[field]) return;
+    loadAddHintSuggestions(supabaseBrowser(), field)
+      .then((list) => setNames((n) => ({ ...n, [field]: list })))
+      .catch(() => setNames((n) => ({ ...n, [field]: [] })));
+  }, [field, names]);
+  const { label, placeholder } = ADD_HINT_FIELDS[field];
+  const suggestions = focused ? suggestNames(names[field] ?? [], value) : [];
+  const id = `add-song-${field}`;
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-zinc-700 mb-1">
+        {label} <span className="font-normal text-zinc-400">Optional</span>
+      </label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setTimeout(() => setFocused(false), 150)}
+        disabled={disabled}
+        maxLength={80}
+        autoComplete="off"
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
+      />
+      {suggestions.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-2" aria-label={`${label} suggestions`}>
+          {suggestions.map((name) => (
             <button
-              key={k.value}
+              key={name}
               type="button"
-              aria-pressed={knownAs === k.value}
-              onClick={() => onKnownAs(knownAs === k.value ? null : k.value)}
-              className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-                knownAs === k.value ? "border-amber-500 bg-amber-500 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
-              }`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onChange(name)}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-600 hover:border-amber-300"
             >
-              {k.label}
+              {name}
             </button>
           ))}
         </div>
-      </div>
-      <div>
-        <label htmlFor="add-song-first-line" className="block text-sm font-medium text-zinc-700">
-          How does it start? <span className="font-normal text-zinc-400">Optional</span>
-        </label>
-        <input
-          id="add-song-first-line"
-          value={firstLine}
-          onChange={(e) => onFirstLine(e.target.value)}
-          maxLength={200}
-          placeholder="The first line, if you know it"
-          className="mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent"
-        />
-      </div>
+      )}
+    </div>
+  );
+}
+
+// An optional detail that helps enrichment get the words right; skipping it
+// adds the song exactly as before.
+function FirstLineHint({ firstLine, onFirstLine }: { firstLine: string; onFirstLine: (v: string) => void }) {
+  return (
+    <div className="space-y-1.5 rounded-xl bg-zinc-50 p-3">
+      <label htmlFor="add-song-first-line" className="block text-sm font-medium text-zinc-700">
+        How does it start? <span className="font-normal text-zinc-400">Optional</span>
+      </label>
+      <input
+        id="add-song-first-line"
+        value={firstLine}
+        onChange={(e) => onFirstLine(e.target.value)}
+        maxLength={200}
+        placeholder="The first line, if you know it"
+        className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent"
+      />
       <p className="text-xs text-zinc-500">Helps us fill in the right writers, words and details.</p>
     </div>
   );
