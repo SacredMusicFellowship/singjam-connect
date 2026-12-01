@@ -292,10 +292,13 @@ export async function lookUpNli(title: string, candidates: string[]): Promise<{ 
   const records = [];
   for (const name of candidates.slice(0, 3)) {
     const query = `any,contains,${title} ${name.split(" ").pop()}`;
-    const res = await fetch(`https://api.nli.org.il/openlibrary/search?${new URLSearchParams({ api_key: key, query, output_format: "json" })}`, {
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(20_000),
-    });
+    const url = `https://api.nli.org.il/openlibrary/search?${new URLSearchParams({ api_key: key, query, output_format: "json" })}`;
+    // The API often answers a search with a passing 502; asking again usually works.
+    let res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
+    for (let retry = 0; retry < 2 && res.status >= 500; retry++) {
+      await sleep(1_000);
+      res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
+    }
     if (!res.ok) throw new Error(`NLI ${res.status}`);
     const DC = "http://purl.org/dc/elements/1.1/";
     const values = (item: any, k: string): string[] => (item[DC + k] ?? []).map((x: any) => x["@value"]).filter((v: unknown) => typeof v === "string");

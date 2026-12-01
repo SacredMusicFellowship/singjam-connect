@@ -190,3 +190,11 @@ describe("decideEnrichment — a first line from lyrics alone", () => {
       .toBe("Clock strikes upon the hour");
   });
 });
+
+describe("decideEnrichment — a low-confidence composer the library credits", () => {
+  it("counts once the National Library of Israel credits the same person", () => {
+    const low = { gpt: { composers: hi(["Traditional"]) }, claude: { composers: { v: ["Israel Goldfarb"], c: "low" as const } } };
+    expect(decideEnrichment(base({ ...low, nli: { composers: ["Israel Goldfarb"] } })).composers).toEqual(["Israel Goldfarb"]);
+    expect(decideEnrichment(base(low)).composers).toBeUndefined();
+  });
+});
