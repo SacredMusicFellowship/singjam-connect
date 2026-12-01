@@ -15,9 +15,7 @@ async function emailsTo(page: Page, address: string) {
   return calls.map((c) => JSON.parse(c.body)).filter((body) => [body.to].flat().includes(address));
 }
 
-// The event page swaps its /jam/<uuid> address for the short link once it has
-// loaded (ShortUrl). Clicking before then lets that swap land mid-checkout and
-// pull iPhone Safari back to the event, so wait for it first.
+// Waits for the event page to finish loading, which is when ShortUrl swaps in the short link.
 async function openEvent(page: Page, eventId: string) {
   await openPage(page, `/jam/${eventId}`);
   await expect(page).not.toHaveURL(new RegExp(eventId));
