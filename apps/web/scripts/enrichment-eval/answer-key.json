@@ -376,6 +376,11 @@
    "recording_year": "Wikipedia: Lori Lieberman original released 1972 (Flack Jan 1973 is a cover)",
    "genres": "Flack version: R&B/soul jazz; draft kept",
    "first_line": "first line checked against lyrics.ovh text (first two lines only) (Flack opens with chorus; Lieberman original opens with the verse)"
+  },
+  "accept": {
+   "genres": [
+    "Pop"
+   ]
   }
  },
  {
@@ -457,6 +462,11 @@
    "genres": "Wikipedia infobox: baroque pop, soft rock, folk rock",
    "cultures": "unconfirmed: written in Laurel Canyon, LA, by English-born Nash",
    "first_line": "first line checked against lyrics.ovh text (first two lines only)"
+  },
+  "accept": {
+   "genres": [
+    "Soft Rock"
+   ]
   }
  },
  {
@@ -2686,7 +2696,9 @@
    "cultures": [
     "Irish"
    ],
-   "forms": [],
+   "forms": [
+    "Drinking song"
+   ],
    "communities": [],
    "productions": [],
    "first_line": "I've been a wild rover for many a year"
@@ -2697,7 +2709,8 @@
   "sources": {
    "composers": "https://en.wikipedia.org/wiki/The_Wild_Rover (Roud 1173; possibly 17th-c. broadside by Thomas Lanfiere per Brian Peters, unproven)",
    "cultures": "unconfirmed: Wikipedia says many territories claim it; may be English in origin",
-   "first_line": "https://mainlynorfolk.info/lloyd/songs/thewildrover (common text; wording varies by singer)"
+   "first_line": "https://mainlynorfolk.info/lloyd/songs/thewildrover (common text; wording varies by singer)",
+   "forms": "a drinking song (both models, very sure); drinking songs carry the Drinking song form (Ben, 2026-12-02)"
   }
  },
  {
@@ -2952,6 +2965,11 @@
    "composers": "Debbie Friedman (unconfirmed beyond album credits)",
    "recording_year": "https://en.wikipedia.org/wiki/Debbie_Friedman (And You Shall Be a Blessing, 1989); Hey Alma calls it 'the 1989 folk classic'; song on that album per songbook track list",
    "first_line": "no accessible source → null"
+  },
+  "accept": {
+   "genres": [
+    "Folk"
+   ]
   }
  },
  {
@@ -3552,6 +3570,11 @@
    "languages": "Wikipedia: Spanish, English",
    "cultures": "Wikipedia: Puerto Rican writer, written in Los Angeles; Puerto Rican aguinaldo style",
    "first_line": "title line"
+  },
+  "accept": {
+   "genres": [
+    "Latin"
+   ]
   }
  },
  {

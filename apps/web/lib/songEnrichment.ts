@@ -62,7 +62,7 @@ const fieldRules = (kind: EnrichmentKind): Record<Field, string> => ({
   tonality: `tonality: one of ${SONG_TONALITIES.join(", ")}`,
   meter: `meter: time-signature numerator, one of ${SONG_METERS.join(", ")}`,
   vibe: 'vibe: "Banger" (upbeat, high energy) or "Ballad" (slow, tender), as the song is usually sung, not as the named artist arranged it',
-  genres: `genres: 1 to 3 for the song itself, not the named artist's style (a traditional carol recorded by a pop act is not Pop), each from: ${kindVocabulary(kind, "genre").join(", ")}`,
+  genres: `genres: 1 to 3 for the song itself, not the named artist's style (a traditional carol recorded by a pop act is not Pop). A song written for a show or film that jazz players treat as a standard also gets Jazz (My Favorite Things, Over the Rainbow). Each from: ${kindVocabulary(kind, "genre").join(", ")}`,
   themes: `themes: 1 to 3 lyrical themes, each from: ${SONG_THEMES.join(", ")}. A Bible story is not Mythology`,
   languages: "languages: languages it is sung in, plain English names",
   cultures: `cultures: where the song comes from (nationality, ethnicity or region), each from: ${kindVocabulary(kind, "culture").join(", ")}. Never "British". Religious traditions go in communities. Name the song's own musical tradition, never the performers' ethnicity: a spiritual or a traditional blues is African American; a soul or hip-hop record by Black artists gets no culture for that reason alone`,
