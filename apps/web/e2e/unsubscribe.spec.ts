@@ -6,7 +6,8 @@ test("an email's unsubscribe link turns off that category's email without signin
   const member = await createFreshMember();
   try {
     await openPage(page, unsubscribeLink(member.id, "sets"));
-    await expect(page.getByRole("heading", { name: "Stop Sets emails?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Unsubscribe from these emails?" })).toBeVisible();
+    await expect(page.getByText("This turns off email for “Sets”.")).toBeVisible();
     // Opening the page alone changes nothing (mail scanners open links).
     expect((await admin.from("notification_preferences").select("user_id").eq("user_id", member.id)).data).toEqual([]);
 
