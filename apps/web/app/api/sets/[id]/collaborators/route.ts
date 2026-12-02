@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveApiUser } from "@/lib/supabase/apiUser";
-import { resend, FROM_ADDRESS } from "@/lib/resend";
+import { FROM_ADDRESS } from "@/lib/resend";
+import { sendMemberEmail } from "@/lib/memberEmail";
 import { createNotification } from "@/lib/notifications";
 import { setAccessGrantedHtml } from "@/emails/set-access-granted";
 import { setPathById } from "@/lib/shortRef";
@@ -89,11 +90,15 @@ export async function PATCH(
     const { data: requesterAuth } = await admin.auth.admin.getUserById(existing.user_id);
     const requesterEmail = requesterAuth.user?.email;
     if (requesterEmail) {
-      await resend.emails.send({
-        from: FROM_ADDRESS,
-        to: requesterEmail,
-        subject: `You've been granted access to "${setName}"`,
-        html: setAccessGrantedHtml({ setName, setUrl }),
+      await sendMemberEmail(admin, {
+        userId: existing.user_id,
+        kind: "set_access_granted",
+        email: {
+          from: FROM_ADDRESS,
+          to: requesterEmail,
+          subject: `You've been granted access to "${setName}"`,
+          html: setAccessGrantedHtml({ setName, setUrl }),
+        },
       });
     }
   }

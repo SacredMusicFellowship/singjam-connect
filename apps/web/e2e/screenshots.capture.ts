@@ -17,6 +17,8 @@ for (const { name, url, as } of SCREENS) {
       await page.goto(url);
       await expect(page.locator("main")).toBeVisible();
       await page.waitForLoadState("networkidle");
+      // Sections that load in the browser after the page (account settings) show a skeleton first.
+      await expect(page.locator(".animate-pulse")).toHaveCount(0, { timeout: 10_000 }).catch(() => {});
       await page.screenshot({ path: path.join(outDir, `${name}-${size}.png`), fullPage: true, animations: "disabled" });
     });
   });

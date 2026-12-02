@@ -1,5 +1,6 @@
 import type { PersonaKey } from "@singjam/test-fixtures";
 import { refs, scenario } from "../fixtures";
+import { unsubscribeLink } from "./supabase";
 
 // Every main screen, and who views it. pages.spec.ts checks each one; the screenshot capture
 // photographs each one at phone and desktop size.
@@ -11,6 +12,7 @@ const writer = scenario.people.find((p) => p.id === scenario.songComposers.find(
 export const SCREENS: Screen[] = [
   { name: "home-visitor", url: "/", as: "visitor" },
   { name: "sign-in", url: "/auth", as: "visitor" },
+  { name: "unsubscribe", url: unsubscribeLink(refs.members.member.profile.id, "jams"), as: "visitor" },
   { name: "home", url: "/", as: "member" },
   { name: "jams", url: "/jams", as: "member" },
   { name: "jam", url: `/jam/${refs.jams.officialNext.id}`, as: "member" },

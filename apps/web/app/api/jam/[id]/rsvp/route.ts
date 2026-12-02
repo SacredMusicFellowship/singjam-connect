@@ -6,6 +6,7 @@ import { resend, FROM_ADDRESS } from "@/lib/resend";
 import { jamWaitlistPromotedHtml } from "@/emails/jam-waitlist-promoted";
 import { rsvpToJam, RSVP_JAM_COLUMNS } from "@/lib/jamRsvp";
 import { jamPath } from "@singjam/core";
+import { createNotification } from "@/lib/notifications";
 
 export async function POST(
   req: Request,
@@ -68,6 +69,24 @@ export async function DELETE(
   await admin.from("jam_rsvps").update({ status: "cancelled", waitlist_position: null }).eq("id", rsvp.id);
   await admin.from("jam_cohosts").delete().eq("jam_id", jamId).eq("user_id", user.id);
 
+  if (rsvp.status === "attending" || rsvp.status === "waitlist") {
+    const [{ data: jam }, { data: profile }] = await Promise.all([
+      admin.from("jams").select("name, host_user_id").eq("id", jamId).single(),
+      admin.from("profiles").select("display_name, username").eq("id", user.id).maybeSingle(),
+    ]);
+    if (jam?.host_user_id && jam.host_user_id !== user.id) {
+      const name = (profile as any)?.display_name ?? (profile as any)?.username ?? "Someone";
+      await createNotification({
+        userId: jam.host_user_id,
+        type: "jam_rsvp_cancelled",
+        title: `${name} can't make it to ${jam.name ?? "your jam"}`,
+        body: rsvp.status === "waitlist" ? "They've left the waitlist." : undefined,
+        link: `/jam/${jamId}`,
+        email: true,
+      });
+    }
+  }
+
   // Promote first waitlist person if a confirmed spot opened up
   if (rsvp.status === "attending") {
     const { data: next } = await admin
@@ -104,6 +123,12 @@ export async function DELETE(
           }),
         });
       }
+      await createNotification({
+        userId: next.user_id,
+        type: "jam_waitlist_promoted",
+        title: `You're in! A spot opened up at ${jam?.name ?? "the jam"}`,
+        link: `/jam/${jamId}`,
+      });
     }
   }
 

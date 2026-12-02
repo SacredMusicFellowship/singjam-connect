@@ -3,6 +3,7 @@ import { markAttending } from "@/lib/jamAttendance";
 import { SITE_URL } from "@/lib/stripe";
 import { resend, EVENTS_FROM_ADDRESS } from "@/lib/resend";
 import { ticketConfirmationHtml } from "@/emails/ticket-confirmation";
+import { ticketRefundedHtml } from "@/emails/ticket-refunded";
 import { syncContact } from "@/lib/activecampaign";
 import { findEventSet } from "@/lib/eventSet";
 import { jamPath, setPath } from "@singjam/core";
@@ -86,6 +87,42 @@ export async function sendTicketEmail(admin: SupabaseClient, order: PaidOrder): 
   if (error) throw new Error(error.message ?? "Resend send error");
 
   return true;
+}
+
+// A full refund, told by us rather than left to Stripe's receipt settings, so
+// the buyer knows the ticket is void (or, for a leader, that they still get in).
+// Best-effort: the refund itself is already recorded.
+export async function sendRefundEmail(
+  admin: SupabaseClient,
+  order: { jam_id: string; buyer_user_id: string | null; buyer_email: string | null; buyer_name: string | null },
+  { amountCents, currency, stillLeading }: { amountCents: number; currency: string; stillLeading: boolean },
+): Promise<void> {
+  try {
+    let email = order.buyer_email;
+    if (!email && order.buyer_user_id) {
+      const { data } = await admin.auth.admin.getUserById(order.buyer_user_id);
+      email = data.user?.email ?? null;
+    }
+    if (!email) return;
+    const { data: jam } = await admin.from("jams").select("name, short_code").eq("id", order.jam_id).maybeSingle();
+    const jamName = jam?.name ?? "the event";
+    const { error } = await resend.emails.send({
+      from: EVENTS_FROM_ADDRESS,
+      to: email,
+      subject: `Your refund for ${jamName}`,
+      html: ticketRefundedHtml({
+        name: order.buyer_name,
+        jamName,
+        jamUrl: `${SITE_URL}${jamPath({ id: order.jam_id, short_code: (jam as any)?.short_code })}`,
+        amountCents,
+        currency,
+        stillLeading,
+      }),
+    });
+    if (error) console.error("refund email failed", order.jam_id, error.message);
+  } catch (e) {
+    console.error("refund email failed", order.jam_id, e);
+  }
 }
 
 // Everything that follows a pending order becoming real. Idempotent throughout:

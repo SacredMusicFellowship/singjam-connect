@@ -212,7 +212,7 @@ export default function ProfileDisplay({
       )}
 
       {/* Actions */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {isOwner ? (
           <>
             <Link
@@ -220,6 +220,12 @@ export default function ProfileDisplay({
               className="flex-1 rounded-full border border-zinc-200 px-4 py-2.5 text-center text-sm text-zinc-600 hover:bg-zinc-50 sm:flex-none"
             >
               Edit profile
+            </Link>
+            <Link
+              href="/account#notifications"
+              className="order-last basis-full rounded-full border border-zinc-200 px-4 py-2.5 text-center text-sm text-zinc-600 hover:bg-zinc-50 sm:order-none sm:basis-auto"
+            >
+              Notification settings
             </Link>
             <div className="sm:hidden">
               <LogoutButton variant="light" />
