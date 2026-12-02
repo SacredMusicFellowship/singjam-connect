@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { mockAdminFrom } = vi.hoisted(() => ({
+const { mockAdminFrom, mockGetUserById, mockSendMemberEmail } = vi.hoisted(() => ({
   mockAdminFrom: vi.fn(),
+  mockGetUserById: vi.fn(),
+  mockSendMemberEmail: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
-  supabaseAdmin: vi.fn(() => ({ from: mockAdminFrom })),
+  supabaseAdmin: vi.fn(() => ({ from: mockAdminFrom, auth: { admin: { getUserById: mockGetUserById } } })),
 }));
+
+vi.mock("@/lib/memberEmail", () => ({ sendMemberEmail: mockSendMemberEmail }));
+vi.mock("@/lib/resend", () => ({ FROM_ADDRESS: "SingJam <hello@singjam.org>" }));
 
 import { createNotification } from "./notifications";
 
@@ -173,5 +178,37 @@ describe("createNotification", () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await expect(createNotification(NOTIF)).resolves.toBeUndefined();
+  });
+
+  it("sends no email unless asked", async () => {
+    db();
+
+    await createNotification(NOTIF);
+
+    expect(mockSendMemberEmail).not.toHaveBeenCalled();
+  });
+
+  it("emails it as a member email, so the member's settings and the footer apply", async () => {
+    db();
+    mockGetUserById.mockResolvedValue({ data: { user: { email: "host@example.com" } } });
+    mockSendMemberEmail.mockResolvedValue({ error: null });
+
+    await createNotification({ ...NOTIF, type: "jam_rsvp", title: "Sam <b>is going</b>", email: true });
+
+    expect(mockSendMemberEmail).toHaveBeenCalledTimes(1);
+    const [, { userId, kind, email }] = mockSendMemberEmail.mock.calls[0];
+    expect(userId).toBe("user-1");
+    expect(kind).toBe("jam_rsvp");
+    expect(email.to).toBe("host@example.com");
+    expect(email.subject).toBe("Sam <b>is going</b>");
+    expect(email.html).toContain("Sam &lt;b&gt;is going&lt;/b&gt;");
+    expect(email.html).toContain("/jam/jam-1");
+  });
+
+  it("does not throw when the email fails", async () => {
+    db();
+    mockGetUserById.mockRejectedValue(new Error("auth down"));
+
+    await expect(createNotification({ ...NOTIF, email: true })).resolves.toBeUndefined();
   });
 });

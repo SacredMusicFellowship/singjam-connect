@@ -106,6 +106,6 @@ describe("DELETE /api/jam/[id]/leaders", () => {
     mockUser.mockResolvedValue({ id: "host-1" });
     mockCanManage.mockResolvedValue(true);
     expect((await DELETE(req("DELETE", { leaderId: "leader-1" }), params)).status).toBe(200);
-    expect(mockRemove).toHaveBeenCalledWith({}, ROW, { notifyHost: false });
+    expect(mockRemove).toHaveBeenCalledWith({}, ROW, { removedBy: "host" });
   });
 });

@@ -65,6 +65,7 @@ export async function POST(
         type: "invite_accepted",
         title: `${accepterName} accepted your invite to ${jam.name ?? "your jam"}`,
         link: `/jam/${jamId}`,
+        email: true,
       });
     }
   }
@@ -80,6 +81,7 @@ export async function POST(
       type: "invite_declined",
       title: `${declinerName} declined your invite to ${(jam as any)?.name ?? "your jam"}`,
       link: `/jam/${jamId}`,
+      email: true,
     });
   }
 

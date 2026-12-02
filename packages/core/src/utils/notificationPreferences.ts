@@ -10,17 +10,19 @@ export type NotificationPreferences = Record<NotificationPreferenceKey, boolean>
 
 export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, { title: string; detail: string }> = {
   jams: { title: "Invites and jams you're going to", detail: "Invites, host messages, reminders, added as a leader or co-host" },
-  hosting: { title: "Jams you host", detail: "RSVPs, invites accepted or declined, a leader stepping back" },
+  hosting: { title: "Jams you host", detail: "RSVPs and cancelled RSVPs, invites accepted or declined, a leader stepping back" },
   sets: { title: "Sets", detail: "Access requests, access granted, added to a set" },
   contributions: { title: "Your contributions", detail: "Chord charts approved, rejected or replaced" },
 };
 
-// "always": changes to a jam you're going to, which every member must hear about.
+// "always": changes to a jam you're going to, a seat opening up for you, and
+// being taken off as a leader (which cancels your ticket).
 // Receipts of a member's own action, tickets, sign-in and welcome emails never
 // pass through here.
 const KIND_CATEGORY = {
   jam_invite: "jams",
   jam_rsvp: "hosting",
+  jam_rsvp_cancelled: "hosting",
   invite_accepted: "hosting",
   invite_declined: "hosting",
   jam_cohost_added: "jams",
@@ -30,6 +32,8 @@ const KIND_CATEGORY = {
   jam_reminder: "jams",
   jam_updated: "always",
   jam_cancelled: "always",
+  jam_waitlist_promoted: "always",
+  jam_leader_removed: "always",
   set_access_request: "sets",
   set_access_granted: "sets",
   set_collaborator_added: "sets",

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { mockGetUser, mockEmailSend, mockBatchSend, mockFrom, mockGetUserById, mockCanManage } = vi.hoisted(() => ({
+const { mockGetUser, mockEmailSend, mockBatchSend, mockFrom, mockGetUserById, mockCanManage, mockNotify } = vi.hoisted(() => ({
+  mockNotify: vi.fn().mockResolvedValue(undefined),
   mockBatchSend: vi.fn(),
   mockCanManage: vi.fn(),
   mockGetUser: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 vi.mock("@/lib/jamAuthz", () => ({ canManageJam: mockCanManage }));
+vi.mock("@/lib/notifications", () => ({ createNotification: mockNotify }));
 vi.mock("@/lib/shortRef", () => ({
   jamPathById: async (id: string) => `/jam/${id}`,
   setPathById: async (id: string) => `/set/${id}`,
@@ -126,6 +128,13 @@ describe("POST /api/jam/[id]/message", () => {
     expect(res.status).toBe(200);
     expect(body.sent).toBe(1);
     expect(mockEmailSend).toHaveBeenCalledTimes(1);
+    expect(mockNotify).toHaveBeenCalledWith({
+      userId: "attendee-1",
+      type: "jam_message",
+      title: "Alice sent a message about Test Jam",
+      body: "Hey",
+      link: "/jam/test-jam-id",
+    });
   });
 
   it("excludes the host from the recipient list", async () => {
@@ -250,6 +259,7 @@ describe("POST /api/jam/[id]/message", () => {
 
     const res = await POST(makeRequest({ subject: "Hey", message: "Hi" }), { params });
     expect(res.status).toBe(502);
+    expect(mockNotify).not.toHaveBeenCalled();
   });
 });
 
@@ -269,7 +279,7 @@ function profileRow(name: string) {
 
 function rsvpRows(rows: { user_id: string }[]) {
   return {
-    select: () => ({ eq: () => ({ eq: () => ({ data: rows }) }) }),
+    select: () => ({ eq: () => ({ in: () => ({ data: rows }) }) }),
   };
 }
 
@@ -281,7 +291,7 @@ function emptyTable() {
 // (whether read as `.data` or via fetchAllRows' `.range()`).
 function ticketRows(rows: object[]) {
   const q: any = { data: rows, error: null };
-  q.select = q.eq = q.is = q.order = () => q;
+  q.select = q.eq = q.in = q.is = q.order = () => q;
   q.range = (from: number) => Promise.resolve({ data: from === 0 ? rows : [], error: null });
   return q;
 }

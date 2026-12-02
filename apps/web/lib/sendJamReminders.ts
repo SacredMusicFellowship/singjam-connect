@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Resend } from "resend";
 import { jamReminderHtml } from "../emails/jam-reminder";
-import { jamPath, setAccessFor, setPath } from "@singjam/core";
+import { formatJamTime, jamPath, setAccessFor, setPath } from "@singjam/core";
 import { prepareMemberEmails } from "./memberEmail";
+import { createNotification } from "./notifications";
+import { guestTicketBuyers } from "./jamGuestBuyers";
 
 // Sent from the events inbox like other event logistics (see lib/resend.ts). The
 // Netlify function passes a plain Resend client, so the shared reply-to is not
@@ -146,7 +148,7 @@ export async function sendJamReminders(admin: SupabaseClient, resend: Resend): P
       const recipients = profilesAndEmails.filter((r) => r.email !== null) as (typeof profilesAndEmails[number] & { email: string })[];
       const setUrl = set ? `https://singjam.org${setPath(set)}` : null;
 
-      const payloads = await prepareMemberEmails(admin, recipients.map((r) => ({
+      const memberPayloads = await prepareMemberEmails(admin, recipients.map((r) => ({
         userId: r.userId,
         kind: "jam_reminder" as const,
         email: {
@@ -166,10 +168,37 @@ export async function sendJamReminders(admin: SupabaseClient, resend: Resend): P
         },
       })));
 
+      // Guest ticket buyers have no account, so no settings and no set access.
+      const memberEmails = new Set(recipients.map((r) => r.email.toLowerCase()));
+      const guestPayloads = [...(await guestTicketBuyers(admin, jam.id))]
+        .filter(([email]) => !memberEmails.has(email))
+        .map(([email, name]) => ({
+          from: FROM_ADDRESS,
+          to: email,
+          subject: `Reminder: ${jam.name ?? "Your jam"} is tomorrow (${jamDay})`,
+          html: jamReminderHtml({ name, jamName: jam.name ?? "Your jam", jamUrl, startsAt: jam.starts_at, timezone: jam.timezone, address }),
+        }));
+      const payloads = [...memberPayloads, ...guestPayloads];
+
+      // Recorded once per jam, and every member also finds the reminder in
+      // Notifications, whatever their email setting.
+      const markSent = async () => {
+        await admin.from("jam_reminders_sent").insert({ jam_id: jam.id, reminder_type: "24h" });
+        await Promise.all([...userIdSet].map((userId) =>
+          createNotification({
+            userId,
+            type: "jam_reminder",
+            title: `Reminder: ${jam.name ?? "Your jam"} is tomorrow`,
+            body: formatJamTime(jam.starts_at, jam.timezone) ?? undefined,
+            link: jamPath(jam),
+          }).catch(() => {}),
+        ));
+      };
+
       if (payloads.length === 0) {
         // Nothing to send (no emails, or everyone switched reminders off);
         // record so we don't reprocess this jam every hour.
-        await admin.from("jam_reminders_sent").insert({ jam_id: jam.id, reminder_type: "24h" });
+        await markSent();
         continue;
       }
 
@@ -195,7 +224,7 @@ export async function sendJamReminders(admin: SupabaseClient, resend: Resend): P
       }
 
       // Record only after a successful send so a failed send is retried.
-      await admin.from("jam_reminders_sent").insert({ jam_id: jam.id, reminder_type: "24h" });
+      await markSent();
       sent += succeeded;
     } catch (err) {
       console.error(`sendJamReminders: error processing jam ${jam.id}`, err);

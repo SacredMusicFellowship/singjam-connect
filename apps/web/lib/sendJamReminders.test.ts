@@ -1,4 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+const { mockNotify, mockGuestBuyers } = vi.hoisted(() => ({
+  mockNotify: vi.fn().mockResolvedValue(undefined),
+  mockGuestBuyers: vi.fn(),
+}));
+vi.mock("./notifications", () => ({ createNotification: mockNotify }));
+vi.mock("./jamGuestBuyers", () => ({ guestTicketBuyers: mockGuestBuyers }));
+
 import { sendJamReminders } from "./sendJamReminders";
 
 function makeAdmin({
@@ -116,6 +124,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-09T12:00:00Z"));
   vi.clearAllMocks();
+  mockGuestBuyers.mockResolvedValue(new Map());
 });
 
 afterEach(() => {
@@ -190,6 +199,36 @@ describe("sendJamReminders", () => {
     expect(await sendJamReminders(everyoneOff, quiet)).toBe(0);
     expect(quiet.batch.send).not.toHaveBeenCalled();
     expect(everyoneOff._mockInsert).toHaveBeenCalledWith({ jam_id: "jam-1", reminder_type: "24h" });
+  });
+
+  it("puts the reminder in every member's Notifications, even with jam emails off", async () => {
+    const admin = makeAdmin({ jams: [BASE_JAM], rsvps: [{ user_id: "user-1" }], prefs: [{ user_id: "user-1", jams_email: false }] });
+
+    await sendJamReminders(admin, makeResend());
+
+    expect(mockNotify.mock.calls.map((c) => c[0].userId).sort()).toEqual(["host-1", "user-1"]);
+    expect(mockNotify.mock.calls[0][0]).toMatchObject({ type: "jam_reminder", title: "Reminder: Friday Jam is tomorrow", link: "/jam/jam-1" });
+  });
+
+  it("emails guest ticket buyers once, without a member footer", async () => {
+    mockGuestBuyers.mockResolvedValue(new Map([["guest@example.com", "Gina"], ["alice@example.com", "Alice"]]));
+    const admin = makeAdmin({ jams: [BASE_JAM] });
+    const resend = makeResend();
+
+    expect(await sendJamReminders(admin, resend)).toBe(2);
+    expect(sentTo(resend)).toEqual(["alice@example.com", "guest@example.com"]);
+    const guest = resend.batch.send.mock.calls[0][0][1];
+    expect(guest.html).toContain("Hi Gina,");
+    expect(guest.html).not.toContain("/unsubscribe");
+  });
+
+  it("writes no Notifications when every send fails, so the retry doesn't double them", async () => {
+    const admin = makeAdmin({ jams: [BASE_JAM] });
+    const resend = { batch: { send: vi.fn().mockResolvedValue({ data: null, error: { message: "down" } }) } } as any;
+
+    await sendJamReminders(admin, resend);
+
+    expect(mockNotify).not.toHaveBeenCalled();
   });
 
   it("adds the settings and unsubscribe footer and one-click headers", async () => {

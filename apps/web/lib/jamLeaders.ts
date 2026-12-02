@@ -7,6 +7,7 @@ import { sideEffectsBlocked } from "@/lib/devSafety";
 import { SITE_URL } from "@/lib/stripe";
 import { resend, EVENTS_FROM_ADDRESS } from "@/lib/resend";
 import { jamLeaderAddedHtml } from "@/emails/jam-leader-added";
+import { notificationEmailHtml } from "@/emails/notification";
 import { fetchAllAuthUsers } from "@/lib/authUsers";
 
 // Music leaders on official events (migration 172). The host adds someone who
@@ -327,10 +328,11 @@ export async function addJamLeader(admin: SupabaseClient, input: AddInput): Prom
 // Stepping down, or being taken off by the host. The comp is cancelled rather
 // than deleted so the guest list history stays intact, and the seat is given
 // up — unless the person also bought a ticket of their own, which still stands.
+// Whoever didn't make the change hears about it.
 export async function removeJamLeader(
   admin: SupabaseClient,
   leader: JamLeaderRow,
-  { notifyHost }: { notifyHost: boolean },
+  { removedBy }: { removedBy: "self" | "host" },
 ): Promise<void> {
   const now = new Date().toISOString();
   if (leader.order_id) {
@@ -356,7 +358,7 @@ export async function removeJamLeader(
 
   await admin.from("jam_leaders").delete().eq("id", leader.id);
 
-  if (!notifyHost) return;
+  if (removedBy === "host") return tellRemovedLeader(admin, leader);
 
   const [{ data: jam }, [described]] = await Promise.all([
     admin.from("jams").select("id, name, short_code, host_user_id").eq("id", leader.jam_id).maybeSingle(),
@@ -374,7 +376,34 @@ export async function removeJamLeader(
           : `${described.name} can't lead at ${jam.name ?? "your event"}`,
       body: "Their ticket has been released.",
       link: jamPath(jam),
+      email: true,
     });
+  }
+}
+
+async function tellRemovedLeader(admin: SupabaseClient, leader: JamLeaderRow) {
+  const { data: jam } = await admin.from("jams").select("id, name, short_code").eq("id", leader.jam_id).maybeSingle();
+  if (!jam) return;
+  const eventName = jam.name ?? "the event";
+  const title = leader.role === "weaver"
+    ? `You're no longer a Community Weaver at ${eventName}`
+    : `You're no longer leading at ${eventName}`;
+  const body = leader.order_id ? "The host made this change, and your free ticket has been cancelled." : "The host made this change. Your own ticket still stands.";
+  if (leader.user_id) {
+    await createNotification({ userId: leader.user_id, type: "jam_leader_removed", title, body, link: jamPath(jam), email: true });
+    return;
+  }
+  if (!leader.email || sideEffectsBlocked(`leader removal email for jam ${jam.id}`)) return;
+  try {
+    const { error } = await resend.emails.send({
+      from: EVENTS_FROM_ADDRESS,
+      to: leader.email,
+      subject: title,
+      html: notificationEmailHtml({ title, body, url: `${SITE_URL}${jamPath(jam)}` }),
+    });
+    if (error) throw new Error(error.message ?? "Resend send error");
+  } catch (e) {
+    console.error("leader removal email failed", leader.id, e);
   }
 }
 
