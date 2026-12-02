@@ -46,8 +46,10 @@ describe("kindVocabulary", () => {
     expect(kindVocabulary("prayer", "form")).toEqual(expect.arrayContaining(["Nigun", "Ilahi", "Zikr"]));
     expect(kindVocabulary("prayer", "community")).toEqual(SONG_TAG_VOCABULARY.community);
   });
-  it("gives a general song every list", () => {
-    for (const type of ["genre", "community", "form", "occasion"] as const) expect(kindVocabulary("general", type)).toEqual(SONG_TAG_VOCABULARY[type]);
+  it("gives a general song every list, less the forms enrichment never picks", () => {
+    for (const type of ["genre", "community", "occasion"] as const) expect(kindVocabulary("general", type)).toEqual(SONG_TAG_VOCABULARY[type]);
+    expect(kindVocabulary("general", "form")).toEqual(SONG_TAG_VOCABULARY.form.filter((f) => f !== "Ballad"));
+    for (const kind of ["general", "show", "hymn", "traditional", "prayer"] as const) expect(kindVocabulary(kind, "form")).not.toContain("Ballad");
   });
   it("only ever offers names the vocabulary holds", () => {
     for (const kind of ["show", "hymn", "traditional", "prayer"] as const)

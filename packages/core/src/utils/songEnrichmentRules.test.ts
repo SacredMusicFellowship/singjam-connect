@@ -163,6 +163,14 @@ describe("decideEnrichment — MusicBrainz's writers on their own", () => {
   });
 });
 
+describe("decideEnrichment — forms enrichment never picks", () => {
+  it("leaves Ballad out even when both models name it", () => {
+    const d = decideEnrichment(base({ gpt: { forms: hi(["Ballad", "Drinking song"]) }, claude: { forms: hi(["Ballad", "Drinking song"]) } }));
+    expect(d.forms).toEqual(["Drinking song"]);
+    expect(decideEnrichment(base({ gpt: { forms: hi(["Ballad"]) }, claude: { forms: hi(["Ballad"]) } })).forms).toBeUndefined();
+  });
+});
+
 describe("withoutMisfitForms", () => {
   it("drops Hymn and Worship song from spirituals only", () => {
     expect(withoutMisfitForms(["Hymn", "Worship song", "Call and response"], ["Spiritual"])).toEqual(["Call and response"]);

@@ -6,6 +6,7 @@ import { withoutGenericFaithThemes } from "./genericThemes";
 import { confirmedFirstLine } from "./songAddHints";
 import { sameWriters, type WikidataFacts } from "./wikidata";
 import { sameComposer } from "./nli";
+import { UNSUGGESTED_FORMS } from "./enrichmentKinds";
 
 export type Confidence = "high" | "medium" | "low";
 export type ModelField<T> = { v: T | null; c: Confidence } | null | undefined;
@@ -223,7 +224,8 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   if (themes) out.themes = themes;
   // Both models must name a culture, form, occasion or community for it to be used.
   const bothNamed = (f: "cultures" | "forms" | "occasions" | "communities", type: VocabularyTagType) => {
-    const picked = specificTags(type, (value(g[f], SURE) ?? []).filter((x) => (value(c[f], SURE) ?? []).includes(x)));
+    const picked = specificTags(type, (value(g[f], SURE) ?? []).filter((x) => (value(c[f], SURE) ?? []).includes(x)))
+      .filter((x) => f !== "forms" || !UNSUGGESTED_FORMS.includes(x));
     if (picked.length) out[f] = picked.slice(0, MAX_TAGS);
   };
   bothNamed("cultures", "culture");

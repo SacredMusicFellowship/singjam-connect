@@ -43,7 +43,12 @@ const HYMN_FORMS = ["Action song", "Anthem", "Call and response", "Carol", "Chan
 const HYMN_GENRES = ["Americana", "Bluegrass", "Children's Music", "Folk"];
 const JEWISH_OCCASIONS = ["Bar/Bat Mitzvah", "Baby naming", "Kumzitz", "Tisch"];
 
-const keep = (type: VocabularyTagType, test: (name: string) => boolean) => SONG_TAG_VOCABULARY[type].filter(test);
+// Forms enrichment never picks: "Ballad" also means a slow love song, so it
+// says too little to fill on its own (Ben, 2026-12-02). Editors can still tag it.
+export const UNSUGGESTED_FORMS = ["Ballad"];
+
+const keep = (type: VocabularyTagType, test: (name: string) => boolean) =>
+  SONG_TAG_VOCABULARY[type].filter((n) => test(n) && !(type === "form" && UNSUGGESTED_FORMS.includes(n)));
 
 // The word list a kind's prompt shows for one tag type.
 export function kindVocabulary(kind: EnrichmentKind, type: VocabularyTagType): readonly string[] {
@@ -58,7 +63,7 @@ export function kindVocabulary(kind: EnrichmentKind, type: VocabularyTagType): r
     if (type === "genre") return keep(type, (n) => under(type, n, "Sacred") || under(type, n, "Folk"));
     if (type === "form") return keep(type, (n) => SACRED_FORMS.includes(n));
   }
-  return all;
+  return type === "form" ? keep(type, () => true) : all;
 }
 
 // A model's answer given as plain JSON text: the object itself, or wrapped in
