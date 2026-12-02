@@ -1,3 +1,5 @@
+import { NotificationSettingsSkeleton } from "@/components/NotificationSettings";
+
 export default function AccountLoading() {
   return (
     <div className="space-y-4">
@@ -18,6 +20,7 @@ export default function AccountLoading() {
             </div>
           ))}
         </div>
+        <NotificationSettingsSkeleton />
       </div>
     </div>
   );
