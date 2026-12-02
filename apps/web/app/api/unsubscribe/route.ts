@@ -5,10 +5,13 @@ import { readUnsubscribeToken } from "@/lib/unsubscribeToken";
 // Turns off one category's email for the member the signed token names, with
 // no sign-in. Mail apps post here for one-click unsubscribe (List-Unsubscribe-Post);
 // the /unsubscribe page posts here when the member confirms, and is sent back to it.
+// The page's Undo posts undo=1, which turns that email back on.
 export async function POST(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token");
   const target = readUnsubscribeToken(token);
-  const fromPage = (await request.formData().catch(() => null))?.get("from") === "page";
+  const form = await request.formData().catch(() => null);
+  const fromPage = form?.get("from") === "page";
+  const undo = fromPage && form?.get("undo") === "1";
   if (!target) {
     return fromPage
       ? NextResponse.redirect(new URL("/unsubscribe", request.url), 303)
@@ -18,7 +21,7 @@ export async function POST(request: NextRequest) {
   const { error } = await supabaseAdmin()
     .from("notification_preferences")
     .upsert(
-      { user_id: target.userId, [`${target.category}_email`]: false, updated_at: new Date().toISOString() },
+      { user_id: target.userId, [`${target.category}_email`]: undo, updated_at: new Date().toISOString() },
       { onConflict: "user_id" },
     );
   if (error) {
@@ -27,7 +30,7 @@ export async function POST(request: NextRequest) {
   }
 
   return fromPage
-    ? NextResponse.redirect(new URL(`/unsubscribe?token=${encodeURIComponent(token!)}&done=1`, request.url), 303)
+    ? NextResponse.redirect(new URL(`/unsubscribe?token=${encodeURIComponent(token!)}&${undo ? "undone" : "done"}=1`, request.url), 303)
     : NextResponse.json({ ok: true });
 }
 
