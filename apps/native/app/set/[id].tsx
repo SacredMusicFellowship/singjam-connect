@@ -19,7 +19,7 @@ import SubmitMissingSong from '@/components/SubmitMissingSong';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
 import KeyPicker from '@/components/KeyPicker';
-import UgBackTip from '@/components/UgBackTip';
+import { noteUgTrip } from '@/lib/ugTrip';
 import { ensureLeadVoice } from '@/lib/leadVoice';
 import RolePill from '@/components/RolePill';
 import SongRowTitle, { SongRowLine, type SongRowCard } from '@/components/SongRowTitle';
@@ -489,7 +489,7 @@ function SongRow({
             </View>
             {song.songs.chord_chart_url ? (
               <TouchableOpacity
-                onPress={() => Linking.openURL(song.songs.chord_chart_url!).catch(() => Alert.alert('Could not open link'))}
+                onPress={() => { noteUgTrip(song.songs.chord_chart_url!); Linking.openURL(song.songs.chord_chart_url!).catch(() => Alert.alert('Could not open link')); }}
                 className="ml-2 flex-row items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-200 bg-white"
                 accessibilityLabel="Chord chart"
               >
@@ -1609,7 +1609,6 @@ export default function SetDetailScreen() {
           </View>
         )}
 
-        {songs.some((s) => s.songs.chord_chart_url) && <UgBackTip />}
 
         {songs.length === 0 ? (
           <View className="flex-1 items-center justify-center py-20 px-8">

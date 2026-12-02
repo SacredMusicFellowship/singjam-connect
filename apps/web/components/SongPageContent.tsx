@@ -12,7 +12,6 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import RepertoireButton from "@/components/RepertoireButton";
 import MySongNotes from "@/components/MySongNotes";
 import MyKeySelect from "@/components/MyKeySelect";
-import UgBackTip from "@/components/UgBackTip";
 import AddToSetPanel from "@/components/AddToSetPanel";
 import ChordChartSlot from "@/components/ChordChartSlot";
 import ReportChartButton from "@/components/ReportChartButton";
@@ -458,7 +457,6 @@ export default function SongPageContent() {
             )}
           </div>
           {confidence && userId && <MySongNotes key={song.id} songId={song.id} userId={userId} className="mt-3" />}
-          {song.chord_chart_url && <UgBackTip className="mt-3" />}
           {song.chord_chart_url && isLoggedIn && (
             <div className="mt-2">
               <ReportChartButton songId={song.id} />

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canReviewChart, chartLink, isScoreUrl, isUltimateGuitarChartUrl, newChartGoesLive, scoreSiteName, sortChartQueue, type ChartQueueRow } from "./chordCharts";
+import { canReviewChart, chartLink, isScoreUrl, isUltimateGuitarChartUrl, newChartGoesLive, scoreSiteName, sortChartQueue, ugReturnTipDue, UG_RETURN_TIP_WINDOW_MS, type ChartQueueRow } from "./chordCharts";
 
 describe("scoreSiteName", () => {
   it("names the score sites we accept", () => {
@@ -39,6 +39,24 @@ describe("isUltimateGuitarChartUrl", () => {
     expect(isUltimateGuitarChartUrl("https://tabs.ultimate-guitar.com/")).toBe(false);
     expect(isUltimateGuitarChartUrl("javascript:alert(1)")).toBe(false);
     expect(isUltimateGuitarChartUrl("not a url")).toBe(false);
+  });
+});
+
+describe("ugReturnTipDue", () => {
+  const now = 1_000_000_000;
+
+  it("is due once they've left for UG and come back", () => {
+    expect(ugReturnTipDue({ openedAt: now - 60_000, left: true }, now)).toBe(true);
+  });
+
+  it("isn't due without a UG trip, or if SingJam never left the screen", () => {
+    expect(ugReturnTipDue(null, now)).toBe(false);
+    expect(ugReturnTipDue({ openedAt: now - 60_000, left: false }, now)).toBe(false);
+  });
+
+  it("isn't due when they come back hours later", () => {
+    expect(ugReturnTipDue({ openedAt: now - UG_RETURN_TIP_WINDOW_MS, left: true }, now)).toBe(true);
+    expect(ugReturnTipDue({ openedAt: now - UG_RETURN_TIP_WINDOW_MS - 1, left: true }, now)).toBe(false);
   });
 });
 
