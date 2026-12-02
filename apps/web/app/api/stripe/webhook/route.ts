@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
-import { fulfilPendingOrder } from "@/lib/ticketFulfilment";
+import { fulfilPendingOrder, sendRefundEmail } from "@/lib/ticketFulfilment";
 import { reseatLeaderAfterRefund } from "@/lib/jamLeaders";
 import { ticketingBlocked } from "@/lib/devSafety";
 
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
         .update({ status: "refunded", updated_at: now })
         .eq("stripe_payment_intent_id", intentId)
         .eq("status", "paid")
-        .select("id, jam_id, buyer_user_id, buyer_email")
+        .select("id, jam_id, buyer_user_id, buyer_email, buyer_name")
         .maybeSingle();
 
       const stillLeading = order ? await reseatLeaderAfterRefund(admin, order) : false;
@@ -101,6 +101,12 @@ export async function POST(req: Request) {
           .update({ status: "cancelled", waitlist_position: null })
           .eq("jam_id", order.jam_id)
           .eq("user_id", order.buyer_user_id);
+      }
+
+      // Only the call that voided the order gets here with one, so a
+      // redelivered event doesn't email twice.
+      if (order) {
+        await sendRefundEmail(admin, order, { amountCents: charge.amount_refunded, currency: charge.currency, stillLeading });
       }
       break;
     }
