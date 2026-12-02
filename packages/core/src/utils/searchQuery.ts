@@ -23,7 +23,7 @@ export function splitTitleArtist(q: string): TitleArtist | null {
   return null;
 }
 
-const BRACKETED = /\s*[([][^()[\]]*[)\]]/g;
+const BRACKETED = /[([][^()[\]]*[)\]]/g;
 const VIDEO_LABEL = /\b(?:official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|remaster(?:ed)?)\b/i;
 
 // A YouTube video's title and channel as a song's title and artist. Music
@@ -33,6 +33,8 @@ export function videoTitleArtist(videoTitle: string, channel: string): TitleArti
   const title = videoTitle.replace(BRACKETED, (part) => (VIDEO_LABEL.test(part) ? "" : part)).replace(/\s+/g, " ").trim();
   const dash = atDash(title);
   if (dash) return { title: dash[1], artist: dash[0] };
-  const artist = channel.replace(/\s+-\s+Topic$/i, "").replace(/VEVO$/i, "").replace(/\s*Official$/i, "").trim();
+  let artist = channel.trim();
+  for (const suffix of [" - Topic", "VEVO", "Official"])
+    if (artist.toLowerCase().endsWith(suffix.toLowerCase())) artist = artist.slice(0, -suffix.length).trim();
   return { title, artist };
 }
