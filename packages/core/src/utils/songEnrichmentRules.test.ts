@@ -123,6 +123,24 @@ describe("decideEnrichment — a recording artist who wrote the song", () => {
   });
 });
 
+describe("decideEnrichment — traditional songs", () => {
+  it("takes Traditional when both models are fairly sure of it", () => {
+    const d = decideEnrichment(base({ gpt: { composers: med(["Traditional"]) }, claude: { composers: hi(["Traditional"]) } }));
+    expect(d.composers).toEqual(["Traditional"]);
+    expect(d.lyricists).toEqual(["Traditional"]);
+  });
+  it("keeps the words blank when a model names who wrote them", () => {
+    const d = decideEnrichment(base({ gpt: { composers: hi(["Traditional"]), lyricists: med(["Rory Cooney"]) }, claude: { composers: med(["Traditional"]) } }));
+    expect(d.composers).toEqual(["Traditional"]);
+    expect(d.lyricists).toBeUndefined();
+  });
+  it("still needs both models, each at least fairly sure, and nobody else named", () => {
+    expect(decideEnrichment(base({ gpt: { composers: hi(["Traditional"]) }, claude: { composers: { v: ["Traditional"], c: "low" as const } } })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ gpt: { composers: hi(["Traditional"]) }, claude: null })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ gpt: { composers: med(["Traditional"]) }, claude: { composers: med(["Traditional", "Abraham Zevi Idelsohn"]) } })).composers).toBeUndefined();
+  });
+});
+
 describe("withoutMisfitForms", () => {
   it("drops Hymn and Worship song from spirituals only", () => {
     expect(withoutMisfitForms(["Hymn", "Worship song", "Call and response"], ["Spiritual"])).toEqual(["Call and response"]);

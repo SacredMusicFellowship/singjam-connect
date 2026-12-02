@@ -92,6 +92,8 @@ const norm = (s: string) =>
 const value = <T>(f: ModelField<T>, levels: Confidence[]): T | null =>
   f && f.v !== null && f.v !== undefined && (!Array.isArray(f.v) || f.v.length) && levels.includes(f.c) ? f.v : null;
 
+const isTraditional = (names: string[]) => names.length === 1 && norm(names[0]) === "traditional";
+
 const sameNames = (a: string[], b: string[]) =>
   a.length === b.length && [...a].map(norm).sort().join("|") === [...b].map(norm).sort().join("|");
 
@@ -165,6 +167,11 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   } else if (gComp && cComp && sameNames(gComp, cComp)) {
     out.composers = gComp;
     out.lyricists = lyricistsFor(gComp);
+  } else if (gSure && cSure && isTraditional(gSure) && isTraditional(cSure)) {
+    // "Traditional" can't be misremembered the way a name can, so both models
+    // fairly sure of it is enough (Gower Wassail, Down by the Bay).
+    out.composers = ["Traditional"];
+    out.lyricists = lyricistsFor(["Traditional"]);
   } else if (artistWroteIt) {
     out.composers = gSure!;
     out.lyricists = lyricistsFor(gSure!);
