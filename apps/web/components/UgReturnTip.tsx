@@ -79,7 +79,11 @@ export default function UgReturnTip() {
       <div className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-lg">
         <span className="shrink-0 pt-0.5"><UltimateGuitarIcon /></span>
         <p className="flex-1 text-xs text-zinc-600">
-          Opening another chart? Tap the back arrow <em>inside UG</em> first, or the Ultimate Guitar app will open the same song again.
+          Opening another chart? First tap the back arrow{" "}
+          <svg className="inline h-3.5 w-3.5 align-[-2px] text-zinc-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+          </svg>{" "}
+          inside the Ultimate Guitar app, or it will open the same song again.
         </p>
         <button onClick={dismiss} className="shrink-0 text-xs font-medium text-amber-600 hover:text-amber-500">
           Got it
