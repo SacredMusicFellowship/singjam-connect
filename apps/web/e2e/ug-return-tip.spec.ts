@@ -41,7 +41,7 @@ test.describe("Ultimate Guitar return tip", () => {
     await admin.from("songs").delete().eq("id", song.id);
   });
 
-  test("on a phone, the tip shows after coming back from a UG chart, and Got it hides it for good", async ({ page }, testInfo) => {
+  test("on a phone, the tip shows after coming back from a UG chart; close hides it once, and it can be turned off for good", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === "desktop-chrome", "Phones and tablets only");
     await openPage(page, `/songs/${song.slug}`);
     await expect(page.getByText(TIP)).toHaveCount(0);
@@ -51,11 +51,18 @@ test.describe("Ultimate Guitar return tip", () => {
 
     await leaveAndComeBack(page);
     await expect(page.getByText(TIP)).toBeVisible();
-    await page.getByRole("button", { name: "Got it" }).click();
+    await page.getByRole("button", { name: "Close" }).click();
     await expect(page.getByText(TIP)).toHaveCount(0);
 
     await openChart(page);
     await leaveAndComeBack(page);
+    await expect(page.getByText(TIP)).toBeVisible();
+    await page.getByRole("button", { name: "Don't show this again" }).click();
+    await expect(page.getByText(TIP)).toHaveCount(0);
+
+    await openChart(page);
+    await leaveAndComeBack(page);
+    await expect(page.getByText(TIP)).toHaveCount(0);
     await page.reload();
     await expect(page.getByTitle("Chord chart").filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText(TIP)).toHaveCount(0);

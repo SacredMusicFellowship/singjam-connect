@@ -15,6 +15,14 @@ function readTrip(): UgTrip | null {
   }
 }
 
+function dismissedForGood(): boolean {
+  try {
+    return !!localStorage.getItem(DISMISSED_KEY);
+  } catch {
+    return false;
+  }
+}
+
 function writeTrip(trip: UgTrip | null) {
   try {
     if (trip) sessionStorage.setItem(TRIP_KEY, JSON.stringify(trip));
@@ -30,15 +38,12 @@ export default function UgReturnTip() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches) return;
-    try {
-      if (localStorage.getItem(DISMISSED_KEY)) return;
-    } catch {}
+    if (!window.matchMedia("(pointer: coarse)").matches || dismissedForGood()) return;
 
     const check = () => {
       if (!ugReturnTipDue(readTrip(), Date.now())) return;
       writeTrip(null);
-      setShow(true);
+      if (!dismissedForGood()) setShow(true);
     };
     const onLeave = () => {
       const trip = readTrip();
@@ -67,7 +72,7 @@ export default function UgReturnTip() {
 
   if (!show) return null;
 
-  function dismiss() {
+  function dontShowAgain() {
     setShow(false);
     try {
       localStorage.setItem(DISMISSED_KEY, "1");
@@ -76,17 +81,24 @@ export default function UgReturnTip() {
 
   return (
     <div role="status" className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-md sm:bottom-6">
-      <div className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-lg">
+      <div className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-white py-2.5 pl-3 pr-2 shadow-lg">
         <span className="shrink-0 pt-0.5"><UltimateGuitarIcon /></span>
-        <p className="flex-1 text-xs text-zinc-600">
-          Opening another chart? First tap the back arrow{" "}
-          <svg className="inline h-3.5 w-3.5 align-[-2px] text-zinc-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-          </svg>{" "}
-          inside the Ultimate Guitar app, or it will open the same song again.
-        </p>
-        <button onClick={dismiss} className="shrink-0 text-xs font-medium text-amber-600 hover:text-amber-500">
-          Got it
+        <div className="flex-1">
+          <p className="text-xs text-zinc-600">
+            Opening another chart? First tap the back arrow{" "}
+            <svg className="inline h-3.5 w-3.5 align-[-2px] text-zinc-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+            </svg>{" "}
+            inside the Ultimate Guitar app, or it will open the same song again.
+          </p>
+          <button onClick={dontShowAgain} className="mt-1.5 text-xs font-medium text-amber-600 hover:text-amber-500">
+            Don&apos;t show this again
+          </button>
+        </div>
+        <button onClick={() => setShow(false)} aria-label="Close" className="shrink-0 rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
     </div>

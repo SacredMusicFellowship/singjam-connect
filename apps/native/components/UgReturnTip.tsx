@@ -29,21 +29,26 @@ export default function UgReturnTip() {
 
   if (!show) return null;
 
-  function dismiss() {
+  function dontShowAgain() {
     setShow(false);
     AsyncStorage.setItem(DISMISSED_KEY, '1').catch(() => {});
   }
 
   return (
     <View
-      className="absolute left-4 right-4 flex-row items-start rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-lg"
+      className="absolute left-4 right-4 flex-row items-start rounded-xl border border-zinc-200 bg-white py-2.5 pl-3 pr-2 shadow-lg"
       style={{ bottom: insets.bottom + 64 }}
     >
-      <Text className="flex-1 text-xs text-zinc-600 mr-3">
-        Opening another chart? First tap the back arrow <Ionicons name="chevron-back" size={13} color="#27272a" /> inside the Ultimate Guitar app, or it will open the same song again.
-      </Text>
-      <TouchableOpacity onPress={dismiss} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        <Text className="text-xs font-medium text-amber-600">Got it</Text>
+      <View className="flex-1 mr-2">
+        <Text className="text-xs text-zinc-600">
+          Opening another chart? First tap the back arrow <Ionicons name="chevron-back" size={13} color="#27272a" /> inside the Ultimate Guitar app, or it will open the same song again.
+        </Text>
+        <TouchableOpacity onPress={dontShowAgain} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} className="mt-1.5 self-start">
+          <Text className="text-xs font-medium text-amber-600">{"Don't show this again"}</Text>
+        </TouchableOpacity>
+      </View>
+      <TouchableOpacity onPress={() => setShow(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Close">
+        <Ionicons name="close" size={18} color="#a1a1aa" />
       </TouchableOpacity>
     </View>
   );
