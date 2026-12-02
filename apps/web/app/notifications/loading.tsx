@@ -1,7 +1,10 @@
 export default function NotificationsLoading() {
   return (
     <div className="space-y-5 max-w-lg">
-      <h1 className="text-xl font-semibold">Notifications</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">Notifications</h1>
+        <div className="h-4 w-14 animate-pulse rounded bg-zinc-100" />
+      </div>
       <div className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white overflow-hidden">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex items-start gap-3 px-4 py-3.5">

@@ -138,7 +138,21 @@ export default function NotificationsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Notifications', headerTintColor: '#d97706' }} />
+      <Stack.Screen
+        options={{
+          title: 'Notifications',
+          headerTintColor: '#d97706',
+          headerRight: () => (
+            <TouchableOpacity
+              onPress={() => router.push('/account' as any)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Notification settings"
+            >
+              <Ionicons name="settings-outline" size={22} color="#d97706" />
+            </TouchableOpacity>
+          ),
+        }}
+      />
       <ContentContainer style={{ backgroundColor: 'white' }}>
       <View className="flex-1 bg-white">
         {loading ? (
