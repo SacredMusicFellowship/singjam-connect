@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 import { openPage } from "./support/signIn";
 import { admin, createFreshMember, deleteMember, unsubscribeLink } from "./support/supabase";
 
-test("an email's unsubscribe link turns off that category's email without signing in", async ({ page }) => {
+test("an email's unsubscribe link turns off that category's email without signing in, and Undo turns it back on", async ({ page }) => {
   const member = await createFreshMember();
   try {
     await openPage(page, unsubscribeLink(member.id, "sets"));
@@ -16,6 +16,12 @@ test("an email's unsubscribe link turns off that category's email without signin
     await expect
       .poll(async () => (await admin.from("notification_preferences").select("sets_email, jams_email").eq("user_id", member.id)).data)
       .toEqual([{ sets_email: false, jams_email: true }]);
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("heading", { name: "You're subscribed again" })).toBeVisible();
+    await expect
+      .poll(async () => (await admin.from("notification_preferences").select("sets_email").eq("user_id", member.id)).data)
+      .toEqual([{ sets_email: true }]);
   } finally {
     await deleteMember(member.id);
   }

@@ -14,11 +14,11 @@ const oneClick = (token: string) =>
     body: "List-Unsubscribe=One-Click",
   });
 
-const fromPage = (token: string) =>
+const fromPage = (token: string, body = "from=page") =>
   new NextRequest(`https://singjam.org/api/unsubscribe?token=${encodeURIComponent(token)}`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: "from=page",
+    body,
   });
 
 beforeEach(() => {
@@ -41,6 +41,18 @@ describe("POST /api/unsubscribe", () => {
     const res = await POST(fromPage(token));
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`https://singjam.org/unsubscribe?token=${encodeURIComponent(token)}&done=1`);
+  });
+
+  it("turns the email back on when the page's Undo is pressed", async () => {
+    const token = signUnsubscribeToken("u1", "sets");
+    const res = await POST(fromPage(token, "from=page&undo=1"));
+    expect(mockUpsert.mock.calls[0][0]).toMatchObject({ user_id: "u1", sets_email: true });
+    expect(res.headers.get("location")).toBe(`https://singjam.org/unsubscribe?token=${encodeURIComponent(token)}&undone=1`);
+  });
+
+  it("ignores undo from anything but the page", async () => {
+    await POST(fromPage(signUnsubscribeToken("u1", "sets"), "undo=1"));
+    expect(mockUpsert.mock.calls[0][0]).toMatchObject({ sets_email: false });
   });
 
   it("rejects a forged token and changes nothing", async () => {
