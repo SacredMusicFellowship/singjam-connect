@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import SubmitSongForm from "@/components/SubmitSongForm";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useSongCardActions } from "@/hooks/useSongCardActions";
-import { matchedAlternateTitles, loadSongFilterMeta, searchCountLabel } from "@singjam/core";
+import { matchedAlternateTitles, loadSongFilterMeta, parseRecordingLink, searchCountLabel, splitTitleArtist } from "@singjam/core";
 import { useSongSearch } from "@/hooks/useSongSearch";
 import { useBrowseSongs, type BrowseFilters } from "@/hooks/useBrowseSongs";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
@@ -63,7 +63,46 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
 
   // "Show all" loads every match for the current query; a new query starts at 50 again.
   const [showAll, setShowAll] = useUrlParam("all");
-  const { results, total: searchTotal, entityRows, loading, error: searchError } = useSongSearch(q, { limit: showAll ? 2000 : 50, debounceMs: 200, entities: true });
+
+  // A pasted YouTube or Spotify link is searched by the title it names; "Title -
+  // Artist" or "Title by Artist" is searched by its title once the whole query
+  // finds nothing ("Stand by Me" stays whole). Both fill the add form.
+  const link = useMemo(() => parseRecordingLink(q.trim()), [q]);
+  const [linked, setLinked] = useState<{ url: string; title: string | null; artist: string | null } | null>(null);
+  useEffect(() => {
+    if (!link) return;
+    let live = true;
+    fetch(`/api/songs/by-link?${new URLSearchParams({ link: link.url })}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((j) => { if (live) setLinked({ url: link.url, title: j?.title ?? null, artist: j?.artist ?? null }); });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link?.url]);
+  const linkInfo = link && linked?.url === link.url ? linked : null;
+  const split = useMemo(() => (link ? null : splitTitleArtist(q)), [q, link]);
+  const [splitFor, setSplitFor] = useState<string | null>(null);
+  const usingSplit = !!split && splitFor === q;
+  const searchQ = link ? linkInfo?.title ?? "" : usingSplit ? split!.title : q;
+  const { results, total: searchTotal, entityRows, loading, error: searchError, resultQuery } = useSongSearch(searchQ, { limit: showAll ? 2000 : 50, debounceMs: 200, entities: true });
+  const foundNothing = !loading && !!searchQ.trim() && resultQuery === searchQ.trim() && results.length === 0 && entityRows.length === 0;
+  useEffect(() => {
+    if (foundNothing && split && !usingSplit) setSplitFor(q);
+  }, [foundNothing, split, usingSplit, q]);
+  const [suggestions, setSuggestions] = useState<{ for: string; titles: string[] } | null>(null);
+  useEffect(() => {
+    if (!foundNothing || (split && !usingSplit)) return;
+    let live = true;
+    supabase.rpc("similar_song_titles", { q: searchQ }).then(({ data }) => {
+      if (live) setSuggestions({ for: searchQ, titles: ((data ?? []) as { title: string }[]).map((r) => r.title) });
+    });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foundNothing, searchQ, usingSplit]);
+  const didYouMean = foundNothing && suggestions?.for === searchQ ? suggestions.titles : [];
+  const prefill = link
+    ? { title: linkInfo?.title ?? "", artist: linkInfo?.artist ?? "", versionUrl: link.url }
+    : usingSplit ? { title: split!.title, artist: split!.artist, versionUrl: "" } : { title: q.trim(), artist: "", versionUrl: "" };
 
   const hierarchy = useTagHierarchy();
   const filters = useSongFilters(filterMeta, "popularity", hierarchy);
@@ -239,7 +278,19 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
             ))}
             {!loading && sortedSearch.length === 0 ? (
               <div className="rounded-2xl border border-zinc-200 p-5 text-sm text-zinc-600">
-                {results.length > 0 ? "No results match the active filters." : "No songs found."}
+                {link && !linkInfo ? "Looking up that link…" : results.length > 0 ? "No results match the active filters." : "No songs found."}
+                {results.length === 0 && didYouMean.length > 0 && (
+                  <p className="mt-2">
+                    Did you mean{" "}
+                    {didYouMean.map((t, i) => (
+                      <span key={t}>
+                        {i > 0 && (i === didYouMean.length - 1 ? " or " : ", ")}
+                        <button type="button" onClick={() => { setQ(t); setShowAll(null); }} className="font-medium text-zinc-900 underline underline-offset-2">{t}</button>
+                      </span>
+                    ))}
+                    ?
+                  </p>
+                )}
               </div>
             ) : null}
             {results.length < searchTotal && (
@@ -303,7 +354,7 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
         )}
       </div>
 
-      {currentUser && <SubmitSongForm defaultTitle={q.trim()} />}
+      {currentUser && <SubmitSongForm defaultTitle={prefill.title} defaultArtist={prefill.artist} defaultVersionUrl={prefill.versionUrl} />}
     </div>
   );
 }
