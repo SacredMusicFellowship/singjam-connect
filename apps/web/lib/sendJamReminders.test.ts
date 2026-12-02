@@ -192,14 +192,14 @@ describe("sendJamReminders", () => {
     expect(everyoneOff._mockInsert).toHaveBeenCalledWith({ jam_id: "jam-1", reminder_type: "24h" });
   });
 
-  it("adds the unsubscribe footer and one-click headers", async () => {
+  it("adds the settings footer and one-click unsubscribe headers", async () => {
     const admin = makeAdmin({ jams: [BASE_JAM] });
     const resend = makeResend();
 
     await sendJamReminders(admin, resend);
 
     const [email] = resend.batch.send.mock.calls[0][0];
-    expect(email.html).toContain("/unsubscribe?token=host-1.jams.");
+    expect(email.html).toContain("/account#notifications");
     expect(email.headers["List-Unsubscribe"]).toMatch(/^<https:\/\/singjam\.org\/api\/unsubscribe\?token=host-1\.jams\./);
     expect(email.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });

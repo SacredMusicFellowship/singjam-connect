@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 const { mockUpsert } = vi.hoisted(() => ({ mockUpsert: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ supabaseAdmin: () => ({ from: () => ({ upsert: mockUpsert }) }) }));
 
-import { POST } from "./route";
+import { GET, POST } from "./route";
 import { signUnsubscribeToken } from "@/lib/unsubscribeToken";
 
 const oneClick = (token: string) =>
@@ -46,6 +46,16 @@ describe("POST /api/unsubscribe", () => {
   it("rejects a forged token and changes nothing", async () => {
     const res = await POST(oneClick("u1.jams.forged"));
     expect(res.status).toBe(400);
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/unsubscribe", () => {
+  it("sends a mail app that opens the link to the confirm page and changes nothing", async () => {
+    const token = signUnsubscribeToken("u1", "sets");
+    const res = await GET(new NextRequest(`https://singjam.org/api/unsubscribe?token=${encodeURIComponent(token)}`));
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`https://singjam.org/unsubscribe?token=${encodeURIComponent(token)}`);
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 });

@@ -35,8 +35,9 @@ describe("prepareMemberEmails", () => {
 
   it("puts the footer inside the body and links a token for the email's category", async () => {
     const [out] = await prepareMemberEmails(adminWith([]), [{ userId: "u1", kind: "chart_review", email: email("a@example.com") }]);
-    expect(out.html).toMatch(/Unsubscribe<\/a> · <a href="https:\/\/singjam\.org\/account#notifications"[^>]*>Notification settings<\/a><\/p>\n<\/body>/);
-    const token = /unsubscribe\?token=([^"]+)"/.exec(out.html!)![1];
+    expect(out.html).toMatch(/is on in your SingJam settings\. <a href="https:\/\/singjam\.org\/account#notifications"[^>]*>Notification settings<\/a><\/p>\n<\/body>/);
+    expect(out.html).not.toContain("Unsubscribe");
+    const token = /unsubscribe\?token=([^>]+)>/.exec((out as any).headers["List-Unsubscribe"])![1];
     expect(readUnsubscribeToken(token)).toEqual({ userId: "u1", category: "contributions" });
     expect((out as any).headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
