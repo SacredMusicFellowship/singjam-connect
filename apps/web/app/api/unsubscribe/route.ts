@@ -30,3 +30,10 @@ export async function POST(request: NextRequest) {
     ? NextResponse.redirect(new URL(`/unsubscribe?token=${encodeURIComponent(token!)}&done=1`, request.url), 303)
     : NextResponse.json({ ok: true });
 }
+
+// Mail apps that open the List-Unsubscribe address instead of posting to it
+// land on the confirm page; nothing changes until the member presses the button.
+export async function GET(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get("token") ?? "";
+  return NextResponse.redirect(new URL(`/unsubscribe?token=${encodeURIComponent(token)}`, request.url), 303);
+}

@@ -37,15 +37,14 @@ function withFooter(email: CreateEmailOptions, kind: NotificationKind, userId: s
   const category = notificationCategory(kind);
   if (category === "always") return email;
   const token = signUnsubscribeToken(userId, category);
-  const unsubscribeUrl = `${SITE_URL}/unsubscribe?token=${token}`;
   const oneClickUrl = `${SITE_URL}/api/unsubscribe?token=${token}`;
   const settingsUrl = `${SITE_URL}/account#notifications`;
   const label = NOTIFICATION_CATEGORY_LABELS[category].title;
-  const footer = `<p style="margin-top:24px;font-size:12px;line-height:1.5;color:#a1a1aa">You get this email because email for “${label}” is on in your SingJam settings. <a href="${unsubscribeUrl}" style="color:#a1a1aa">Unsubscribe</a> · <a href="${settingsUrl}" style="color:#a1a1aa">Notification settings</a></p>`;
+  const footer = `<p style="margin-top:24px;font-size:12px;line-height:1.5;color:#a1a1aa">You get this email because email for “${label}” is on in your SingJam settings. <a href="${settingsUrl}" style="color:#a1a1aa">Notification settings</a></p>`;
   const html = email.html
     ? email.html.includes("</body>") ? email.html.replace("</body>", `${footer}\n</body>`) : `${email.html}${footer}`
     : undefined;
-  const text = email.text ? `${email.text}\n\nTurn off email for “${label}”: ${unsubscribeUrl}` : undefined;
+  const text = email.text ? `${email.text}\n\nNotification settings: ${settingsUrl}` : undefined;
   return {
     ...email,
     ...(html ? { html } : {}),
