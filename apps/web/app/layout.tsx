@@ -6,6 +6,7 @@ import TopNav from "@/components/TopNav";
 import BottomNav from "@/components/BottomNav";
 import MobileHeaderProfile from "@/components/MobileHeaderProfile";
 import ProfileProvider from "@/components/ProfileProvider";
+import UgReturnTip from "@/components/UgReturnTip";
 import { devGuardOn } from "@/lib/devSafety";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         )}
         <ProfileProvider>
+        <UgReturnTip />
         <header className="sticky top-0 z-10 bg-slate-900">
           <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
             <Link href="/" className="flex items-center gap-2.5">

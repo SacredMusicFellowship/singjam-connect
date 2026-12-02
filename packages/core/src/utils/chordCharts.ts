@@ -12,6 +12,18 @@ export function isUltimateGuitarChartUrl(raw: string): boolean {
   return url.pathname.length > 1;
 }
 
+// The Ultimate Guitar app reopens the last chart unless you tap its own back
+// arrow first, so after someone opens a UG link and comes back we remind them,
+// unless they come back hours later.
+export const UG_RETURN_TIP_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+export type UgTrip = { openedAt: number; left: boolean };
+
+export function ugReturnTipDue(trip: UgTrip | null, now: number): boolean {
+  if (!trip || !trip.left) return false;
+  return now - trip.openedAt <= UG_RETURN_TIP_WINDOW_MS;
+}
+
 // Scores (sheet music) come from a short list of sites, or a PDF anywhere.
 // Song editors set them; members can't, so the list keeps out spam.
 const SCORE_SITES: { host: string; name: string }[] = [

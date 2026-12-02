@@ -52,7 +52,7 @@ import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
 import MySongNotes from '@/components/MySongNotes';
 import KeyPicker from '@/components/KeyPicker';
-import UgBackTip from '@/components/UgBackTip';
+import { noteUgTrip } from '@/lib/ugTrip';
 import RolePill from '@/components/RolePill';
 import MyKeyChip from '@/components/MyKeyChip';
 
@@ -118,6 +118,7 @@ type SongDetail = {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function openUrl(url: string) {
+  noteUgTrip(url);
   Linking.openURL(url).catch(() =>
     Alert.alert('Could not open link', 'Make sure you have a browser installed.')
   );
@@ -810,7 +811,6 @@ export default function SongDetailScreen() {
             onChanged={(url) => setSong((prev) => (prev ? { ...prev, chord_chart_url: url } : prev))}
           />
           {myConfidence && myUserId ? <MySongNotes songId={song.id} userId={myUserId} className="mt-3" /> : null}
-          {song.chord_chart_url ? <UgBackTip className="mt-3" /> : null}
         </View>
 
         {/* Songwriters */}

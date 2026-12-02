@@ -11,7 +11,6 @@ import { formatComposers } from "@/lib/formatComposers";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import SearchInput from "@/components/SearchInput";
 import SetSongRow from "@/components/SetSongRow";
-import UgBackTip from "@/components/UgBackTip";
 import {
   YoutubeIcon,
   SpotifyIcon,
@@ -1572,8 +1571,6 @@ export default function SetDetail({
             <p className="text-sm text-zinc-500">This set has no songs yet.</p>
           </div>
         )}
-
-        {songs.some((s) => s.songs.chord_chart_url) && <UgBackTip />}
 
         {songs.length > 0 && (
           <>
