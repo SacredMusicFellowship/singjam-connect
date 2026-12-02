@@ -9,6 +9,7 @@ import { jamHostMessageHtml } from "@/emails/jam-host-message";
 import { isJamCohost } from "@/lib/jamCohosts";
 import { guestTicketBuyers } from "@/lib/jamGuestBuyers";
 import { jamPathById } from "@/lib/shortRef";
+import { createNotification } from "@/lib/notifications";
 
 export async function POST(
   req: Request,
@@ -52,19 +53,20 @@ export async function POST(
     .single();
   const hostName = (hostProfile as any)?.display_name ?? (hostProfile as any)?.username ?? "Your host";
 
-  const jamUrl = `https://singjam.org${await jamPathById(jamId)}`;
+  const jamLink = await jamPathById(jamId);
+  const jamUrl = `https://singjam.org${jamLink}`;
   const jamName = jam.name ?? "Your jam";
 
   // Collect recipients — keyed by email to deduplicate. Members' settings can
   // switch these off; guests and invitees without an account have none.
   const recipientMap = new Map<string, string | null>(); // email → member id
 
-  // Always include attending RSVPs
+  // Always include everyone going or on the waitlist
   const { data: rsvps } = await admin
     .from("jam_rsvps")
     .select("user_id")
     .eq("jam_id", jamId)
-    .eq("status", "attending");
+    .in("status", ["attending", "waitlist"]);
 
   const rsvpIds = (rsvps ?? []).map((r) => r.user_id).filter((id) => id !== user.id);
 
@@ -123,5 +125,18 @@ export async function POST(
   if (sent === 0 && failed > 0) {
     return NextResponse.json({ error: "Your message couldn't be sent. Please try again." }, { status: 502 });
   }
+
+  // Every member also finds it in Notifications, whatever their email setting.
+  await Promise.all(
+    recipients.flatMap(([, userId]) => (userId ? [userId] : [])).map((userId) =>
+      createNotification({
+        userId,
+        type: "jam_message",
+        title: `${hostName} sent a message about ${jamName}`,
+        body: subject,
+        link: jamLink,
+      }).catch(() => {}),
+    ),
+  );
   return NextResponse.json({ sent, failed });
 }

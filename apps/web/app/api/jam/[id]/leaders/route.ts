@@ -84,6 +84,6 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const leader = (await jamLeaderRows(admin, jamId)).find((r) => r.id === leaderId);
   if (!leader) return NextResponse.json({ error: "Leader not found" }, { status: 404 });
 
-  await removeJamLeader(admin, leader, { notifyHost: false });
+  await removeJamLeader(admin, leader, { removedBy: "host" });
   return NextResponse.json({ ok: true });
 }

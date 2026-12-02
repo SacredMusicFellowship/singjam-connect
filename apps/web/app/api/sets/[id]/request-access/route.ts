@@ -60,28 +60,33 @@ export async function POST(
   const setName = (set as any).name;
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";
   const setUrl = `${baseUrl}${await setPathById(setId)}`;
-  const ownerId = (set as any).owner_user_id;
+  // The owner and co-owners can approve, so all of them hear about it.
+  const { data: coOwners } = await admin
+    .from("set_collaborators")
+    .select("user_id")
+    .eq("set_id", setId)
+    .eq("status", "accepted")
+    .eq("role", "co-owner");
+  const approverIds = [...new Set([(set as any).owner_user_id, ...(coOwners ?? []).map((c: any) => c.user_id)])].filter(Boolean) as string[];
+  const title = `${requesterName} wants access to "${setName}"`;
 
-  await createNotification({
-    userId: ownerId,
-    type: "set_access_request",
-    title: `${requesterName} wants access to "${setName}"`,
-    link: `/set/${setId}`,
-  });
+  for (const approverId of approverIds) {
+    await createNotification({ userId: approverId, type: "set_access_request", title, link: `/set/${setId}` });
 
-  const { data: ownerAuth } = await admin.auth.admin.getUserById(ownerId);
-  const ownerEmail = ownerAuth.user?.email;
-  if (ownerEmail) {
-    await sendMemberEmail(admin, {
-      userId: ownerId,
-      kind: "set_access_request",
-      email: {
-        from: FROM_ADDRESS,
-        to: ownerEmail,
-        subject: `${requesterName} wants access to "${setName}"`,
-        html: setAccessRequestHtml({ requesterName, setName, setUrl }),
-      },
-    });
+    const { data: approverAuth } = await admin.auth.admin.getUserById(approverId);
+    const approverEmail = approverAuth.user?.email;
+    if (approverEmail) {
+      await sendMemberEmail(admin, {
+        userId: approverId,
+        kind: "set_access_request",
+        email: {
+          from: FROM_ADDRESS,
+          to: approverEmail,
+          subject: title,
+          html: setAccessRequestHtml({ requesterName, setName, setUrl }),
+        },
+      });
+    }
   }
 
   return NextResponse.json({ ok: true });

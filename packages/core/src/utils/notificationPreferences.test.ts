@@ -27,6 +27,12 @@ describe("shouldDeliver", () => {
     expect(shouldDeliver(off, "jam_updated", "push")).toBe(true);
     expect(shouldDeliver(off, "jam_cancelled", "email")).toBe(true);
   });
+
+  it("always tells you a seat opened up or you were taken off as a leader", () => {
+    const off = { jams_push: false, jams_email: false, hosting_push: false, hosting_email: false };
+    expect(shouldDeliver(off, "jam_waitlist_promoted", "push")).toBe(true);
+    expect(shouldDeliver(off, "jam_leader_removed", "email")).toBe(true);
+  });
 });
 
 describe("notificationCategory", () => {
@@ -34,6 +40,7 @@ describe("notificationCategory", () => {
     expect(notificationCategory("jam_reminder")).toBe("jams");
     expect(notificationCategory("jam_rsvp")).toBe("hosting");
     expect(notificationCategory("invite_declined")).toBe("hosting");
+    expect(notificationCategory("jam_rsvp_cancelled")).toBe("hosting");
     expect(notificationCategory("set_collaborator_added")).toBe("sets");
     expect(notificationCategory("chart_review")).toBe("contributions");
   });

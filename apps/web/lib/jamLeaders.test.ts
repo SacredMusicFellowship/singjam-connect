@@ -286,7 +286,7 @@ describe("removeJamLeader", () => {
       profiles: [{ data: [{ id: "member-1", display_name: "Maria" }] }],
     });
 
-    await removeJamLeader(admin, { ...LEADER_ROW, added_by: "official-2" } as JamLeaderRow, { notifyHost: true });
+    await removeJamLeader(admin, { ...LEADER_ROW, added_by: "official-2" } as JamLeaderRow, { removedBy: "self" });
 
     expect(calls.ticket_orders[0].update).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
     expect(calls.jam_rsvps[0].update).toHaveBeenCalledWith({ status: "cancelled", waitlist_position: null });
@@ -301,15 +301,32 @@ describe("removeJamLeader", () => {
       jams: [{ data: OFFICIAL }],
       profiles: [{ data: [{ id: "member-1", display_name: "Maria" }] }],
     });
-    await removeJamLeader(admin, { ...LEADER_ROW, role: "weaver" } as JamLeaderRow, { notifyHost: true });
+    await removeJamLeader(admin, { ...LEADER_ROW, role: "weaver" } as JamLeaderRow, { removedBy: "self" });
     expect(mockNotify.mock.calls[0][0].title).toBe("Maria can't make it as a Community Weaver at Fall Sing");
   });
 
-  it("keeps the seat of a leader who also bought a ticket", async () => {
-    const { admin, calls } = adminWith({ ticket_orders: [{ error: null }, { count: 1 }] });
-    await removeJamLeader(admin, LEADER_ROW as JamLeaderRow, { notifyHost: false });
+  it("keeps the seat of a leader who also bought a ticket, and tells them the host took them off", async () => {
+    const { admin, calls } = adminWith({ ticket_orders: [{ count: 1 }], jams: [{ data: OFFICIAL }] });
+    await removeJamLeader(admin, { ...LEADER_ROW, order_id: null } as JamLeaderRow, { removedBy: "host" });
     expect(calls.jam_rsvps).toBeUndefined();
+    expect(mockNotify).toHaveBeenCalledTimes(1);
+    expect(mockNotify.mock.calls[0][0]).toMatchObject({
+      userId: "member-1",
+      type: "jam_leader_removed",
+      title: "You're no longer leading at Fall Sing",
+      body: "The host made this change. Your own ticket still stands.",
+      email: true,
+    });
+  });
+
+  it("emails a leader without an account when the host takes them off", async () => {
+    const { admin } = adminWith({ ticket_orders: [{ error: null }], jams: [{ data: OFFICIAL }] });
+    await removeJamLeader(admin, { ...LEADER_ROW, user_id: null, email: "guest@example.com", role: "weaver" } as JamLeaderRow, { removedBy: "host" });
     expect(mockNotify).not.toHaveBeenCalled();
+    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
+      to: "guest@example.com",
+      subject: "You're no longer a Community Weaver at Fall Sing",
+    }));
   });
 });
 
