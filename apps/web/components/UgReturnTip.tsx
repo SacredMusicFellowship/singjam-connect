@@ -81,7 +81,7 @@ export default function UgReturnTip() {
         <p className="flex-1 text-xs text-zinc-600">
           Opening another chart? First tap the back arrow{" "}
           <svg className="inline h-3.5 w-3.5 align-[-2px] text-zinc-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
           </svg>{" "}
           inside the Ultimate Guitar app, or it will open the same song again.
         </p>

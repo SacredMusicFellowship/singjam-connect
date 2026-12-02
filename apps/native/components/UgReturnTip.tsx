@@ -40,7 +40,7 @@ export default function UgReturnTip() {
       style={{ bottom: insets.bottom + 64 }}
     >
       <Text className="flex-1 text-xs text-zinc-600 mr-3">
-        Opening another chart? First tap the back arrow <Ionicons name="arrow-back" size={13} color="#27272a" /> inside the Ultimate Guitar app, or it will open the same song again.
+        Opening another chart? First tap the back arrow <Ionicons name="chevron-back" size={13} color="#27272a" /> inside the Ultimate Guitar app, or it will open the same song again.
       </Text>
       <TouchableOpacity onPress={dismiss} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
         <Text className="text-xs font-medium text-amber-600">Got it</Text>
