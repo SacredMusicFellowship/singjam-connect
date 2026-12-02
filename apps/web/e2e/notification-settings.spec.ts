@@ -22,3 +22,10 @@ test("a member switches one category's email off on the Account page and it stay
   await expect(page.getByRole("switch", { name: "Sets email" })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("switch", { name: "Invites and jams you're going to email" })).toHaveAttribute("aria-checked", "true");
 });
+
+test("the profile page's Notification settings button opens the switches", async ({ page, freshMember }) => {
+  await openPage(page, "/profile");
+  await page.getByRole("link", { name: "Notification settings" }).click();
+  await expect(page).toHaveURL(/\/account#notifications$/);
+  await expect(page.getByRole("switch", { name: "Jams you host push" })).toBeVisible();
+});
