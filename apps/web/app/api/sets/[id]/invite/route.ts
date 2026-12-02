@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveApiUser } from "@/lib/supabase/apiUser";
 import { resend, FROM_ADDRESS } from "@/lib/resend";
 import { createNotification } from "@/lib/notifications";
+import { sendMemberEmail } from "@/lib/memberEmail";
 import { setCollaboratorInviteHtml, setCollaboratorNonMemberInviteHtml } from "@/emails/set-invite";
 import { setPathById } from "@/lib/shortRef";
 import { findAuthUserByEmail } from "@/lib/authUsers";
@@ -89,11 +90,15 @@ export async function POST(
     const { data: authData } = await admin.auth.admin.getUserById(inviteeUserId);
     const email = authData.user?.email;
     if (email) {
-      await resend.emails.send({
-        from: FROM_ADDRESS,
-        to: email,
-        subject: `${inviterName} added you to "${setName}"`,
-        html: setCollaboratorInviteHtml({ inviterName, inviteeName, setName, role: collaboratorRole, setUrl }),
+      await sendMemberEmail(admin, {
+        userId: inviteeUserId,
+        kind: "set_collaborator_added",
+        email: {
+          from: FROM_ADDRESS,
+          to: email,
+          subject: `${inviterName} added you to "${setName}"`,
+          html: setCollaboratorInviteHtml({ inviterName, inviteeName, setName, role: collaboratorRole, setUrl }),
+        },
       });
     }
 

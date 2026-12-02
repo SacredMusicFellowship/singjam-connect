@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
-import { resend, FROM_ADDRESS } from "@/lib/resend";
+import { FROM_ADDRESS } from "@/lib/resend";
+import { sendMemberEmail } from "@/lib/memberEmail";
 import { createNotification } from "@/lib/notifications";
 import { setAccessRequestHtml } from "@/emails/set-access-request";
 import { setPathById } from "@/lib/shortRef";
@@ -71,11 +72,15 @@ export async function POST(
   const { data: ownerAuth } = await admin.auth.admin.getUserById(ownerId);
   const ownerEmail = ownerAuth.user?.email;
   if (ownerEmail) {
-    await resend.emails.send({
-      from: FROM_ADDRESS,
-      to: ownerEmail,
-      subject: `${requesterName} wants access to "${setName}"`,
-      html: setAccessRequestHtml({ requesterName, setName, setUrl }),
+    await sendMemberEmail(admin, {
+      userId: ownerId,
+      kind: "set_access_request",
+      email: {
+        from: FROM_ADDRESS,
+        to: ownerEmail,
+        subject: `${requesterName} wants access to "${setName}"`,
+        html: setAccessRequestHtml({ requesterName, setName, setUrl }),
+      },
     });
   }
 

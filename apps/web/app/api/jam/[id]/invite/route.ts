@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseFromBearer } from "@/lib/supabase/bearer";
 import { resend, FROM_ADDRESS } from "@/lib/resend";
 import { createNotification } from "@/lib/notifications";
+import { sendMemberEmail } from "@/lib/memberEmail";
 import { memberInviteHtml, nonMemberInviteHtml } from "@/emails/jam-invite";
 import { findAuthUserByEmail } from "@/lib/authUsers";
 import { formatJamTime } from "@/lib/formatJamTime";
@@ -127,11 +128,15 @@ export async function POST(
     const jamUrl = `${baseUrl}${await jamPathById(jamId)}?invite=${token}`;
 
     if (email) {
-      await resend.emails.send({
-        from: FROM_ADDRESS,
-        to: email,
-        subject: `${inviterName} invited you to ${jamName}`,
-        html: memberInviteHtml({ inviterName, inviteeName, jamName, startsAt, jamUrl }),
+      await sendMemberEmail(admin, {
+        userId: inviteeUserId,
+        kind: "jam_invite",
+        email: {
+          from: FROM_ADDRESS,
+          to: email,
+          subject: `${inviterName} invited you to ${jamName}`,
+          html: memberInviteHtml({ inviterName, inviteeName, jamName, startsAt, jamUrl }),
+        },
       });
     }
 

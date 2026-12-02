@@ -1,3 +1,4 @@
+import { shouldDeliver, type NotificationKind } from "@singjam/core";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sideEffectsBlocked } from "@/lib/devSafety";
 
@@ -17,26 +18,34 @@ export async function createNotification({
   link,
 }: {
   userId: string;
-  type: string;
+  type: NotificationKind;
   title: string;
   body?: string;
   link?: string;
 }) {
   // Both halves reach real people: the row shows in their inbox in the app,
-  // and the push lands on their phone.
+  // and the push lands on their phone. The member's settings can stop the
+  // push, never the row.
   if (sideEffectsBlocked(`notification to ${userId}`)) return;
   const admin = supabaseAdmin();
   await admin.from("notifications").insert({ user_id: userId, type, title, body, link });
-  await sendPush(admin, { userId, title, body, link });
+  await sendPush(admin, { userId, type, title, body, link });
 }
 
 // Push delivery is best-effort — the notifications row is the source of truth,
 // so failures here must never surface to createNotification's callers.
 async function sendPush(
   admin: ReturnType<typeof supabaseAdmin>,
-  { userId, title, body, link }: { userId: string; title: string; body?: string; link?: string }
+  { userId, type, title, body, link }: { userId: string; type: NotificationKind; title: string; body?: string; link?: string }
 ) {
   try {
+    const { data: prefs } = await admin
+      .from("notification_preferences")
+      .select("jams_push, sets_push, contributions_push")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!shouldDeliver(prefs, type, "push")) return;
+
     const { data: tokens } = await admin
       .from("push_tokens")
       .select("token")

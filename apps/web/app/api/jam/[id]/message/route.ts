@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { canManageJam } from "@/lib/jamAuthz";
 import { EVENTS_FROM_ADDRESS } from "@/lib/resend";
 import { sendBulkEmail } from "@/lib/sendBulkEmail";
+import { prepareMemberEmails } from "@/lib/memberEmail";
 import { jamHostMessageHtml } from "@/emails/jam-host-message";
 import { isJamCohost } from "@/lib/jamCohosts";
 import { guestTicketBuyers } from "@/lib/jamGuestBuyers";
@@ -54,8 +55,9 @@ export async function POST(
   const jamUrl = `https://singjam.org${await jamPathById(jamId)}`;
   const jamName = jam.name ?? "Your jam";
 
-  // Collect recipients — keyed by email to deduplicate
-  const recipientMap = new Map<string, string | null>(); // email → name
+  // Collect recipients — keyed by email to deduplicate. Members' settings can
+  // switch these off; guests and invitees without an account have none.
+  const recipientMap = new Map<string, string | null>(); // email → member id
 
   // Always include attending RSVPs
   const { data: rsvps } = await admin
@@ -73,14 +75,12 @@ export async function POST(
         admin.auth.admin.getUserById(userId),
       ]);
       const email = authData.user?.email;
-      if (email) {
-        recipientMap.set(email.toLowerCase(), (profile as any)?.display_name ?? (profile as any)?.username ?? null);
-      }
+      if (email) recipientMap.set(email.toLowerCase(), userId);
     })
   );
 
-  for (const [email, name] of await guestTicketBuyers(admin, jamId)) {
-    if (!recipientMap.has(email)) recipientMap.set(email, name);
+  for (const email of (await guestTicketBuyers(admin, jamId)).keys()) {
+    if (!recipientMap.has(email)) recipientMap.set(email, null);
   }
 
   // If "all_invited", also include pending invitees
@@ -94,14 +94,9 @@ export async function POST(
     await Promise.all(
       (pendingInvites ?? []).map(async (inv) => {
         if (inv.invited_user_id) {
-          const [{ data: profile }, { data: authData }] = await Promise.all([
-            admin.from("profiles").select("display_name, username").eq("id", inv.invited_user_id).single(),
-            admin.auth.admin.getUserById(inv.invited_user_id),
-          ]);
+          const { data: authData } = await admin.auth.admin.getUserById(inv.invited_user_id);
           const email = authData.user?.email?.toLowerCase();
-          if (email && !recipientMap.has(email)) {
-            recipientMap.set(email, (profile as any)?.display_name ?? (profile as any)?.username ?? null);
-          }
+          if (email && !recipientMap.has(email)) recipientMap.set(email, inv.invited_user_id);
         } else if (inv.invitee_email && !recipientMap.has(inv.invitee_email.toLowerCase())) {
           recipientMap.set(inv.invitee_email.toLowerCase(), null);
         }
@@ -109,14 +104,21 @@ export async function POST(
     );
   }
 
-  const { sent, failed } = await sendBulkEmail(
-    Array.from(recipientMap.keys()).map((email) => ({
-      from: EVENTS_FROM_ADDRESS,
-      to: email,
-      subject: `[${jamName}] ${subject}`,
-      html: jamHostMessageHtml({ hostName, jamName, jamUrl, subject, body: message }),
-    }))
+  const emailTo = (to: string) => ({
+    from: EVENTS_FROM_ADDRESS,
+    to,
+    subject: `[${jamName}] ${subject}`,
+    html: jamHostMessageHtml({ hostName, jamName, jamUrl, subject, body: message }),
+  });
+  const recipients = Array.from(recipientMap);
+  const memberEmails = await prepareMemberEmails(
+    admin,
+    recipients.flatMap(([to, userId]) => (userId ? [{ userId, kind: "jam_message" as const, email: emailTo(to) }] : [])),
   );
+  const { sent, failed } = await sendBulkEmail([
+    ...memberEmails,
+    ...recipients.filter(([, userId]) => !userId).map(([to]) => emailTo(to)),
+  ]);
 
   if (sent === 0 && failed > 0) {
     return NextResponse.json({ error: "Your message couldn't be sent. Please try again." }, { status: 502 });

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Resend } from "resend";
 import { jamReminderHtml } from "../emails/jam-reminder";
 import { jamPath, setAccessFor, setPath } from "@singjam/core";
+import { prepareMemberEmails } from "./memberEmail";
 
 // Sent from the events inbox like other event logistics (see lib/resend.ts). The
 // Netlify function passes a plain Resend client, so the shared reply-to is not
@@ -134,6 +135,7 @@ export async function sendJamReminders(admin: SupabaseClient, resend: Resend): P
             (admin.auth as any).admin.getUserById(user_id),
           ]);
           return {
+            userId: user_id,
             email: authData?.user?.email ?? null,
             name: (profile as any)?.display_name ?? (profile as any)?.username ?? null,
             setAccess: set ? setAccessFor(set, user_id, roles.get(user_id) ?? null) : null,
@@ -144,27 +146,32 @@ export async function sendJamReminders(admin: SupabaseClient, resend: Resend): P
       const recipients = profilesAndEmails.filter((r) => r.email !== null) as (typeof profilesAndEmails[number] & { email: string })[];
       const setUrl = set ? `https://singjam.org${setPath(set)}` : null;
 
-      if (recipients.length === 0) {
-        // Nothing to send; record so we don't reprocess this jam every hour.
+      const payloads = await prepareMemberEmails(admin, recipients.map((r) => ({
+        userId: r.userId,
+        kind: "jam_reminder" as const,
+        email: {
+          from: FROM_ADDRESS,
+          to: r.email,
+          subject: `Reminder: ${jam.name ?? "Your jam"} is tomorrow (${jamDay})`,
+          html: jamReminderHtml({
+            name: r.name,
+            jamName: jam.name ?? "Your jam",
+            jamUrl,
+            startsAt: jam.starts_at,
+            timezone: jam.timezone,
+            address,
+            setUrl: r.setAccess?.canView ? setUrl : null,
+            canAddSongs: r.setAccess?.canAdd ?? false,
+          }),
+        },
+      })));
+
+      if (payloads.length === 0) {
+        // Nothing to send (no emails, or everyone switched reminders off);
+        // record so we don't reprocess this jam every hour.
         await admin.from("jam_reminders_sent").insert({ jam_id: jam.id, reminder_type: "24h" });
         continue;
       }
-
-      const payloads = recipients.map((r) => ({
-        from: FROM_ADDRESS,
-        to: r.email,
-        subject: `Reminder: ${jam.name ?? "Your jam"} is tomorrow (${jamDay})`,
-        html: jamReminderHtml({
-          name: r.name,
-          jamName: jam.name ?? "Your jam",
-          jamUrl,
-          startsAt: jam.starts_at,
-          timezone: jam.timezone,
-          address,
-          setUrl: r.setAccess?.canView ? setUrl : null,
-          canAddSongs: r.setAccess?.canAdd ?? false,
-        }),
-      }));
 
       // Resend allows only 5 requests/sec, so send via the batch endpoint (up
       // to 100 emails in a single request) instead of one request per
