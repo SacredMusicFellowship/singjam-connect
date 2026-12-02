@@ -3,7 +3,9 @@ import { openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
 test("a member switches one category's email off on the Account page and it stays off", async ({ page, freshMember }) => {
-  await openPage(page, "/account#notifications");
+  await openPage(page, "/notifications");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/account#notifications$/);
   const setsEmail = page.getByRole("switch", { name: "Sets email" });
   await expect(setsEmail).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("switch", { name: "Sets push" })).toHaveAttribute("aria-checked", "true");
