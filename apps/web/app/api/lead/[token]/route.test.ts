@@ -31,7 +31,7 @@ describe("POST /api/lead/[token]", () => {
   it("steps the leader down and tells the host", async () => {
     mockByToken.mockResolvedValue(LEADER);
     expect((await call("withdraw")).status).toBe(200);
-    expect(mockRemove).toHaveBeenCalledWith({}, LEADER, { notifyHost: true });
+    expect(mockRemove).toHaveBeenCalledWith({}, LEADER, { removedBy: "self" });
   });
 
   it("rejects anything else", async () => {

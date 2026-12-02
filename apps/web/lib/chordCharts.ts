@@ -168,6 +168,7 @@ async function notifyChartOutcome(
       title: outcome.title(song.title),
       body: reason ?? outcome.body,
       link: `/songs/${song.id}`,
+      email: true,
     });
   } catch {
     // see note above

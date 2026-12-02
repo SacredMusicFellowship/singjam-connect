@@ -123,6 +123,7 @@ export async function rsvpToJam(
       type: "jam_rsvp",
       title: `${name ?? "Someone"} is ${status === "waitlist" ? "on the waitlist for" : "going to"} ${jam.name ?? "your jam"}`,
       link: `/jam/${jam.id}`,
+      email: true,
     });
   }
 
