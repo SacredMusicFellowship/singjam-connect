@@ -129,7 +129,9 @@ function mergeTags(gpt: string[] | null, claude: string[] | null, type: Vocabula
 
 // Every fact needs two independent signals — two models agreeing, or a model
 // confirmed by MusicBrainz / Spotify / LRCLIB / Wikidata / the National Library of Israel. A field with only one signal, or
-// with signals that disagree, is left out rather than guessed.
+// with signals that disagree, is left out rather than guessed. The one
+// exception is MusicBrainz's writers for the song's own recording when no
+// model contradicts them.
 export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   const out: EnrichmentDecision = {};
   const g = src.gpt ?? {}, c = src.claude ?? {};
@@ -192,6 +194,18 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
       out.composers = confirmed;
       out.lyricists = lyricistsFor(confirmed);
     }
+  }
+  // MusicBrainz alone, for the originals of acts the models don't know: its
+  // credits come from the work linked to the song's own recording. Used only
+  // when no model, fairly or very sure, names other writers or calls it
+  // Traditional (a folk recording's work can credit its arranger).
+  const sure = [gSure, cSure].filter((m): m is string[] => !!m);
+  if (
+    !out.composers && mb?.composers.length && !isTraditional(mb.composers) &&
+    sure.every((m) => !isTraditional(m) && m.some((n) => mb.composers.map(norm).includes(norm(n))))
+  ) {
+    out.composers = mb.composers;
+    if (mb.lyricists.length) out.lyricists = mb.lyricists;
   }
   if (!out.lyricists) delete out.lyricists;
 

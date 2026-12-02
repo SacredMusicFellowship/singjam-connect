@@ -89,9 +89,13 @@ export async function lookUpMusicBrainz(title: string, artist: string) {
     if (!work) continue;
     const credits = await musicbrainz(`work/${work.id}?fmt=json&inc=artist-rels`);
     for (const rel of credits?.relations ?? []) {
-      if (!rel.artist) continue;
-      if (rel.type === "composer" || rel.type === "writer") composers.add(rel.artist.name);
-      if (rel.type === "lyricist" || rel.type === "writer") lyricists.add(rel.artist.name);
+      // A band credited as a whole ("Eve 6") isn't a writer we can name, and
+      // MusicBrainz spells its special artists in brackets ("[traditional]").
+      if (!rel.artist || rel.artist.type === "Group") continue;
+      const name = rel.artist.name === "[traditional]" ? "Traditional" : rel.artist.name;
+      if (name.startsWith("[")) continue;
+      if (rel.type === "composer" || rel.type === "writer") composers.add(name);
+      if (rel.type === "lyricist" || rel.type === "writer") lyricists.add(name);
     }
     break;
   }

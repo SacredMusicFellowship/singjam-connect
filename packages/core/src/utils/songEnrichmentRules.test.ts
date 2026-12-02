@@ -141,6 +141,28 @@ describe("decideEnrichment — traditional songs", () => {
   });
 });
 
+describe("decideEnrichment — MusicBrainz's writers on their own", () => {
+  const mb = (composers: string[], lyricists: string[] = []) => ({ recordingYear: null, composers, lyricists });
+  it("takes them when no model knows the writers", () => {
+    const d = decideEnrichment(base({ musicbrainz: mb(["Joe Dart", "Cory Wong"]) }));
+    expect(d.composers).toEqual(["Joe Dart", "Cory Wong"]);
+    expect(d.lyricists).toBeUndefined();
+  });
+  it("takes its lyricists only when it names them", () => {
+    const d = decideEnrichment(base({ claude: { composers: { v: ["Someone Else"], c: "low" as const } }, musicbrainz: mb(["Jack Stratton"], ["Jack Stratton"]) }));
+    expect(d.composers).toEqual(["Jack Stratton"]);
+    expect(d.lyricists).toEqual(["Jack Stratton"]);
+  });
+  it("takes them when a fairly sure model names one of them", () => {
+    expect(decideEnrichment(base({ gpt: { composers: med(["Cory Wong"]) }, musicbrainz: mb(["Marti Fischer", "Cory Wong"]) })).composers).toEqual(["Marti Fischer", "Cory Wong"]);
+  });
+  it("leaves them out when a fairly sure model names someone else or calls it Traditional", () => {
+    expect(decideEnrichment(base({ gpt: { composers: med(["Alan Price"]) }, musicbrainz: mb(["Eric Burdon"]) })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ claude: { composers: med(["Traditional"]) }, musicbrainz: mb(["Alan Price"]) })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ musicbrainz: mb(["Traditional"]) })).composers).toBeUndefined();
+  });
+});
+
 describe("withoutMisfitForms", () => {
   it("drops Hymn and Worship song from spirituals only", () => {
     expect(withoutMisfitForms(["Hymn", "Worship song", "Call and response"], ["Spiritual"])).toEqual(["Call and response"]);
