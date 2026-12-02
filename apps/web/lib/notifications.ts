@@ -1,4 +1,4 @@
-import { shouldDeliver, type NotificationKind } from "@singjam/core";
+import { NOTIFICATION_PREFERENCE_COLUMNS, shouldDeliver, type NotificationKind } from "@singjam/core";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sideEffectsBlocked } from "@/lib/devSafety";
 
@@ -41,7 +41,7 @@ async function sendPush(
   try {
     const { data: prefs } = await admin
       .from("notification_preferences")
-      .select("jams_push, sets_push, contributions_push")
+      .select(NOTIFICATION_PREFERENCE_COLUMNS)
       .eq("user_id", userId)
       .maybeSingle();
     if (!shouldDeliver(prefs, type, "push")) return;

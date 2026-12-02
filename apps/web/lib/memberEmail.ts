@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CreateEmailOptions } from "resend";
 import {
   NOTIFICATION_CATEGORY_LABELS,
+  NOTIFICATION_PREFERENCE_COLUMNS,
   notificationCategory,
   shouldDeliver,
   type NotificationKind,
@@ -16,7 +17,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";
 // headers. Receipts, tickets, sign-in, welcome and staff emails don't.
 export type MemberEmail = { userId: string; kind: NotificationKind; email: CreateEmailOptions };
 
-const PREF_COLUMNS = "user_id, jams_push, jams_email, sets_push, sets_email, contributions_push, contributions_email";
+const PREF_COLUMNS = `user_id, ${NOTIFICATION_PREFERENCE_COLUMNS}`;
 
 export async function loadNotificationPreferences(
   admin: SupabaseClient,
@@ -40,11 +41,11 @@ function withFooter(email: CreateEmailOptions, kind: NotificationKind, userId: s
   const oneClickUrl = `${SITE_URL}/api/unsubscribe?token=${token}`;
   const settingsUrl = `${SITE_URL}/account#notifications`;
   const label = NOTIFICATION_CATEGORY_LABELS[category].title;
-  const footer = `<p style="margin-top:24px;font-size:12px;line-height:1.5;color:#a1a1aa">You get this email because ${label} emails are on in your SingJam settings. <a href="${unsubscribeUrl}" style="color:#a1a1aa">Unsubscribe</a> · <a href="${settingsUrl}" style="color:#a1a1aa">Notification settings</a></p>`;
+  const footer = `<p style="margin-top:24px;font-size:12px;line-height:1.5;color:#a1a1aa">You get this email because email for “${label}” is on in your SingJam settings. <a href="${unsubscribeUrl}" style="color:#a1a1aa">Unsubscribe</a> · <a href="${settingsUrl}" style="color:#a1a1aa">Notification settings</a></p>`;
   const html = email.html
     ? email.html.includes("</body>") ? email.html.replace("</body>", `${footer}\n</body>`) : `${email.html}${footer}`
     : undefined;
-  const text = email.text ? `${email.text}\n\nUnsubscribe from ${label} emails: ${unsubscribeUrl}` : undefined;
+  const text = email.text ? `${email.text}\n\nTurn off email for “${label}”: ${unsubscribeUrl}` : undefined;
   return {
     ...email,
     ...(html ? { html } : {}),

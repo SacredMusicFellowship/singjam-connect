@@ -9,7 +9,7 @@ const fail = (file, rule) => failures.push(`${relative(root, file)}: ${rule}`);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
-    if (["node_modules", ".next", ".expo", "dist", "build", ".git", "ios", "android"].includes(name)) continue;
+    if (["node_modules", ".next", ".next-e2e", ".expo", "dist", "build", ".git", "ios", "android"].includes(name)) continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p, out);
     else out.push(p);

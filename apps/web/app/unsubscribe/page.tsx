@@ -22,12 +22,12 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
       ) : done ? (
         <>
           <h1 className="text-2xl font-semibold text-zinc-900">You&apos;re unsubscribed</h1>
-          <p>You won&apos;t get {label} emails any more. You&apos;ll still see these messages in the app.</p>
+          <p>Email for “{label}” is off. You&apos;ll still see these messages in the app.</p>
         </>
       ) : (
         <>
-          <h1 className="text-2xl font-semibold text-zinc-900">Stop {label} emails?</h1>
-          <p>You&apos;ll still see these messages in the app, and emails about your tickets and jams you&apos;re going to keep coming.</p>
+          <h1 className="text-2xl font-semibold text-zinc-900">Unsubscribe from these emails?</h1>
+          <p>This turns off email for “{label}”. You&apos;ll still see these messages in the app, and emails about your tickets and jams you&apos;re going to keep coming.</p>
           <form method="post" action={`/api/unsubscribe?token=${encodeURIComponent(token!)}`}>
             <input type="hidden" name="from" value="page" />
             <button type="submit" className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-white hover:bg-amber-600">
