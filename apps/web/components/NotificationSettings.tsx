@@ -55,6 +55,15 @@ export default function NotificationSettings({ userId }: { userId: string }) {
       });
   }, [supabase, userId]);
 
+  // The section renders after the page's data loads, too late for the
+  // browser's own jump to #notifications.
+  const loaded = prefs !== null;
+  useEffect(() => {
+    if (loaded && window.location.hash === "#notifications") {
+      document.getElementById("notifications")?.scrollIntoView({ block: "start" });
+    }
+  }, [loaded]);
+
   async function toggle(key: NotificationPreferenceKey) {
     if (!prefs) return;
     const value = !prefs[key];
