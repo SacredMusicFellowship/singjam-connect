@@ -6,6 +6,7 @@ import {
   ALL_NOTIFICATIONS_ON,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_LABELS,
+  NOTIFICATION_PREFERENCE_COLUMNS,
   type NotificationChannel,
   type NotificationPreferenceKey,
   type NotificationPreferences,
@@ -45,7 +46,7 @@ export default function NotificationSettings({ userId }: { userId: string }) {
     useCallback(() => {
       supabase
         .from('notification_preferences')
-        .select('jams_push, jams_email, sets_push, sets_email, contributions_push, contributions_email')
+        .select(NOTIFICATION_PREFERENCE_COLUMNS)
         .eq('user_id', userId)
         .maybeSingle()
         .then(({ data, error }) => {
