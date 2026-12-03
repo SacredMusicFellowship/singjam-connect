@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appBearer, isOAuthClientToken } from "./bearer";
+import { appBearer, connectorBearer, isOAuthClientToken } from "./bearer";
 
 function jwt(claims: Record<string, unknown>) {
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -36,5 +36,13 @@ describe("isOAuthClientToken", () => {
     expect(isOAuthClientToken(connector)).toBe(true);
     expect(isOAuthClientToken(session)).toBe(false);
     expect(isOAuthClientToken("a.%%%.c")).toBe(false);
+  });
+});
+
+describe("connectorBearer", () => {
+  it("accepts only tokens issued to an OAuth client, for the /mcp server", () => {
+    expect(connectorBearer(reqWith(`Bearer ${connector}`))).toBe(connector);
+    expect(connectorBearer(reqWith(`Bearer ${session}`))).toBeNull();
+    expect(connectorBearer(reqWith())).toBeNull();
   });
 });
