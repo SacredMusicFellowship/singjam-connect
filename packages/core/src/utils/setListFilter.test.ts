@@ -26,6 +26,10 @@ describe("filterAndSortSets", () => {
     expect(filterAndSortSets(sets, "", "az").map((s) => s.id)).toEqual(["1", "0", "2", "3"]);
   });
 
+  it("sorts Z–A as the exact reverse of A–Z", () => {
+    expect(filterAndSortSets(sets, "", "za").map((s) => s.id)).toEqual(["3", "2", "0", "1"]);
+  });
+
   it("does not reorder the array it was given", () => {
     const input = [...sets];
     filterAndSortSets(input, "", "az");

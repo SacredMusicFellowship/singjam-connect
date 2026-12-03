@@ -3,10 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import SetCard from "@/components/SetCard";
-import OrderToggle from "@/components/OrderToggle";
+import SearchInput from "@/components/SearchInput";
+import { SortDropdown } from "@/components/SortDropdown";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useUrlParam } from "@/hooks/useUrlParam";
-import { filterAndSortSets, type SetListOrder } from "@singjam/core";
+import { filterAndSortSets, SET_LIST_ORDER_OPTIONS, type SetListOrder } from "@singjam/core";
 
 type SetItem = {
   id: string;
@@ -36,11 +37,6 @@ type SetsData = {
 
 const CACHE_KEY = "cache:/sets";
 
-const NEWEST_OR_AZ = [
-  { value: "newest" as const, label: "Newest" },
-  { value: "az" as const, label: "A–Z" },
-];
-
 type SetsCache = {
   uid: string | null;
   data: SetsData;
@@ -56,7 +52,7 @@ export default function SetsContent() {
   const [queryParam, setQueryParam] = useUrlParam("q");
   const [orderParam, setOrderParam] = useUrlParam("order");
   const query = queryParam ?? "";
-  const order: SetListOrder = orderParam === "az" ? "az" : "newest";
+  const order: SetListOrder = orderParam === "az" || orderParam === "za" ? orderParam : "newest";
 
   // Show the cached sets lists immediately on return visits; the fetch below
   // still runs and silently replaces it. Layout effect so cached rows paint
@@ -146,21 +142,22 @@ export default function SetsContent() {
       </div>
 
       {hasAnySets && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <input
-            type="search"
+        <div className="space-y-3">
+          <SearchInput
             value={query}
             onChange={(e) => setQueryParam(e.target.value || null)}
-            placeholder="Search sets by name, jam or owner"
+            onClear={() => setQueryParam(null)}
+            placeholder="Search sets by name, jam, or owner"
             aria-label="Search sets"
-            className="w-full rounded-xl border border-zinc-300 px-3 py-1.5 text-sm focus:border-amber-400 focus:outline-none sm:flex-1"
           />
-          <OrderToggle value={order} onChange={(v) => setOrderParam(v === "az" ? "az" : null)} options={NEWEST_OR_AZ} />
+          <div className="flex items-center gap-2 px-1">
+            <SortDropdown value={order} onChange={(v) => setOrderParam(v === "newest" ? null : v)} options={SET_LIST_ORDER_OPTIONS} align="left" />
+          </div>
         </div>
       )}
 
       {noMatches && (
-        <p className="text-sm text-zinc-500">No sets match &ldquo;{query.trim()}&rdquo;.</p>
+        <p className="px-1 text-sm text-zinc-500">No sets match &ldquo;{query.trim()}&rdquo;.</p>
       )}
 
       {isSignedIn && !hasRepertoire && (

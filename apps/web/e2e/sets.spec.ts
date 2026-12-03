@@ -57,14 +57,20 @@ test("a member searches their sets and sorts them A–Z", async ({ page, freshMe
   const setNames = yourSets.locator("p.font-semibold");
   await expect(setNames).toHaveText(["Winter carols", "Porch rehearsal", "Autumn ballads"]);
 
+  await page.getByRole("button", { name: "Newest" }).click();
   await page.getByRole("button", { name: "A–Z" }).click();
   await expect(setNames).toHaveText(["Autumn ballads", "Porch rehearsal", "Winter carols"]);
   await expect(page).toHaveURL(/order=az/);
 
-  await page.getByRole("searchbox", { name: "Search sets" }).fill("porch");
+  await page.getByRole("button", { name: "A–Z" }).click();
+  await page.getByRole("button", { name: "Z–A" }).click();
+  await expect(setNames).toHaveText(["Winter carols", "Porch rehearsal", "Autumn ballads"]);
+  await expect(page).toHaveURL(/order=za/);
+
+  await page.getByRole("textbox", { name: "Search sets" }).fill("porch");
   await expect(setNames).toHaveText(["Porch rehearsal"]);
   await expect(page).toHaveURL(/q=porch/);
 
-  await page.getByRole("searchbox", { name: "Search sets" }).fill("no such set");
+  await page.getByRole("textbox", { name: "Search sets" }).fill("no such set");
   await expect(page.getByText("No sets match “no such set”.")).toBeVisible();
 });

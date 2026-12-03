@@ -12,13 +12,10 @@ import { readCache, writeCache } from '@/lib/cache';
 import BrandHeader from '@/components/BrandHeader';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
-import OrderToggle from '@/components/OrderToggle';
-import { filterAndSortSets, type SetListOrder } from '@singjam/core';
+import InlineDropdown from '@/components/InlineDropdown';
+import { filterAndSortSets, SET_LIST_ORDER_OPTIONS, type SetListOrder } from '@singjam/core';
 
-const NEWEST_OR_AZ = [
-  { value: 'newest' as const, label: 'Newest' },
-  { value: 'az' as const, label: 'A–Z' },
-];
+const SET_SORT_OPTIONS = SET_LIST_ORDER_OPTIONS.map(({ value, label }) => ({ key: value, label }));
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 
@@ -399,12 +396,12 @@ export default function SetsScreen() {
         <Text className="text-2xl font-bold text-zinc-900">Sets</Text>
         <Text className="text-sm text-zinc-500 mt-0.5">Build song lists for your jams and gigs.</Text>
         {!loading && hasAnySets ? (
-          <View className="mt-3" style={{ gap: 8 }}>
-            <View className="flex-row items-center bg-zinc-100 rounded-xl px-3 py-2">
-              <Ionicons name="search" size={16} color="#a1a1aa" style={{ marginRight: 8 }} />
+          <View className="mt-3" style={{ gap: 12 }}>
+            <View className="flex-row items-center rounded-xl border border-zinc-200 px-3 py-2">
+              <Ionicons name="search" size={16} color="#a1a1aa" />
               <TextInput
-                className="flex-1 text-zinc-900"
-                placeholder="Search sets by name, jam or owner"
+                className="flex-1 text-zinc-900 ml-2"
+                placeholder="Search sets by name, jam, or owner"
                 placeholderTextColor="#a1a1aa"
                 value={query}
                 onChangeText={setQuery}
@@ -413,12 +410,14 @@ export default function SetsScreen() {
                 accessibilityLabel="Search sets"
               />
               {query.length > 0 ? (
-                <TouchableOpacity onPress={() => setQuery('')} accessibilityLabel="Clear search">
-                  <Ionicons name="close-circle" size={16} color="#a1a1aa" />
+                <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Clear search">
+                  <Ionicons name="close" size={16} color="#a1a1aa" />
                 </TouchableOpacity>
               ) : null}
             </View>
-            <OrderToggle value={order} onChange={setOrder} options={NEWEST_OR_AZ} />
+            <View className="flex-row px-1">
+              <InlineDropdown value={order} options={SET_SORT_OPTIONS} onChange={setOrder} accessibilityLabel="Sort" />
+            </View>
           </View>
         ) : null}
       </View>
