@@ -61,7 +61,7 @@ export function verseCandidates(src: {
 const FILLER = new Set(("a an and the of to in on for with at by from is are be was were it its this that these those " +
   "shall will i me my we our you your he him his she her they them their o oh all").split(" "));
 const stem = (w: string) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w);
-const words = (s: string) => s.toLowerCase().replace(/<[^>]+>/g, " ").replace(/[’']/g, "").split(/[^a-z]+/).filter((w) => w.length >= 3 && !FILLER.has(w)).map(stem);
+const words = (s: string) => s.toLowerCase().replace(/<[^<>]*>/g, " ").replace(/[’']/g, "").split(/[^a-z]+/).filter((w) => w.length >= 3 && !FILLER.has(w)).map(stem);
 
 // Whether an English translation of the verse holds a song's English words
 // (its first line, else its title): at least two of the line's meaningful words

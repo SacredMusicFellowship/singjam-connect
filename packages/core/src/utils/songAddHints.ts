@@ -136,7 +136,7 @@ export function parseAddHints(
 
 // The writers someone typed, as names: "A, B and C" or "A & B".
 export function hintWriters(hints: SongAddHints | null | undefined): string[] {
-  return (hints?.writers ?? "").split(/,|;|\s+&\s+|\s+and\s+/i).map((n) => n.trim()).filter((n) => n.length >= 2);
+  return (hints?.writers ?? "").replace(/\s+/g, " ").split(/,|;| & | and /i).map((n) => n.trim()).filter((n) => n.length >= 2);
 }
 
 // Spotify credits some tracks to "Traditional" or "Various Artists": a credit,
