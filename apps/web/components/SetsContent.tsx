@@ -3,7 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import SetCard from "@/components/SetCard";
+import OrderToggle from "@/components/OrderToggle";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { useUrlParam } from "@/hooks/useUrlParam";
+import { filterAndSortSets, type SetListOrder } from "@singjam/core";
 
 type SetItem = {
   id: string;
@@ -11,6 +14,7 @@ type SetItem = {
   description: string | null;
   owner_user_id: string;
   link_sharing?: "private" | "link" | "public";
+  jam_name?: string | null;
   ownerName?: string | null;
   ownerUsername?: string | null;
 };
@@ -32,6 +36,11 @@ type SetsData = {
 
 const CACHE_KEY = "cache:/sets";
 
+const NEWEST_OR_AZ = [
+  { value: "newest" as const, label: "Newest" },
+  { value: "az" as const, label: "A–Z" },
+];
+
 type SetsCache = {
   uid: string | null;
   data: SetsData;
@@ -44,6 +53,10 @@ export default function SetsContent() {
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [hasRepertoire, setHasRepertoire] = useState(true);
   const hydratedUidRef = useRef<string | null | undefined>(undefined);
+  const [queryParam, setQueryParam] = useUrlParam("q");
+  const [orderParam, setOrderParam] = useUrlParam("order");
+  const query = queryParam ?? "";
+  const order: SetListOrder = orderParam === "az" ? "az" : "newest";
 
   // Show the cached sets lists immediately on return visits; the fetch below
   // still runs and silently replaces it. Layout effect so cached rows paint
@@ -119,9 +132,11 @@ export default function SetsContent() {
     );
   }
 
-  const publicSets = data.public ?? [];
-
-  const isEmpty = data.owned.length === 0 && data.collaborating.length === 0;
+  const owned = filterAndSortSets(data.owned, query, order);
+  const collaborating = filterAndSortSets(data.collaborating, query, order);
+  const publicSets = filterAndSortSets(data.public ?? [], query, order);
+  const hasAnySets = data.owned.length + data.collaborating.length + (data.public ?? []).length > 0;
+  const noMatches = query.trim() !== "" && owned.length + collaborating.length + publicSets.length === 0;
 
   return (
     <div className="space-y-8">
@@ -129,6 +144,24 @@ export default function SetsContent() {
         <h1 className="text-xl font-semibold">Sets</h1>
         <p className="text-sm text-zinc-500">Build song lists for your jams and gigs.</p>
       </div>
+
+      {hasAnySets && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQueryParam(e.target.value || null)}
+            placeholder="Search sets by name, jam or owner"
+            aria-label="Search sets"
+            className="w-full rounded-xl border border-zinc-300 px-3 py-1.5 text-sm focus:border-amber-400 focus:outline-none sm:flex-1"
+          />
+          <OrderToggle value={order} onChange={(v) => setOrderParam(v === "az" ? "az" : null)} options={NEWEST_OR_AZ} />
+        </div>
+      )}
+
+      {noMatches && (
+        <p className="text-sm text-zinc-500">No sets match &ldquo;{query.trim()}&rdquo;.</p>
+      )}
 
       {isSignedIn && !hasRepertoire && (
         <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
@@ -158,7 +191,7 @@ export default function SetsContent() {
               </svg>
               New set
             </Link>
-            {data.owned.map((set) => (
+            {owned.map((set) => (
               <SetCard
                 key={set.id}
                 set={set}
@@ -184,11 +217,11 @@ export default function SetsContent() {
         </section>
       )}
 
-      {data.collaborating.length > 0 && (
+      {collaborating.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Collaborating on</h2>
           <div className="grid grid-cols-1 gap-3">
-            {data.collaborating.map((set) => (
+            {collaborating.map((set) => (
               <SetCard
                 key={set.id}
                 set={set}
