@@ -6,7 +6,7 @@ import { findExistingSong, findKnownArtist, findOnSpotify, findTextTunes, spotif
 import { triggerSongEnrichment } from "@/lib/triggerSongEnrichment";
 import { idsFor, tagIds } from "@/lib/songEnrichment";
 import { parseTagSpecs, parseWriters } from "@/lib/songAddDetails";
-import { cleanTuneName, isPlaceholderArtist, parseAddHints, parseRecordingLink } from "@singjam/core";
+import { cleanTuneName, isPlaceholderArtist, loadAddHintSuggestions, parseAddHints, parseRecordingLink } from "@singjam/core";
 
 // The tag names of the jam a set belongs to, as context for enrichment.
 async function setContext(db: ReturnType<typeof admin>, setId: unknown): Promise<string[]> {
@@ -31,8 +31,9 @@ async function findOrCreateArtist(db: ReturnType<typeof admin>, name: string): P
 // Admins and song editors (the CSV import) may also send sourced writers and
 // tags and a first line, which enrichment then leaves alone, and no_recording
 // for a traditional song that has no recording to match. Anyone may add hints
-// (known_as, first_line_hint, and set_id for the set it's being added to),
-// which enrichment uses but never saves as facts on their own.
+// (kinds and their hints, writers_hint, first_line_hint, and set_id for the set
+// it's being added to), which enrichment uses but never saves as facts on their
+// own. A culture or tradition is kept only when it's one of our tags.
 export async function POST(req: Request) {
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
@@ -58,7 +59,8 @@ export async function POST(req: Request) {
 
   if (!body.confirmed && !noRecording) {
     const match = await findOnSpotify(title, artist ?? "").catch(() => null);
-    if (match && !isPlaceholderArtist(match.artist)) ({ title, artist, spotify_url: spotifyUrl, release_year: releaseYear } = match);
+    // With no artist sent, a same-titled track is someone's cover, not this song's artist.
+    if (match && !isPlaceholderArtist(match.artist) && (artist || match.byName)) ({ title, artist, spotify_url: spotifyUrl, release_year: releaseYear } = match);
     // The CSV import's titles are sourced; Spotify's track name ("Graves Into
     // Gardens (Live)", "Trust In God (feat. Chris Brown)") only supplies the recording.
     if (match && body.keep_title === true) title = body.title.trim();
@@ -79,7 +81,10 @@ export async function POST(req: Request) {
   const existing = await findExistingSong(db, [title, body.title.trim()], artist);
   let songVideo = youtubeUrl && artist ? null : confirmedVideo;
   let recordingVideo = youtubeUrl;
-  let hints = parseAddHints(body, await setContext(db, body.set_id));
+  const [context, origin, community] = await Promise.all([
+    setContext(db, body.set_id), loadAddHintSuggestions(db, "origin"), loadAddHintSuggestions(db, "community"),
+  ]);
+  let hints = parseAddHints(body, context, { origin, community });
   let textId: string | null = null;
   let tuneId: string | null = null;
 

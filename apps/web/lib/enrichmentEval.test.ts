@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { knownAsFor, resultsTable, savedTags, scoreField, scoreSong, totals, type KeySong } from "./enrichmentEval";
+import { kindsFor, resultsTable, savedTags, scoreField, scoreSong, totals, type KeySong } from "./enrichmentEval";
 
 const song = (over: Partial<KeySong> = {}, key: Partial<KeySong["key"]> = {}): KeySong => ({
   id: "s1", kind: "hymn", title: "Harbour Hymn", tune: null, artist: null, scored_recording_year: false,
@@ -71,11 +71,11 @@ describe("totals and the results table", () => {
   });
 });
 
-describe("knownAsFor", () => {
-  it("answers as a member adding the song would", () => {
-    expect(knownAsFor(song())).toBe("hymn");
-    expect(knownAsFor(song({ kind: "nigun" }))).toBe("prayer");
-    expect(knownAsFor(song({ kind: "children", scored_recording_year: true }))).toBe("recording");
-    expect(knownAsFor(song({ kind: "show", scored_recording_year: true }))).toBe("show");
+describe("kindsFor", () => {
+  it("ticks what a member would, and nothing for a recording", () => {
+    expect(kindsFor(song())).toEqual(["hymn"]);
+    expect(kindsFor(song({ kind: "nigun" }))).toEqual(["community"]);
+    expect(kindsFor(song({ kind: "children", scored_recording_year: true }))).toEqual([]);
+    expect(kindsFor(song({ kind: "show", scored_recording_year: true }))).toEqual(["show"]);
   });
 });

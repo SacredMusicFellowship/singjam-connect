@@ -119,14 +119,13 @@ export function totals(scores: SongScore[]): { byField: Record<ScoredField, Tota
   return { byField, all, byKind, usd: scores.reduce((n, s) => n + s.usd, 0) };
 }
 
-// What a member adding the song would most likely answer to "How do you know it?".
-const KIND_ANSWER: Record<string, KnownAs> = {
-  pop: "recording", worship: "recording", show: "show", hymn: "hymn", carol: "hymn", spiritual: "traditional",
-  shanty: "traditional", folk: "traditional", children: "traditional", jewish: "traditional", nigun: "prayer", ilahi: "prayer",
-  "non-english": "recording",
+// What a member adding the song would most likely tick. A recording ticks nothing.
+const KIND_TICKS: Record<string, KnownAs[]> = {
+  show: ["show"], hymn: ["hymn"], carol: ["hymn"], spiritual: ["traditional"],
+  shanty: ["traditional"], folk: ["traditional"], children: ["traditional"], jewish: ["traditional"], nigun: ["community"], ilahi: ["community"],
 };
-export function knownAsFor(song: KeySong): KnownAs {
-  return song.scored_recording_year && song.kind !== "show" ? "recording" : KIND_ANSWER[song.kind] ?? "recording";
+export function kindsFor(song: KeySong): KnownAs[] {
+  return song.scored_recording_year && song.kind !== "show" ? [] : KIND_TICKS[song.kind] ?? [];
 }
 
 export function resultsTable(t: ReturnType<typeof totals>, count: number): string {

@@ -64,5 +64,8 @@ describe("nliCandidates", () => {
 describe("nliCandidates — the song's own tags", () => {
   it("checks a composer for a song already tagged Jewish, though neither model was asked", () => {
     expect(nliCandidates({ composers: hi(["Nurit Hirsh"]) }, null, ["Sacred", "Jewish"])).toEqual(["Nurit Hirsh"]);
+  });  it("also checks the writers typed when adding, once the song is placed in Jewish music", () => {
+    expect(nliCandidates(null, null, ["Jewish"], ["Mara Quill"])).toEqual(["Mara Quill"]);
+    expect(nliCandidates(null, null, [], ["Mara Quill"])).toEqual([]);
   });
 });

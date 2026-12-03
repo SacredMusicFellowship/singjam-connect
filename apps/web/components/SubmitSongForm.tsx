@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ADD_HINT_FIELDS, addHintField, addSongSpellingNote, isVersionLink, KNOWN_AS, loadAddHintSuggestions, parseRecordingLink, suggestNames,
-  type AddHintField, type KnownAs,
+  ADD_HINT_FIELDS, addSongSpellingNote, isVersionLink, KNOWN_AS, LIST_ONLY_FIELDS, loadAddHintSuggestions, parseRecordingLink, suggestNames,
+  WRITERS_FIELD, type AddHintField, type KnownAs, type ListOnlyField,
 } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -55,8 +55,9 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
   const [open, setOpen] = useState(!!onAdded);
   const [title, setTitle] = useState(defaultTitle);
   const [artist, setArtist] = useState(defaultArtist);
-  const [knownAs, setKnownAs] = useState<KnownAs | null>(null);
-  const [hint, setHint] = useState("");
+  const [writers, setWriters] = useState("");
+  const [ticked, setTicked] = useState<KnownAs[]>([]);
+  const [hints, setHints] = useState<Partial<Record<AddHintField, string>>>({});
   const [versionUrl, setVersionUrl] = useState(defaultVersionUrl);
   const [firstLine, setFirstLine] = useState("");
   const [step, setStep] = useState<Step>({ type: "input" });
@@ -82,9 +83,8 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
     setNewTune({ recording_url: "", name: "" });
   }
 
-  // Only the field the answer shows is sent: the artist for a recording (or no answer), otherwise the answer's own field.
-  const field = addHintField(knownAs);
-  const sentArtist = field === "artist" ? artist.trim() : "";
+  const sentArtist = artist.trim();
+  const tickedFields = KNOWN_AS.filter((k) => ticked.includes(k.value));
   const version = isVersionLink(versionUrl) ? versionUrl.trim() : null;
 
   const typed = (): Match => ({
@@ -97,6 +97,7 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
     setStep({ type: "looking-up" });
     const params = new URLSearchParams({ title: title.trim() });
     if (sentArtist) params.set("artist", sentArtist);
+    if (writers.trim()) params.set("writers", writers.trim());
     if (version) params.set("link", version);
     try {
       const res = await fetch(`/api/songs/lookup?${params}`);
@@ -114,7 +115,10 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...match, confirmed: true, add_anyway: addAnyway, new_tune: newTune ?? null,
-        known_as: knownAs, hint: field === "artist" ? null : hint.trim() || null, version_url: version,
+        kinds: ticked,
+        hints: Object.fromEntries(tickedFields.map((k) => [k.field, hints[k.field]?.trim() || null])),
+        writers_hint: writers.trim() || null,
+        version_url: version,
         first_line_hint: firstLine.trim() || null, set_id: setId ?? null,
       }),
     });
@@ -190,18 +194,53 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
         />
       </div>
 
-      <KnownAsChoice knownAs={knownAs} disabled={busy} onKnownAs={(v) => { setKnownAs(v); reset(); }} />
+      <HintField field="artist" value={artist} disabled={busy} onChange={(v) => { setArtist(v); reset(); }} />
 
-      <HintField
-        field={field}
-        value={field === "artist" ? artist : hint}
+      <div>
+        <label htmlFor="add-song-writers" className="block text-sm font-medium text-zinc-700 mb-1">
+          {WRITERS_FIELD.label} <span className="font-normal text-zinc-400">Optional</span>
+        </label>
+        <input
+          id="add-song-writers"
+          value={writers}
+          onChange={(e) => { setWriters(e.target.value); reset(); }}
+          disabled={busy}
+          maxLength={160}
+          autoComplete="off"
+          placeholder={WRITERS_FIELD.placeholder}
+          className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
+        />
+      </div>
+
+      <KnownAsChoice
+        ticked={ticked}
         disabled={busy}
-        onChange={(v) => { if (field === "artist") setArtist(v); else setHint(v); reset(); }}
+        onToggle={(v) => { setTicked((t) => (t.includes(v) ? t.filter((x) => x !== v) : [...t, v])); reset(); }}
       />
+
+      {tickedFields.map((k) =>
+        (LIST_ONLY_FIELDS as readonly string[]).includes(k.field) ? (
+          <TagPicker
+            key={k.field}
+            field={k.field as ListOnlyField}
+            value={hints[k.field] ?? ""}
+            disabled={busy}
+            onChange={(v) => { setHints((h) => ({ ...h, [k.field]: v })); reset(); }}
+          />
+        ) : (
+          <HintField
+            key={k.field}
+            field={k.field}
+            value={hints[k.field] ?? ""}
+            disabled={busy}
+            onChange={(v) => { setHints((h) => ({ ...h, [k.field]: v })); reset(); }}
+          />
+        ),
+      )}
 
       <div>
         <label htmlFor="add-song-version" className="block text-sm font-medium text-zinc-700 mb-1">
-          A version you sing it like <span className="font-normal text-zinc-400">Optional</span>
+          Link to a recording or score <span className="font-normal text-zinc-400">Optional</span>
         </label>
         <input
           id="add-song-version"
@@ -209,7 +248,7 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
           onChange={(e) => { setVersionUrl(e.target.value); reset(); }}
           disabled={busy}
           inputMode="url"
-          placeholder="A YouTube, Spotify, Hymnary or Dil Beyti link"
+          placeholder="YouTube, Spotify, Hymnary or Dil Beyti"
           className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
         />
         {versionUrl.trim() && !version && (
@@ -217,7 +256,7 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
         )}
       </div>
 
-      {isLookingUp && <p className="text-xs text-zinc-400">Looking it up…</p>}
+      {isLookingUp && <MatchPreviewSkeleton />}
 
       {isSubmitting && <p className="text-xs text-zinc-400">Adding it to the library…</p>}
 
@@ -242,6 +281,12 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="flex flex-wrap gap-3">
+        {isLookingUp && (
+          <button disabled className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2 text-sm font-semibold text-white opacity-80">
+            <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            Looking it up…
+          </button>
+        )}
         {(isInput || isPreview) && (
           <>
             {isInput && (
@@ -292,7 +337,7 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
             )}
 
             <button
-              onClick={() => { setOpen(false); setTitle(""); setArtist(""); setKnownAs(null); setHint(""); setVersionUrl(""); setFirstLine(""); reset(); onCancel?.(); }}
+              onClick={() => { setOpen(false); setTitle(""); setArtist(""); setWriters(""); setTicked([]); setHints({}); setVersionUrl(""); setFirstLine(""); reset(); onCancel?.(); }}
               className="rounded-full border border-zinc-200 px-5 py-2 text-sm text-zinc-600 hover:bg-zinc-50 transition-colors"
             >
               Cancel
@@ -304,29 +349,113 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
   );
 }
 
-// How the person knows the song tells enrichment where to look.
-function KnownAsChoice({ knownAs, disabled, onKnownAs }: { knownAs: KnownAs | null; disabled: boolean; onKnownAs: (v: KnownAs | null) => void }) {
+// Each tick brings up its own box; several can be ticked.
+function KnownAsChoice({ ticked, disabled, onToggle }: { ticked: KnownAs[]; disabled: boolean; onToggle: (v: KnownAs) => void }) {
   return (
     <div>
       <p id="known-as-label" className="text-sm font-medium text-zinc-700">
-        How do you know it? <span className="font-normal text-zinc-400">Optional</span>
+        Is it any of these? <span className="font-normal text-zinc-400">Tick any that fit</span>
       </p>
       <div role="group" aria-labelledby="known-as-label" className="mt-1.5 flex flex-wrap gap-2">
-        {KNOWN_AS.map((k) => (
-          <button
-            key={k.value}
-            type="button"
-            disabled={disabled}
-            aria-pressed={knownAs === k.value}
-            onClick={() => onKnownAs(knownAs === k.value ? null : k.value)}
-            className={`rounded-full border px-3 py-1 text-sm transition-colors disabled:opacity-50 ${
-              knownAs === k.value ? "border-amber-500 bg-amber-500 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
-            }`}
-          >
-            {k.label}
-          </button>
-        ))}
+        {KNOWN_AS.map((k) => {
+          const on = ticked.includes(k.value);
+          return (
+            <button
+              key={k.value}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              disabled={disabled}
+              onClick={() => onToggle(k.value)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors disabled:opacity-50 ${
+                on ? "border-amber-500 bg-amber-50 text-amber-800" : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`flex h-4 w-4 items-center justify-center rounded border text-[10px] leading-none ${
+                  on ? "border-amber-500 bg-amber-500 text-white" : "border-slate-300 bg-white"
+                }`}
+              >
+                {on ? "✓" : ""}
+              </span>
+              {k.label}
+            </button>
+          );
+        })}
       </div>
+    </div>
+  );
+}
+
+// Only a tag we already hold can be picked; typed text alone is never sent.
+function TagPicker({ field, value, disabled, onChange }: { field: ListOnlyField; value: string; disabled: boolean; onChange: (v: string) => void }) {
+  const [names, setNames] = useState<string[] | null>(null);
+  const [typed, setTyped] = useState("");
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    loadAddHintSuggestions(supabaseBrowser(), field).then(setNames).catch(() => setNames([]));
+  }, [field]);
+  const { label, placeholder } = ADD_HINT_FIELDS[field];
+  const id = `add-song-${field}`;
+  const exact = names?.find((n) => n.toLowerCase() === typed.trim().toLowerCase());
+  const matches = typed.trim() ? [...(exact ? [exact] : []), ...suggestNames(names ?? [], typed, 8)] : [];
+  const notInList = !!typed.trim() && !focused && !exact;
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-zinc-700 mb-1">
+        {label} <span className="font-normal text-zinc-400">Optional</span>
+      </label>
+      {value ? (
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500 bg-amber-50 py-1 pl-3 pr-1.5 text-sm text-amber-800">
+            {value}
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => { onChange(""); setTyped(""); }}
+              aria-label={`Remove ${value}`}
+              className="flex h-5 w-5 items-center justify-center rounded-full text-amber-700 hover:bg-amber-100"
+            >
+              ×
+            </button>
+          </span>
+        </div>
+      ) : (
+        <>
+          <input
+            id={id}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setTimeout(() => setFocused(false), 150)}
+            disabled={disabled}
+            autoComplete="off"
+            placeholder={placeholder}
+            aria-invalid={notInList}
+            className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent disabled:opacity-50"
+          />
+          {focused && matches.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-2" aria-label={`${label} choices`}>
+              {matches.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => { onChange(name); setTyped(""); }}
+                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-600 hover:border-amber-300"
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+          {focused && typed.trim() && names && matches.length === 0 && (
+            <p className="mt-1 text-xs text-zinc-500">Nothing in our list matches “{typed.trim()}”.</p>
+          )}
+          {notInList && <p className="mt-1 text-xs text-amber-700">Pick one from the list, or clear it.</p>}
+        </>
+      )}
     </div>
   );
 }
@@ -491,6 +620,16 @@ function TuneChoice({ tunes, onPick, adding, onAdding, newTune, onNewTune, onAdd
           I sing it to a different tune
         </button>
       )}
+    </div>
+  );
+}
+
+// The preview's shape while the lookup runs: its line of text and the video.
+function MatchPreviewSkeleton() {
+  return (
+    <div className="space-y-2" aria-busy="true" aria-label="Looking it up">
+      <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-200" />
+      <div className="aspect-video w-full animate-pulse rounded-xl bg-zinc-100" />
     </div>
   );
 }

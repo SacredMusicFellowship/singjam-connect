@@ -724,7 +724,10 @@ export default function SongDetailScreen() {
             </View>
           </View>
 
-          {song.productions.length > 0 ? (
+          {/* Until enrichment decides who wrote and recorded it, the byline is only a guess. */}
+          {fillingIn ? (
+            <View className="mt-2 h-4 w-48 rounded bg-zinc-200" accessibilityLabel="Finding who wrote it" />
+          ) : song.productions.length > 0 ? (
             <Text className="text-base text-slate-500 mt-0.5">
               from{' '}
               {productionCredits(song.production_credits, song.productions).map((p, i) => (
@@ -795,7 +798,7 @@ export default function SongDetailScreen() {
           ) : null}
           {fillingIn ? (
             <View className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-              <Text className="text-sm text-zinc-600">Finding the songwriters, key, lyrics and tags…</Text>
+              <Text className="text-sm text-zinc-600">Finding the songwriters, years and tags…</Text>
               {['w-1/2', 'w-1/3', 'w-2/3'].map(w => (
                 <View key={w} className="mt-2 flex-row items-center gap-3">
                   <View className="h-3 w-20 rounded bg-zinc-200" />

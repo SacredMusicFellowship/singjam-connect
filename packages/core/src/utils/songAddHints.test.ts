@@ -1,37 +1,70 @@
 import { describe, expect, it, vi } from "vitest";
-import { addHintField, addHintLines, addSongSpellingNote, cleanTuneName, confirmedFirstLine, isPlaceholderArtist, isVersionLink, KNOWN_AS, loadAddHintSuggestions, parseAddHints, suggestNames } from "./songAddHints";
+import { addHintField, addHintLines, addSongSpellingNote, cleanTuneName, confirmedFirstLine, hintKinds, hintWriters, isPlaceholderArtist, isVersionLink, KNOWN_AS, listedName, loadAddHintSuggestions, parseAddHints, suggestNames } from "./songAddHints";
 import { decideEnrichment, reviewEnrichment, type EnrichmentSources } from "./songEnrichmentRules";
 
 const base = (over: Partial<EnrichmentSources> = {}): EnrichmentSources => ({
   gpt: null, claude: null, musicbrainz: null, spotifyReleaseYear: null, lyrics: null, ...over,
 });
 
+const lists = { community: ["Jewish", "Sufi"], origin: ["Irish", "Appalachian"] };
+
 describe("parseAddHints", () => {
-  it("keeps a known answer, a tidy first line and the event's tags", () => {
-    expect(parseAddHints({ known_as: "hymn", first_line_hint: "  Lights  along the harbour " }, ["Christmas", "Christmas", " "]))
-      .toEqual({ known_as: "hymn", first_line: "Lights along the harbour", context: ["Christmas"] });
+  it("keeps the ticks in form order, each tick's field, a tidy first line and the event's tags", () => {
+    expect(parseAddHints({ kinds: ["show", "hymn", "opera"], hints: { hymn_tune: " St  Anne ", show: "Harbour Lights" }, first_line_hint: "  Lights  along the harbour " }, ["Christmas", "Christmas", " "]))
+      .toEqual({ kinds: ["hymn", "show"], hymn_tune: "St Anne", show: "Harbour Lights", first_line: "Lights along the harbour", context: ["Christmas"] });
   });
-  it("drops anything outside the choices, and returns null when nothing is left", () => {
-    expect(parseAddHints({ known_as: "opera", first_line_hint: "x" })).toBeNull();
+  it("drops a field whose tick wasn't sent, and returns null when nothing is left", () => {
+    expect(parseAddHints({ kinds: ["hymn"], hints: { show: "Harbour Lights" } })).toEqual({ kinds: ["hymn"] });
+    expect(parseAddHints({ kinds: ["opera"], first_line_hint: "x" })).toBeNull();
+    expect(parseAddHints({ hints: { origin: "Irish" } }, [], lists)).toBeNull();
   });
-  it("keeps the answer's own extra field and a version link, and nothing else", () => {
-    expect(parseAddHints({ known_as: "prayer", hint: "  Sufi ", version_url: "https://dilbeyti.com/en/besteler/259" }))
-      .toEqual({ known_as: "prayer", community: "Sufi", version_url: "https://dilbeyti.com/en/besteler/259" });
-    expect(parseAddHints({ known_as: "show", hint: "Harbour Lights the Musical" })).toEqual({ known_as: "show", show: "Harbour Lights the Musical" });
-    expect(parseAddHints({ known_as: "hymn", hint: "St Anne" })).toEqual({ known_as: "hymn", hymn_tune: "St Anne" });
-    expect(parseAddHints({ known_as: "traditional", hint: "Irish" })).toEqual({ known_as: "traditional", origin: "Irish" });
-    // The artist travels as the song's artist, and a field with no answer is dropped.
-    expect(parseAddHints({ known_as: "recording", hint: "Mara Quill" })).toEqual({ known_as: "recording" });
-    expect(parseAddHints({ hint: "Irish" })).toBeNull();
+  it("keeps a culture or tradition only when it's one of ours, in our spelling", () => {
+    expect(parseAddHints({ kinds: ["community", "traditional"], hints: { community: " sufi ", origin: "Atlantean" } }, [], lists))
+      .toEqual({ kinds: ["traditional", "community"], community: "Sufi" });
+    expect(parseAddHints({ kinds: ["community"], hints: { community: "Debbie Friedman" } }, [], lists)).toEqual({ kinds: ["community"] });
+  });
+  it("keeps the typed writers and a version link", () => {
+    expect(parseAddHints({ writers_hint: " Mara Quill and Tobin Reed ", version_url: "https://dilbeyti.com/en/besteler/259" }))
+      .toEqual({ writers: "Mara Quill and Tobin Reed", version_url: "https://dilbeyti.com/en/besteler/259" });
     expect(parseAddHints({ version_url: "https://example.com/song" })).toBeNull();
+  });
+  it("reads one answer and its field from an app built before ticks", () => {
+    expect(parseAddHints({ known_as: "prayer", hint: "Sufi" }, [], lists)).toEqual({ kinds: ["community"], community: "Sufi" });
+    expect(parseAddHints({ known_as: "hymn", hint: "St Anne" })).toEqual({ kinds: ["hymn"], hymn_tune: "St Anne" });
+    expect(parseAddHints({ known_as: "recording", hint: "Mara Quill" })).toBeNull();
+  });
+});
+
+describe("hintKinds", () => {
+  it("reads ticks, and a song saved before ticks with its one answer", () => {
+    expect(hintKinds({ kinds: ["hymn", "community"] })).toEqual(["hymn", "community"]);
+    expect(hintKinds({ known_as: "prayer" })).toEqual(["community"]);
+    expect(hintKinds({ known_as: "recording" })).toEqual([]);
+    expect(hintKinds(null)).toEqual([]);
+  });
+});
+
+describe("hintWriters", () => {
+  it("splits the typed writers into names", () => {
+    expect(hintWriters({ writers: "Mara Quill, Tobin Reed and Ada Fenn" })).toEqual(["Mara Quill", "Tobin Reed", "Ada Fenn"]);
+    expect(hintWriters({ writers: "Quill & Reed" })).toEqual(["Quill", "Reed"]);
+    expect(hintWriters({})).toEqual([]);
+  });
+});
+
+describe("listedName", () => {
+  it("finds a name in the list whatever its case", () => {
+    expect(listedName(["Jewish", "Sufi"], " jewish ")).toBe("Jewish");
+    expect(listedName(["Jewish"], "Jew")).toBeNull();
+    expect(listedName(["Jewish"], "")).toBeNull();
   });
 });
 
 describe("the add form's choices", () => {
-  it("offers five answers, each with one extra field, and the artist field before any answer", () => {
-    expect(KNOWN_AS.map((k) => k.value)).toEqual(["recording", "traditional", "hymn", "show", "prayer"]);
-    expect(addHintField(null)).toBe("artist");
-    expect(addHintField("prayer")).toBe("community");
+  it("offers four ticks, each with its own field", () => {
+    expect(KNOWN_AS.map((k) => k.value)).toEqual(["traditional", "hymn", "show", "community"]);
+    expect(addHintField("community")).toBe("community");
+    expect(addHintField("traditional")).toBe("origin");
     expect(addHintField("show")).toBe("show");
   });
   it("accepts a recording or a score page as a version link", () => {
@@ -92,18 +125,31 @@ describe("loadAddHintSuggestions", () => {
 });
 
 describe("addHintLines for the extra fields", () => {
-  it("passes each answer's field and the version link to the models as hints", () => {
-    expect(addHintLines({ known_as: "prayer", community: "Sufi", version_url: "https://dilbeyti.com/en/besteler/259" }, null)).toEqual([
-      "The person adding it says it's a prayer or chant sung by the Sufi community; describe the liturgical or devotional text, not a pop recording.",
+  it("passes each tick's field and the version link to the models as hints", () => {
+    expect(addHintLines({ kinds: ["community"], community: "Sufi", version_url: "https://dilbeyti.com/en/besteler/259" }, null)).toEqual([
+      "The person adding it says it's sung in a faith community: the Sufi tradition.",
       "They sing it like this version: https://dilbeyti.com/en/besteler/259",
     ]);
-    expect(addHintLines({ known_as: "show", show: "Harbour Lights" }, null)).toEqual([
+    expect(addHintLines({ kinds: ["show"], show: "Harbour Lights" }, null)).toEqual([
       'The person adding it says it\'s from the show or film "Harbour Lights" (check it).',
     ]);
-    expect(addHintLines({ known_as: "hymn", hymn_tune: "St Anne" }, null)).toEqual([
-      "The person adding it says it's a hymn, carol or worship song.",
+    expect(addHintLines({ kinds: ["hymn"], hymn_tune: "St Anne" }, null)).toEqual([
+      "The person adding it says it's a hymn.",
       'They sing it to the tune they call "St Anne".',
     ]);
+  });
+  it("gives a line for every tick, and still reads a song saved before ticks", () => {
+    expect(addHintLines({ kinds: ["traditional", "community"], origin: "Irish", community: "Jewish" }, null)).toEqual([
+      "The person adding it says it's a traditional or folk song.",
+      "The person adding it says it's sung in a faith community: the Jewish tradition.",
+      "They say it comes from the Irish culture (from memory, may be inexact).",
+    ]);
+    expect(addHintLines({ known_as: "prayer", community: "Sufi" }, null)).toEqual([
+      "The person adding it says it's sung in a faith community: the Sufi tradition.",
+    ]);
+  });
+  it("never tells the models who they say wrote it", () => {
+    expect(addHintLines({ writers: "Mara Quill" }, null)).toEqual([]);
   });
 });
 

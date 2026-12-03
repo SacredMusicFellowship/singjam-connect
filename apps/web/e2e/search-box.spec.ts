@@ -28,7 +28,7 @@ test("a pasted YouTube link fills the add form with the video's song, artist and
   await searchThenOpenAddForm(page, "https://youtu.be/mockvid0042");
   await expect(titleField(page)).toHaveValue("Harbour Lights");
   await expect(artistField(page)).toHaveValue("Mara Quill");
-  await expect(page.getByPlaceholder("A YouTube, Spotify, Hymnary or Dil Beyti link")).toHaveValue("https://www.youtube.com/watch?v=mockvid0042");
+  await expect(page.getByLabel("Link to a recording or score")).toHaveValue("https://www.youtube.com/watch?v=mockvid0042");
 });
 
 test("a misspelled search offers the closest title, and choosing it finds the song", async ({ page, freshMember }) => {
