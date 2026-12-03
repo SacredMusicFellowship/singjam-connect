@@ -28,7 +28,8 @@ export async function youtubePerformer(db: SupabaseClient, url: string, songTitl
   if (credit) return credit;
   const [left, right, extra] = title.split(/\s+[-–—|]\s+/).map((part) => part.trim());
   if (!left || !right || extra) return null;
-  if (isSameTitle(left, songTitle)) return right;
-  if (isSameTitle(right, songTitle)) return left;
-  return null;
+  // "Song – Name" only names a performer we already have; anything else
+  // ("Lyrics", "Piano Cover", "Live in Nashville") would become a junk artist.
+  const other = isSameTitle(left, songTitle) ? right : isSameTitle(right, songTitle) ? left : null;
+  return other ? (await findKnownArtist(db, other))?.name ?? null : null;
 }

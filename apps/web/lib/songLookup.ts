@@ -98,6 +98,13 @@ export async function findKnownArtist(db: SupabaseClient, name: string | null): 
   return rows.find((r) => r.name === pick) ?? null;
 }
 
+export async function findOrCreateArtist(db: SupabaseClient, name: string): Promise<string | null> {
+  const known = await findKnownArtist(db, name);
+  if (known) return known.id;
+  const { data: created } = await db.from("artists").insert({ name }).select("id").single();
+  return created?.id ?? (await findKnownArtist(db, name))?.id ?? null;
+}
+
 export type TextTune = { id: string; slug: string | null; title: string; display_artist: string | null; tune_id: string | null; tune: string | null };
 export type TextTunes = { text_id: string; tunes: TextTune[] };
 

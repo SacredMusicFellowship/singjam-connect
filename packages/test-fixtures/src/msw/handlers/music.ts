@@ -23,6 +23,10 @@ export const musicHandlers = [
     await recordCall("spotify", request);
     return HttpResponse.json({ tracks: { items: [FAKE_TRACK], total: 1 } });
   }),
+  http.get("https://api.spotify.com/v1/tracks/:id", async ({ request, params }) => {
+    await recordCall("spotify", request);
+    return HttpResponse.json({ ...FAKE_TRACK, id: params.id, external_urls: { spotify: `https://open.spotify.com/track/${params.id}` } });
+  }),
   http.get("https://api.spotify.com/v1/artists/:id", async ({ request, params }) => {
     await recordCall("spotify", request);
     return HttpResponse.json({ id: params.id, name: "The Paper Moons", genres: ["folk", "americana"] });

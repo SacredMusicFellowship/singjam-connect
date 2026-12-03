@@ -64,7 +64,7 @@ export default function SetSongRow({
   currentUserSingingVoice: string | null;
   /** The viewer's own role for this song, if it's in their repertoire. */
   myConfidence: string | null;
-  onMediaAdded: (songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording", position?: number) => void;
+  onMediaAdded: (songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording") => void;
   onKeyChanged: (id: string, key: string | null) => void;
   onNotesChanged: (id: string, notes: string | null) => void;
   onLeadersChanged: (id: string, leaderUserIds: string[]) => void;
@@ -80,7 +80,6 @@ export default function SetSongRow({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pickingRepertoire, setPickingRepertoire] = useState(false);
   const [urlInput, setUrlInput] = useState("");
-  const [mediaPerformer, setMediaPerformer] = useState("");
   const [saving, setSaving] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   // Choosing Lead without a lead voice asks about it first, as elsewhere in the app.
@@ -146,10 +145,6 @@ export default function SetSongRow({
   }
 
   async function saveMedia(field: NonNullable<AddingField>, url: string) {
-    if (field !== "chord" && !mediaPerformer.trim()) {
-      setSaveError("Enter the performer first.");
-      return;
-    }
     setSaving(true);
     setSaveError(null);
     // Chord charts go through review (anyone can add one); video links are a
@@ -163,15 +158,14 @@ export default function SetSongRow({
       : await fetch(`/api/songs/${song.song_id}/media`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ [fieldMap[field]]: url, performer: mediaPerformer.trim() }),
+          body: JSON.stringify({ [fieldMap[field]]: url }),
         });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) setSaveError(data.error ?? (field === "chord" ? "Couldn't save the chart" : "Couldn't save the link"));
     if (res.ok) {
-      onMediaAdded(song.song_id, fieldMap[field], url, data.target === "recording" ? "recording" : "song", data.position);
+      onMediaAdded(song.song_id, fieldMap[field], url, data.target === "recording" ? "recording" : "song");
       setAddingField(null);
       setUrlInput("");
-      setMediaPerformer("");
       setYoutubeSearchResults([]);
     }
     setSaving(false);
@@ -662,16 +656,6 @@ export default function SetSongRow({
 
       {addingField && (
         <div className="space-y-2">
-          {addingField !== "chord" && (
-            <label className="block text-xs font-medium text-zinc-700">
-              Who performs this recording?
-              <input
-                className="mt-1 block w-full rounded-xl border border-zinc-300 px-2.5 py-1.5"
-                value={mediaPerformer}
-                onChange={(event) => setMediaPerformer(event.target.value)}
-              />
-            </label>
-          )}
           {addingField === "youtube" && (
             <div>
               {youtubeSearching && (
