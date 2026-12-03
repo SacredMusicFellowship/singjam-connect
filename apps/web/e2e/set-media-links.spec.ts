@@ -42,7 +42,6 @@ test("a song editor adds a Spotify link from a set and it's saved on the song's 
   try {
     await openPage(page, `/set/${ids.setId}`);
     await (await hydrated(page.getByTitle("Add Spotify link"))).click();
-    await page.getByLabel("Who performs this recording?").fill(artist.name);
     await page.getByPlaceholder("Paste Spotify track URL…").fill("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
@@ -55,22 +54,41 @@ test("a song editor adds a Spotify link from a set and it's saved on the song's 
   }
 });
 
-test("a Spotify link creates a named recording when the song has none", async ({ page }) => {
+test("a Spotify link on a song without a recording makes one for the track's artist", async ({ page }) => {
   const ids = await setWithNewSong(false);
   try {
     await openPage(page, `/set/${ids.setId}`);
     await (await hydrated(page.getByTitle("Add Spotify link"))).click();
     await page.getByPlaceholder("Paste Spotify track URL…").fill("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("Enter the performer first.")).toBeVisible();
-    await page.getByLabel("Who performs this recording?").fill(artist.name);
-    await page.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect(page.getByTitle("Play on Spotify")).toBeVisible();
     await expect.poll(async () => (
-      await admin.from("song_recording_artists").select("artist_id, spotify_url").eq("song_id", ids.songId).single()
-    ).data).toEqual({ artist_id: artist.id, spotify_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" });
+      await admin.from("song_recording_artists").select("spotify_url, artists(name)").eq("song_id", ids.songId).single()
+    ).data).toEqual({ spotify_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", artists: { name: "The Paper Moons" } });
   } finally {
     await cleanUp(ids);
+  }
+});
+
+test("a YouTube link on a song without a recording asks who sings it and tidies the name", async ({ page }) => {
+  const ids = await setWithNewSong(false);
+  const surname = randomUUID().replace(/[^a-f]/g, "").padEnd(8, "e").slice(0, 8);
+  const tidied = `Mara ${surname[0].toUpperCase()}${surname.slice(1)}`;
+  try {
+    await openPage(page, `/set/${ids.setId}`);
+    await (await hydrated(page.getByTitle("Add YouTube link"))).click();
+    await page.getByPlaceholder("Paste YouTube URL…").fill("https://www.youtube.com/watch?v=Zq9mFakeVid");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await page.getByLabel("Who sings this video?").fill(`mara ${surname}`);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect.poll(async () => (
+      await admin.from("song_recording_artists").select("youtube_url, artists(name)").eq("song_id", ids.songId).single()
+    ).data).toEqual({ youtube_url: "https://www.youtube.com/watch?v=Zq9mFakeVid", artists: { name: tidied } });
+  } finally {
+    await cleanUp(ids);
+    await admin.from("artists").delete().eq("name", tidied);
   }
 });

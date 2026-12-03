@@ -107,10 +107,7 @@ test("a misspelled artist is corrected to the one in the library, not added agai
     await expect(page).toHaveURL(/\/songs\//);
     const { data } = await admin.from("songs").select("display_artist, song_recording_artists(artists(name))").eq("title", title).single();
     expect(data?.display_artist).toBe("Delphine Arrowood");
-    expect(data?.song_recording_artists).toEqual(expect.arrayContaining([
-      { artists: { name: "Delphine Arrowood" } },
-      { artists: { name: "Unknown recording artist" } },
-    ]));
+    expect(data?.song_recording_artists).toEqual([{ artists: { name: "Delphine Arrowood" } }]);
     const { count } = await admin.from("artists").select("id", { count: "exact", head: true }).eq("name", "Delphine Arowood");
     expect(count).toBe(0);
   } finally {

@@ -79,6 +79,21 @@ test("the recording artist picker offers the artist a misspelling means before c
   }
 });
 
+test("a new recording artist typed in lower case is added with capitals", async ({ page }) => {
+  const { data: song, error } = await admin.from("songs").insert({ title: `Picker Check ${randomUUID().slice(0, 8)}` }).select("id").single();
+  if (error || !song) throw error;
+  const surname = randomUUID().replace(/[^a-f]/g, "").padEnd(8, "e").slice(0, 8);
+  try {
+    await openPage(page, `/song-editor/songs/${song.id}`);
+    const search = await hydrated(page.getByPlaceholder("Search recording artists…"));
+    await search.fill(`mara ${surname}`);
+    await page.getByRole("button", { name: `Create "mara ${surname}"` }).click();
+    await expect(page.getByText(`Mara ${surname[0].toUpperCase()}${surname.slice(1)}`)).toBeVisible();
+  } finally {
+    await admin.from("songs").delete().eq("id", song.id);
+  }
+});
+
 test("a song editor links a score from an allowed site, and the song shows it in place of chords", async ({ page }) => {
   const { data: song, error } = await admin.from("songs").insert({ title: `Score Check ${randomUUID().slice(0, 8)}` }).select("id, slug").single();
   if (error || !song) throw error;

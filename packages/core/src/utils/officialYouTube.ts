@@ -51,8 +51,11 @@ function samePerson(a: string, b: string): boolean {
 // artist. An auto-generated "<Artist> - Topic" channel names a new artist,
 // unless it's named for one of the song's writers: Topic channels follow a
 // release's main credit, which for hymns and art songs is often the composer.
-// Any other channel may only re-upload other people's records, so it's unclear.
-export function performerFromChannel(channel: string, knownArtists: string[], writers: string[] = []): ChannelPerformer {
+// A VEVO channel is only ever an artist's own, so it names a new artist too,
+// spelled as the video title spells it ("JohnLegendVEVO", "John Legend - All of
+// Me" → "John Legend"). Any other channel may only re-upload other people's
+// records, so it's unclear.
+export function performerFromChannel(channel: string, knownArtists: string[], writers: string[] = [], videoTitle = ""): ChannelPerformer {
   const trimmed = channel.trim();
   const topic = trimmed.toLowerCase().endsWith(" - topic") ? trimmed.slice(0, -" - topic".length).trim() || undefined : undefined;
   const key = squash(topic ?? trimmed).replace(/(vevo|official)$/, "").replace(/^the/, "");
@@ -62,7 +65,19 @@ export function performerFromChannel(channel: string, knownArtists: string[], wr
   }
   // YouTube's catch-all Topic channels for records with no single artist.
   if (topic && !/^(release|various artists)$/i.test(topic) && !writers.some((w) => samePerson(w, topic))) return { kind: "new", artist: topic };
+  const vevo = vevoArtist(trimmed, videoTitle);
+  if (vevo && !writers.some((w) => samePerson(w, vevo))) return { kind: "new", artist: vevo };
   return { kind: "unclear", channel: trimmed };
+}
+
+function vevoArtist(channel: string, videoTitle: string): string | null {
+  if (!channel.toLowerCase().endsWith("vevo")) return null;
+  const base = channel.slice(0, -4).trim();
+  const key = squash(base).replace(/^the/, "");
+  if (!key) return null;
+  const fromTitle = videoTitle.replace(/\s+/g, " ").split(/ [-–—|] /).map((part) => part.trim())
+    .find((part) => squash(part).replace(/^the/, "") === key);
+  return fromTitle ?? base.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
 // Which of `artists` a video's title names ("Green Day - Basket Case (Lyrics)",

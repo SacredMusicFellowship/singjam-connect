@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
-import { findKnownArtist } from "@/lib/songLookup";
+import { findOrCreateArtist, spotifyTrack } from "@/lib/songLookup";
+import { youtubePerformer, type VideoPerformer } from "@/lib/youtubePerformer";
+import { isPlaceholderArtist, parseRecordingLink, UNKNOWN_RECORDING_ARTIST } from "@singjam/core";
 
 // Song editors and admins set a song's YouTube/Spotify links here. Chord charts
 // go through /api/songs/[id]/charts, where anyone can add one and others review it.
+// Links go on the song's first version, as in the song editor. A song with no
+// version gets one for whoever performs the link: the Spotify track's artist,
+// or the YouTube channel or title's performer. When a video's performer can't
+// be told, the editor is asked (`needs_performer`, with the uploader's name to
+// start from) and sends `performer` back; left blank, it's "Unknown recording artist".
 const ALLOWED_FIELDS = ["youtube_url", "spotify_url"] as const;
 type AllowedField = (typeof ALLOWED_FIELDS)[number];
 
@@ -29,37 +36,75 @@ export async function PATCH(
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: "No valid fields provided" }, { status: 400 });
   }
+  const media = { ...updates, ...("youtube_url" in updates ? { youtube_ok: !!updates.youtube_url } : {}) };
 
   const admin = supabaseAdmin();
-  const performer = typeof body.performer === "string" ? body.performer.trim() : "";
-  if (!performer) return NextResponse.json({ error: "Enter the performer first." }, { status: 400 });
-
-  let artist = await findKnownArtist(admin, performer);
-  if (!artist) {
-    const { data, error } = await admin.from("artists").upsert({ name: performer }, { onConflict: "name" }).select("id, name").single();
-    if (error || !data) return NextResponse.json({ error: error?.message ?? "Could not save the performer." }, { status: 500 });
-    artist = data;
-  }
-  const { data: recordings, error: lookupError } = await admin
+  const { data: recording, error: lookupError } = await admin
     .from("song_recording_artists")
-    .select("artist_id, position")
-    .eq("song_id", songId);
+    .select("artist_id")
+    .eq("song_id", songId)
+    .order("position", { ascending: true, nullsFirst: false })
+    .order("artist_id")
+    .limit(1)
+    .maybeSingle();
   if (lookupError) return NextResponse.json({ error: lookupError.message }, { status: 500 });
-  const versions = recordings ?? [];
-  const existing = versions.find(({ artist_id }) => artist_id === artist.id);
-  if (!existing && versions.length >= 4) {
-    return NextResponse.json({ error: "This song already has four recording versions." }, { status: 409 });
+
+  if (recording) {
+    const { error } = await admin
+      .from("song_recording_artists")
+      .update(media)
+      .eq("song_id", songId)
+      .eq("artist_id", recording.artist_id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true, target: "recording" });
   }
-  const media = { ...updates, ...("youtube_url" in updates ? { youtube_ok: !!updates.youtube_url } : {}) };
-  const position = existing?.position ?? Math.max(-1, ...versions.map((version) => version.position ?? -1)) + 1;
-  const { error } = existing
-    ? await admin.from("song_recording_artists").update(media).eq("song_id", songId).eq("artist_id", artist.id)
-    : await admin.from("song_recording_artists").insert({
-      ...media,
-      song_id: songId,
-      artist_id: artist.id,
-      position,
-    });
+
+  const named = typeof body.performer === "string" ? body.performer.trim() || UNKNOWN_RECORDING_ARTIST : null;
+  const found = named ? { artist: named, channel: null } : await linkPerformer(admin, songId, updates);
+  const performer = found.artist;
+  if (!performer && updates.youtube_url) {
+    return NextResponse.json(
+      { error: "Who sings this video?", needs_performer: true, channel: found.channel },
+      { status: 409 }
+    );
+  }
+  if (!performer) {
+    return NextResponse.json(
+      { error: "Add a recording to this song in the song editor first — we couldn't tell who performs this link." },
+      { status: 409 }
+    );
+  }
+  const artistId = await findOrCreateArtist(admin, performer);
+  if (!artistId) return NextResponse.json({ error: "Could not save the performer." }, { status: 500 });
+  const { error } = await admin
+    .from("song_recording_artists")
+    .insert({ ...media, song_id: songId, artist_id: artistId, position: 0 });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ success: true, target: "recording", position });
+  return NextResponse.json({ success: true, target: "recording" });
+}
+
+async function linkPerformer(
+  admin: ReturnType<typeof supabaseAdmin>,
+  songId: string,
+  updates: Partial<Record<AllowedField, string | null>>
+): Promise<VideoPerformer> {
+  const none = { artist: null, channel: null };
+  const spotify = parseRecordingLink(updates.spotify_url ?? "");
+  if (spotify?.kind === "spotify") {
+    const track = await spotifyTrack(spotify.trackId).catch(() => null);
+    if (track?.artist && !isPlaceholderArtist(track.artist)) return { artist: track.artist, channel: null };
+  }
+  if (!updates.youtube_url) return none;
+
+  const { data: song } = await admin
+    .from("songs")
+    .select("title, display_artist, song_composers(people(name)), song_lyricists(people(name))")
+    .eq("id", songId)
+    .maybeSingle();
+  if (!song) return none;
+  const writers = [...((song as any).song_composers ?? []), ...((song as any).song_lyricists ?? [])]
+    .map((w: any) => w.people?.name)
+    .filter((name: unknown): name is string => typeof name === "string");
+  const candidates = song.display_artist && !isPlaceholderArtist(song.display_artist) ? [song.display_artist] : [];
+  return youtubePerformer(admin, updates.youtube_url, song.title, candidates, writers).catch(() => none);
 }

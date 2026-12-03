@@ -36,6 +36,7 @@ export * from './utils/nli';
 export * from './utils/songTitleCase';
 export * from './utils/songMelodies';
 export * from './utils/sameSong';
+export * from './utils/artistName';
 export * from './utils/songMissingFields';
 export * from './utils/chordCharts';
 export * from './utils/enrichmentState';

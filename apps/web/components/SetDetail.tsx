@@ -562,15 +562,13 @@ export default function SetDetail({
     }
   }
 
-  function handleMediaAdded(songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording", position = 0) {
+  function handleMediaAdded(songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording") {
     setSongs((prev) =>
       prev.map((s) => {
         if (s.song_id !== songId) return s;
         if (target === "song") return { ...s, songs: { ...s.songs, [field]: url } };
-        const recordings = [...s.songs.song_recording_artists];
-        const index = recordings.findIndex((recording) => recording.position === position);
-        if (index < 0) recordings.push({ position, youtube_url: null, spotify_url: null, [field]: url });
-        else recordings[index] = { ...recordings[index], [field]: url };
+        const recordings = [...s.songs.song_recording_artists].sort((a, b) => a.position - b.position);
+        recordings[0] = { ...(recordings[0] ?? { position: 0, youtube_url: null, spotify_url: null }), [field]: url };
         return { ...s, songs: { ...s.songs, song_recording_artists: recordings } };
       })
     );

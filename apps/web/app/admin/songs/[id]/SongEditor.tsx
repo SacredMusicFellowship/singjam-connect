@@ -895,7 +895,20 @@ export default function SongEditor({
           onYoutubeUrlChange={(id, url) => setRecordingArtists((prev) => prev.map((e) => e.id === id ? { ...e, youtube_url: url } : e))}
           onSpotifyUrlChange={(id, url) => setRecordingArtists((prev) => prev.map((e) => e.id === id ? { ...e, spotify_url: url } : e))}
           onReorder={setRecordingArtists}
-          onAddNew={(name) => { if (!pendingRecordingArtists.find((r) => r.name === name)) setPendingRecordingArtists((prev) => [...prev, { name, year: null, spotify_url: null }]); }}
+          onAddNew={async (typed) => {
+            // Stored as we already spell them, else Spotify's spelling, else tidied.
+            const res = await fetch("/api/artists/resolve", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: typed }),
+            }).catch(() => null);
+            const { id, name }: { id: string | null; name: string } = res?.ok ? await res.json() : { id: null, name: typed };
+            if (id && allArtists.some((a) => a.id === id)) {
+              setRecordingArtists((prev) => prev.some((e) => e.id === id) ? prev : [...prev, { id, year: null, youtube_url: null }]);
+              return;
+            }
+            setPendingRecordingArtists((prev) => prev.some((r) => r.name.toLowerCase() === name.toLowerCase()) ? prev : [...prev, { name, year: null, spotify_url: null }]);
+          }}
           pendingItems={pendingRecordingArtists}
           onRemovePending={(name) => setPendingRecordingArtists((prev) => prev.filter((r) => r.name !== name))}
         />

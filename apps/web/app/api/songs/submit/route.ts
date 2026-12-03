@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseFromBearer } from "@/lib/supabase/bearer";
-import { findExistingSong, findKnownArtist, findOnSpotify, findTextTunes, spotifyTrack } from "@/lib/songLookup";
+import { findExistingSong, findKnownArtist, findOrCreateArtist, resolveArtist, findOnSpotify, findTextTunes, spotifyTrack } from "@/lib/songLookup";
 import { triggerSongEnrichment } from "@/lib/triggerSongEnrichment";
 import { idsFor, tagIds } from "@/lib/songEnrichment";
 import { parseTagSpecs, parseWriters } from "@/lib/songAddDetails";
@@ -16,13 +16,6 @@ async function setContext(db: ReturnType<typeof admin>, setId: unknown): Promise
   if (!set?.jam_id) return [];
   const { data } = await db.from("jam_tags").select("tags(name)").eq("jam_id", set.jam_id);
   return ((data ?? []) as any[]).map((r) => r.tags?.name).filter((n): n is string => !!n);
-}
-
-async function findOrCreateArtist(db: ReturnType<typeof admin>, name: string): Promise<string | null> {
-  const known = await findKnownArtist(db, name);
-  if (known) return known.id;
-  const { data: created } = await db.from("artists").insert({ name }).select("id").single();
-  return created?.id ?? (await findKnownArtist(db, name))?.id ?? null;
 }
 
 // Adds a song the user has confirmed (title, artist and the Spotify/YouTube match
@@ -67,7 +60,7 @@ export async function POST(req: Request) {
 
   const db = admin();
   // Whatever the client sent, a misspelling of an artist we have becomes our spelling.
-  if (artist) artist = (await findKnownArtist(db, artist))?.name ?? artist;
+  if (artist) artist = (await resolveArtist(db, artist)).name;
   const writers = parseWriters(body.writers);
   const tagSpecs = parseTagSpecs(body.tags);
   const firstLine = typeof body.first_line === "string" ? body.first_line.trim() || null : null;
@@ -139,11 +132,15 @@ export async function POST(req: Request) {
       [artist, body.artist].filter((name): name is string => typeof name === "string" && !!name.trim() && !isPlaceholderArtist(name))
         .filter((name, index, names) => names.indexOf(name) === index),
       [...writers, ...parseWriters(body.writers_hint)],
-    ).catch(() => null);
-    const performer = videoArtist ?? inferred ?? UNKNOWN_RECORDING_ARTIST;
-    const id = performer === artist ? versions.keys().next().value : await findOrCreateArtist(db, performer);
-    if (!id) return NextResponse.json({ error: "Could not save the video performer" }, { status: 500 });
-    versions.set(id, { spotify_url: versions.get(id)?.spotify_url ?? null, youtube_url: recordingVideo });
+    ).then((found) => found.artist).catch(() => null);
+    // A cover by someone we can't name stays a preview when the song has its
+    // artist: the hourly backfill finds that artist's own upload instead.
+    const performer = videoArtist ?? inferred ?? (artist ? null : UNKNOWN_RECORDING_ARTIST);
+    if (performer) {
+      const id = performer === artist ? versions.keys().next().value : await findOrCreateArtist(db, performer);
+      if (!id) return NextResponse.json({ error: "Could not save the video performer" }, { status: 500 });
+      versions.set(id, { spotify_url: versions.get(id)?.spotify_url ?? null, youtube_url: recordingVideo });
+    }
   }
 
   const { data: song, error: songErr } = await db
