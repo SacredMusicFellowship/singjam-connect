@@ -1,6 +1,6 @@
 import type { FixtureContext } from "../context";
-import { ARTISTS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
-import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongTagRow, SongRecordingArtistRow, SongRow } from "../types";
+import { ARTISTS, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
+import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TuneCreditRow, TuneRow } from "../types";
 
 export type SongCatalog = {
   people: PersonRow[];
@@ -86,5 +86,42 @@ export function buildIlahi(ctx: FixtureContext): IlahiFixture {
     songComposers: [],
     songLyricists: [{ song_id: id, person_id: poet.id }],
     songTags: Object.entries(ILAHI_TAGS).map(([tag_name, tag_type]) => ({ song_id: id, tag_type, tag_name })),
+  };
+}
+
+// One hymn text sung to two tunes: each pairing (a setting) is its own song, as
+// in the catalogue (one card per tune, 2026-11-24), so cards credit "Words: … ·
+// Music: …" and lists keep the two side by side. Built without the random
+// source, like the ilahi. Text, tunes and writers are invented.
+export type HymnSettingsFixture = {
+  people: PersonRow[]; texts: TextRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
+  songs: SongRow[]; songComposers: SongComposerRow[]; songLyricists: SongLyricistRow[]; songTags: SongTagRow[];
+};
+
+export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
+  const title = "Lantern of the Morning";
+  const poet = { id: ctx.id("person", "Ada Whitcombe"), name: "Ada Whitcombe" };
+  const text: TextRow = { id: ctx.id("text", title), title, kind: "hymn" };
+  const settings = [
+    { tune: "Fernhollow", composer: "Josiah Pell" },
+    { tune: "Carrow Green", composer: "Miriam Ashdown" },
+  ].map(({ tune, composer }) => ({
+    tune: { id: ctx.id("tune", tune), name: tune },
+    composer: { id: ctx.id("person", composer), name: composer },
+    songId: ctx.id("song", `${title} (${tune})`),
+  }));
+  return {
+    people: [poet, ...settings.map((s) => s.composer)],
+    texts: [text],
+    tunes: settings.map((s) => s.tune),
+    tuneCredits: settings.map((s) => ({ tune_id: s.tune.id, person_id: s.composer.id })),
+    songs: settings.map((s) => ({
+      id: s.songId, title, slug: songSlug(title, [poet.name, s.composer.name]), display_artist: null,
+      first_line: null, year: null, tonality: null, meter: null, vibe: null, chord_chart_url: null, score_url: null,
+      text_id: text.id, tune_id: s.tune.id, card_line: "tune",
+    })),
+    songComposers: settings.map((s) => ({ song_id: s.songId, person_id: s.composer.id })),
+    songLyricists: settings.map((s) => ({ song_id: s.songId, person_id: poet.id })),
+    songTags: settings.flatMap((s) => Object.entries(HYMN_TAGS).map(([tag_name, tag_type]) => ({ song_id: s.songId, tag_type, tag_name }))),
   };
 }

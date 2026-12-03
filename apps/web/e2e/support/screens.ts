@@ -24,6 +24,7 @@ export const SCREENS: Screen[] = [
   { name: "song", url: `/songs/${refs.songs[0].slug}`, as: "member" },
   { name: "song-ilahi", url: `/songs/${refs.ilahi.slug}`, as: "member" },
   { name: "search-ilahi", url: `/search?q=${encodeURIComponent("Gönül Bahçesinde")}`, as: "member" },
+  { name: "search-hymn-settings", url: `/search?q=${encodeURIComponent(refs.hymnSettings[0].title)}`, as: "member" },
   { name: "friends", url: "/friends", as: "member" },
   { name: "repertoire", url: "/repertoire", as: "member" },
   { name: "repertoire-empty", url: "/repertoire", as: "newcomer" },

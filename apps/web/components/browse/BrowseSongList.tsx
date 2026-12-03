@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { keepSettingsTogether } from "@singjam/core";
 import type { BrowseSongRow } from "@/lib/browse";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
@@ -32,9 +33,10 @@ export default function BrowseSongList({ songs, roles }: {
 
   const shown = useMemo(() => {
     const list = activeFilterCount === 0 && !hideMine ? songs : songs.filter((s) => !(hideMine && repertoire.has(s.song_id)) && matchesFilters(s));
-    if (sortBy === "title_asc") return [...list].sort((a, b) => a.title.localeCompare(b.title));
-    if (sortBy === "title_desc") return [...list].sort((a, b) => b.title.localeCompare(a.title));
-    return list;
+    const sorted = sortBy === "title_asc" ? [...list].sort((a, b) => a.title.localeCompare(b.title))
+      : sortBy === "title_desc" ? [...list].sort((a, b) => b.title.localeCompare(a.title))
+      : list;
+    return keepSettingsTogether(sorted, (s) => s.card_identity?.text_slug);
   }, [songs, activeFilterCount, matchesFilters, sortBy, hideMine, repertoire]);
 
   return (

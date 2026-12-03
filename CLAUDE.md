@@ -38,6 +38,7 @@ Same rules on web, native and in emails:
 - **Em dash ` — `** (spaced) is for a break inside a sentence (`Thanks — a song editor will check it`) and for a name with a subtitle (`Spring Sing — General admission`). A lone `—` marks an empty table cell
 - **En dash `–`** is for ranges: no spaces between numbers or letters (`3–20 characters`, `1987–2015`, `A–Z`), spaced between times (`7:00 PM – 9:00 PM`)
 - **Hyphen `-`** only inside words and codes (`sign-in`, `Lin-Manuel`). Never as a separator
+- **Curly double quotes `“ ”`** around a quoted title or words (`Email for “Weekly digest” is off`, `This setting uses “Kingsfold”`), in UI text and in song notes. **Apostrophes stay straight** (`you'll`, `Brooks'`, `u'ma na'im`)
 - **No typed bullets `•`.** Lists use list markup or rows; `••••` only as a password placeholder
 
 ## Web / Native Parity

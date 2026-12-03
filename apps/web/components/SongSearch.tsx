@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import SubmitSongForm from "@/components/SubmitSongForm";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useSongCardActions } from "@/hooks/useSongCardActions";
-import { matchedAlternateTitles, loadSongFilterMeta, parseRecordingLink, searchCountLabel, splitTitleArtist } from "@singjam/core";
+import { keepSettingsTogether, matchedAlternateTitles, loadSongFilterMeta, parseRecordingLink, searchCountLabel, splitTitleArtist } from "@singjam/core";
 import { useSongSearch } from "@/hooks/useSongSearch";
 import { useBrowseSongs, type BrowseFilters } from "@/hooks/useBrowseSongs";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
@@ -161,9 +161,11 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
   }, [results, activeFilterCount, matchesFilters, hideMySongs, repertoire]);
 
   const sortedSearch = useMemo(() => {
-    if (sortBy === "title_asc") return [...filteredResults].sort((a, b) => a.title.localeCompare(b.title));
-    if (sortBy === "title_desc") return [...filteredResults].sort((a, b) => b.title.localeCompare(a.title));
-    return [...filteredResults].sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+    const list = [...filteredResults];
+    if (sortBy === "title_asc") list.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sortBy === "title_desc") list.sort((a, b) => b.title.localeCompare(a.title));
+    else list.sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+    return keepSettingsTogether(list, (r) => r.card_identity?.text_slug);
   }, [filteredResults, sortBy]);
 
   // Infinite scroll observer

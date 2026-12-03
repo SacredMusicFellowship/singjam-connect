@@ -223,3 +223,38 @@ describe("a song's maqam and usul (migration 256)", () => {
     expect(songCardCredits({ ...base, identity: { maqam: "Tone 8", maqam_family: "Orthodox tones" } }).line[0].lead).toBeUndefined();
   });
 });
+
+describe("a hymn's words and music (settings of one text to different tunes)", () => {
+  const base = {
+    title: "Love Divine, All Loves Excelling",
+    displayArtist: null,
+    composers: ["Charles Wesley", "Rowland H. Prichard"],
+    cultures: [],
+    recordingArtists: [],
+    cardLine: "tune" as const,
+  };
+  const identity = { tune: "Hyfrydol", tune_slug: "hyfrydol", words: ["Charles Wesley"], music: ["Rowland H. Prichard"] };
+
+  it("credits the words and the music apart, so the tune's composer doesn't read as a co-author", () => {
+    const c = songCardCredits({ ...base, identity });
+    expect(c.writers).toEqual([
+      { lead: "Words: ", text: "C. Wesley", link: { kind: "person", key: "Charles Wesley" } },
+      { lead: "Music: ", sep: " · ", text: "R. H. Prichard", link: { kind: "person", key: "Rowland H. Prichard" } },
+    ]);
+    expect(songRowText({ ...base, identity }).writers).toBe("Words: C. Wesley · Music: R. H. Prichard");
+  });
+
+  it("lists several writers on each side and shortens Traditional", () => {
+    const c = songRowText({ ...base, composers: ["Samuel E. Goldfarb", "Israel Goldfarb", "Traditional"], identity: { tune: "Shalom Aleichem (Goldfarb)", words: ["Traditional"], music: ["Samuel E. Goldfarb", "Israel Goldfarb"] } });
+    expect(c.writers).toBe("Words: Trad. · Music: S. E. Goldfarb, I. Goldfarb");
+  });
+
+  it("keeps one plain list when only one side is known or both are the same people", () => {
+    expect(songRowText({ ...base, composers: ["Debbie Friedman"], identity: { tune: "Oseh Shalom (Friedman)", words: [], music: ["Debbie Friedman"] } }).writers).toBe("D. Friedman");
+    expect(songRowText({ ...base, composers: ["Fanny Crosby"], identity: { tune: "X", words: ["Fanny Crosby"], music: ["Fanny Crosby"] } }).writers).toBe("F. Crosby");
+  });
+
+  it("credits an ilahi's poet alone even before its maqam is known", () => {
+    expect(songRowText({ ...base, composers: ["Yunus Emre", "Dede Efendi"], identity: { poets: ["Yunus Emre"], words: ["Yunus Emre"], music: ["Dede Efendi"] } }).writers).toBe("Yunus Emre");
+  });
+});

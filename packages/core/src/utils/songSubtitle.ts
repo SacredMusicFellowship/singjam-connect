@@ -51,6 +51,8 @@ export type CardIdentity = {
   usul?: string | null;
   usul_family?: string | null;
   poets?: string[] | null;
+  words?: string[] | null;
+  music?: string[] | null;
 } | null | undefined;
 
 // "Maqam: Hicaz · Usul: Sofyan" (migration 256). A family named in the singular
@@ -144,17 +146,18 @@ export function songCardCredits(o: {
   const named = o.composers.filter((c) => c.toLowerCase() !== "traditional");
   const traditional = named.length < o.composers.length && !o.identity?.tune;
   const origin = songOrigin({ text: o.identity?.origin, kind: o.identity?.origin_kind, key: o.identity?.origin_key }) ?? cultureOrigin(o.cultures[0]);
-  // A song in a maqam credits its poet alone, by the full name they're known by.
-  const poets = o.identity?.maqam ? (o.identity.poets ?? []) : [];
+  // song_cards sends poets for a song in a maqam or an ilahi, credited alone by the full name they're known by.
+  const poets = o.identity?.poets ?? [];
+  const words = o.identity?.words ?? [];
+  const music = o.identity?.music ?? [];
   const writers: CardCredit[] = poets.length
     ? poets.map((name): CardCredit => ({ text: name, link: { kind: "person", key: name } }))
-    : [
-        ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
-        ...named.map((name): CardCredit => {
-          const w = name.trim().split(" ");
-          return { text: w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : name, link: { kind: "person", key: name } };
-        }),
-      ];
+    : words.length && music.length && !sameNames(words, music)
+      ? [...labelled("Words: ", words, ""), ...labelled("Music: ", music, " · ")]
+      : [
+          ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
+          ...named.map(shortCredit),
+        ];
   const recordings = (): CardCredit[] => o.recordingArtists?.length
     ? sortRecordingsByYear(o.recordingArtists).map((a): CardCredit => ({ text: a.name, ...(a.year ? { suffix: ` (${a.year})` } : {}), link: { kind: "artist", key: a.name } }))
     : o.displayArtist?.trim() ? [{ text: o.displayArtist.trim(), link: null }] : [];
@@ -180,6 +183,23 @@ export function songCardCredits(o: {
     return { writers, line: one(songCardIdentity(o.identity, o.title)) };
   }
   return { writers, line: recordings() };
+}
+
+// "C. Wesley", or "Trad." for Traditional.
+function shortCredit(name: string): CardCredit {
+  if (name.toLowerCase() === "traditional") return traditionalCredit("Trad.", null);
+  const w = name.trim().split(" ");
+  return { text: w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : name, link: { kind: "person", key: name } };
+}
+
+// A tune's writers apart from its words' (song_cards sends both for a song with a named tune):
+// "Words: C. Wesley · Music: R. Prichard", so the tune's composer doesn't read as a co-author of the text.
+function labelled(lead: string, names: string[], sep: string): CardCredit[] {
+  return names.map((name, i) => ({ ...shortCredit(name), ...(i === 0 ? { lead, ...(sep ? { sep } : {}) } : {}) }));
+}
+
+function sameNames(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((n) => b.includes(n));
 }
 
 // A compact row's text (My songs, a set's Add songs lists): the card's credits

@@ -67,7 +67,14 @@ export type SongRow = {
   vibe: "Banger" | "Ballad" | null;
   chord_chart_url: null;
   score_url: string | null;
+  text_id?: Uuid | null;
+  tune_id?: Uuid | null;
+  card_line?: "tune" | null;
 };
+
+export type TextRow = { id: Uuid; title: string; kind: "hymn" };
+export type TuneRow = { id: Uuid; name: string };
+export type TuneCreditRow = { tune_id: Uuid; person_id: Uuid };
 
 export type SongComposerRow = { song_id: Uuid; person_id: Uuid };
 export type SongLyricistRow = { song_id: Uuid; person_id: Uuid };
@@ -197,6 +204,9 @@ export type Scenario = {
   profiles: ProfileRow[];
   people: PersonRow[];
   artists: ArtistRow[];
+  texts: TextRow[];
+  tunes: TuneRow[];
+  tuneCredits: TuneCreditRow[];
   songs: SongRow[];
   songComposers: SongComposerRow[];
   songLyricists: SongLyricistRow[];

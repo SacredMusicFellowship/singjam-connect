@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { parseRecordingLink, searchBrowseEntities, searchCountLabel, splitTitleArtist, songMatchesFilters, songSortOptions, type SongSortBy, type BrowseEntityRow, type CardIdentity, type SongFilterState, type ProductionCredit, type RecordingArtistCredit } from '@singjam/core';
+import { keepSettingsTogether, parseRecordingLink, searchBrowseEntities, searchCountLabel, splitTitleArtist, songMatchesFilters, songSortOptions, type SongSortBy, type BrowseEntityRow, type CardIdentity, type SongFilterState, type ProductionCredit, type RecordingArtistCredit } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
@@ -81,9 +81,11 @@ function emptyFilters(): Filters {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function applySort(songs: SongMeta[], sortBy: SortBy): SongMeta[] {
-  if (sortBy === 'title_asc') return [...songs].sort((a, b) => a.title.localeCompare(b.title));
-  if (sortBy === 'title_desc') return [...songs].sort((a, b) => b.title.localeCompare(a.title));
-  return [...songs].sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+  const list = [...songs];
+  if (sortBy === 'title_asc') list.sort((a, b) => a.title.localeCompare(b.title));
+  else if (sortBy === 'title_desc') list.sort((a, b) => b.title.localeCompare(a.title));
+  else list.sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+  return keepSettingsTogether(list, (s) => s.card_identity?.text_slug);
 }
 
 // browse_songs and search_songs return the same column names, so one mapper
