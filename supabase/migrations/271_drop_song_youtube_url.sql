@@ -1,7 +1,6 @@
-lock table public.songs, public.song_recording_artists in share row exclusive mode;
-
 do $$
 begin
+  lock table public.songs, public.song_recording_artists in share row exclusive mode;
   -- The reviewed backfill deliberately replaced or retired some legacy URLs.
   -- Keep the column if any song with a legacy link still lacks a version video.
   if exists (
@@ -17,9 +16,9 @@ begin
   ) then
     raise exception 'Cannot drop songs.youtube_url while legacy links are missing from recording versions';
   end if;
+
+  drop trigger reject_legacy_song_video on public.songs;
+  drop function public.reject_legacy_song_video();
+  alter table public.songs drop column youtube_url;
 end;
 $$;
-
-drop trigger reject_legacy_song_video on public.songs;
-drop function public.reject_legacy_song_video();
-alter table public.songs drop column youtube_url;
