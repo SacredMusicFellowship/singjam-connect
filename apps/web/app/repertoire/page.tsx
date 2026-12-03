@@ -13,7 +13,7 @@ import { useSongSearch, type SongSearchResult } from "@/hooks/useSongSearch";
 import { sortRepertoireSearchResults } from "@/lib/sortRepertoireSearchResults";
 import { SortDropdown } from "@/components/SortDropdown";
 import { ActiveFilterChips, FilterPanel } from "@/components/FilterPanel";
-import { matchedAlternateTitles, songSortOptions } from "@singjam/core";
+import { keepSettingsTogether, matchedAlternateTitles, songSortOptions } from "@singjam/core";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
 import SongCard from "@/components/SongCard";
 import AddToSetPanel from "@/components/AddToSetPanel";
@@ -549,9 +549,10 @@ export default function RepertoirePage() {
 
   const sortedFiltered = useMemo(() => {
     const list = [...filtered];
-    if (sortBy === "popularity") return list.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || a.title.localeCompare(b.title));
-    if (sortBy === "title_desc") return list.sort((a, b) => b.title.localeCompare(a.title));
-    return list.sort((a, b) => a.title.localeCompare(b.title));
+    if (sortBy === "popularity") list.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || a.title.localeCompare(b.title));
+    else if (sortBy === "title_desc") list.sort((a, b) => b.title.localeCompare(a.title));
+    else list.sort((a, b) => a.title.localeCompare(b.title));
+    return keepSettingsTogether(list, (it) => it.card_identity?.text_slug);
   }, [filtered, sortBy]);
   const rowsToDraw = useProgressiveRows(sortedFiltered.length, "scroll:/repertoire");
 

@@ -58,6 +58,18 @@ test("an ilahi's card names its maqam, usul and poet, and its score sits in the 
   await expect(page.getByRole("link", { name: "Sofyan" })).toBeVisible();
 });
 
+test("a hymn sung to two tunes shows a card per tune, crediting the words and the music apart", async ({ page }) => {
+  const settings = scenario.songs.filter((s) => s.tune_id);
+  await page.goto(`/search?q=${encodeURIComponent(settings[0].title)}`);
+
+  for (const [song, tune, composer] of [[settings[0], "Fernhollow", "J. Pell"], [settings[1], "Carrow Green", "M. Ashdown"]] as const) {
+    const card = page.getByRole("link", { name: song.title, exact: true }).and(page.locator(`[href="/songs/${song.slug}"]`)).first()
+      .locator("xpath=ancestor::div[contains(@class, 'rounded-2xl')][1]");
+    await expect(card).toContainText(`(Words: A. Whitcombe · Music: ${composer})`, { timeout: 30_000 });
+    await expect(card).toContainText(`Tune: ${tune}`);
+  }
+});
+
 test("typing a Turkish name without its letters finds the poet's page", async ({ page }) => {
   await page.goto("/search");
   await page.getByPlaceholder(/search by title/i).fill("Hasan Yildiz");
