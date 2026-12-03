@@ -42,6 +42,7 @@ test("a song editor adds a Spotify link from a set and it's saved on the song's 
   try {
     await openPage(page, `/set/${ids.setId}`);
     await (await hydrated(page.getByTitle("Add Spotify link"))).click();
+    await page.getByLabel("Who performs this recording?").fill(artist.name);
     await page.getByPlaceholder("Paste Spotify track URL…").fill("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
@@ -54,15 +55,21 @@ test("a song editor adds a Spotify link from a set and it's saved on the song's 
   }
 });
 
-test("a Spotify link on a song without a recording says why it can't be saved", async ({ page }) => {
+test("a Spotify link creates a named recording when the song has none", async ({ page }) => {
   const ids = await setWithNewSong(false);
   try {
     await openPage(page, `/set/${ids.setId}`);
     await (await hydrated(page.getByTitle("Add Spotify link"))).click();
     await page.getByPlaceholder("Paste Spotify track URL…").fill("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Enter the performer first.")).toBeVisible();
+    await page.getByLabel("Who performs this recording?").fill(artist.name);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
 
-    await expect(page.getByText(/Add a recording to this song in the song editor first/)).toBeVisible();
+    await expect(page.getByTitle("Play on Spotify")).toBeVisible();
+    await expect.poll(async () => (
+      await admin.from("song_recording_artists").select("artist_id, spotify_url").eq("song_id", ids.songId).single()
+    ).data).toEqual({ artist_id: artist.id, spotify_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" });
   } finally {
     await cleanUp(ids);
   }
