@@ -33,3 +33,39 @@ export function isOfficialYouTubeUpload(
 export function youTubeVideoId(url: string | null | undefined): string | null {
   return url?.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|v|shorts)\/)([a-zA-Z0-9_-]{11})/)?.[1] ?? null;
 }
+
+export type ChannelPerformer =
+  | { kind: "known"; artist: string }
+  | { kind: "new"; artist: string }
+  | { kind: "unclear"; channel: string };
+
+// Who performs a video, from the channel that uploaded it. A channel named for
+// an artist we have ("Green Day", "GreenDayVEVO", "Green Day - Topic") is that
+// artist. An auto-generated "<Artist> - Topic" channel names a new artist. Any
+// other channel may only re-upload other people's records, so it's unclear.
+export function performerFromChannel(channel: string, knownArtists: string[]): ChannelPerformer {
+  const trimmed = channel.trim();
+  const topic = trimmed.match(/^(.+?)\s+-\s+Topic$/i)?.[1]?.trim();
+  const key = squash(topic ?? trimmed).replace(/(vevo|official)$/, "").replace(/^the/, "");
+  if (key) {
+    const known = knownArtists.find((a) => squash(a).replace(/^the/, "") === key);
+    if (known) return { kind: "known", artist: known };
+  }
+  // YouTube's catch-all Topic channels for records with no single artist.
+  if (topic && !/^(release|various artists)$/i.test(topic)) return { kind: "new", artist: topic };
+  return { kind: "unclear", channel: trimmed };
+}
+
+// Which of `artists` a video's title names ("Green Day - Basket Case (Lyrics)",
+// "Karma Police, RadioHead"). Used when the channel is only an uploader. Null
+// when none or more than one is named.
+export function artistNamedInTitle(videoTitle: string, artists: string[]): string | null {
+  const titleWords = ` ${words(videoTitle)} `;
+  const titleSquashed = squash(videoTitle);
+  const named = artists.filter((a) => {
+    const w = words(a).replace(/^the /, "");
+    const s = squash(a).replace(/^the/, "");
+    return (!!w && titleWords.includes(` ${w} `)) || (s.length >= 8 && titleSquashed.includes(s));
+  });
+  return named.length === 1 ? named[0] : null;
+}
