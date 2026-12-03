@@ -54,7 +54,7 @@ function samePerson(a: string, b: string): boolean {
 // Any other channel may only re-upload other people's records, so it's unclear.
 export function performerFromChannel(channel: string, knownArtists: string[], writers: string[] = []): ChannelPerformer {
   const trimmed = channel.trim();
-  const topic = trimmed.match(/^(.+?)\s+-\s+Topic$/i)?.[1]?.trim();
+  const topic = trimmed.toLowerCase().endsWith(" - topic") ? trimmed.slice(0, -" - topic".length).trim() || undefined : undefined;
   const key = squash(topic ?? trimmed).replace(/(vevo|official)$/, "").replace(/^the/, "");
   if (key) {
     const known = knownArtists.find((a) => squash(a).replace(/^the/, "") === key);

@@ -70,8 +70,15 @@ describe("performerFromChannel", () => {
     expect(performerFromChannel("Classic Hymns Channel", known)).toEqual({ kind: "unclear", channel: "Classic Hymns Channel" });
     expect(performerFromChannel("FakeSingerVEVO", known)).toEqual({ kind: "unclear", channel: "FakeSingerVEVO" });
     expect(performerFromChannel("Release - Topic", known)).toEqual({ kind: "unclear", channel: "Release - Topic" });
+    expect(performerFromChannel(" - Topic", known)).toMatchObject({ kind: "unclear" });
     expect(performerFromChannel("Various Artists - Topic", known)).toEqual({ kind: "unclear", channel: "Various Artists - Topic" });
   });
+});
+
+it("reads a long run of spaces quickly", () => {
+  const start = Date.now();
+  performerFromChannel("a" + " ".repeat(50_000) + "-", ["Fake Band"]);
+  expect(Date.now() - start).toBeLessThan(200);
 });
 
 describe("artistNamedInTitle", () => {

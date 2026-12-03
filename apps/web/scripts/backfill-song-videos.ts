@@ -87,7 +87,7 @@ for (const listed of songs) {
   rows.push({ song, video, plan });
 }
 
-const md = (s: string) => s.replace(/\|/g, "\\|");
+const md = (s: string) => s.replace(/[\\|]/g, "\\$&");
 const line = ({ song, video, plan }: (typeof rows)[number]) =>
   `| ${md(song.title)} | [${md(video?.title ?? "gone")}](https://www.youtube.com/watch?v=${song.videoId}) | ${md(video?.channel ?? "—")} | ${md(
     "artist" in plan && plan.artist ? plan.artist : "—",
