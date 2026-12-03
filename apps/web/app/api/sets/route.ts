@@ -39,13 +39,17 @@ async function fetchPublicSets(
   return { rows: rows.slice(0, PUBLIC_PAGE), hasMore: rows.length > PUBLIC_PAGE, nextOffset: page.offset + PUBLIC_PAGE };
 }
 
-async function collaboratingSets(supabase: Awaited<ReturnType<typeof resolveApiClient>>["db"], userId: string) {
-  const { data } = await supabase
-    .from("set_collaborators")
-    .select("set_id, role, sets(id, short_code, name, description, created_at, owner_user_id, jam_id, link_sharing, jam:jams(name), profiles!owner_user_id(display_name, last_name, username))")
-    .eq("user_id", userId)
-    .eq("status", "accepted");
-  return data ?? [];
+function collaboratingSets(supabase: Awaited<ReturnType<typeof resolveApiClient>>["db"], userId: string) {
+  return fetchAllRows<any>((from, to) =>
+    supabase
+      .from("set_collaborators")
+      .select("set_id, role, sets(id, short_code, name, description, created_at, owner_user_id, jam_id, link_sharing, jam:jams(name), profiles!owner_user_id(display_name, last_name, username))")
+      .eq("user_id", userId)
+      .eq("status", "accepted")
+      .order("set_id")
+      .order("id")
+      .range(from, to)
+  );
 }
 
 export async function GET(req: Request) {
@@ -81,17 +85,21 @@ export async function GET(req: Request) {
     });
   }
 
-  const [ownedRes, collabRows, publicPage] = await Promise.all([
-    supabase
-      .from("sets")
-      .select("id, short_code, name, description, created_at, owner_user_id, jam_id, link_sharing, jam:jams(name)")
-      .eq("owner_user_id", user.id)
-      .order("created_at", { ascending: false }),
+  const [ownedRows, collabRows, publicPage] = await Promise.all([
+    fetchAllRows<any>((from, to) =>
+      supabase
+        .from("sets")
+        .select("id, short_code, name, description, created_at, owner_user_id, jam_id, link_sharing, jam:jams(name)")
+        .eq("owner_user_id", user.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to)
+    ),
     collaboratingSets(supabase, user.id),
     fetchPublicSets(supabase, user.id, { offset: 0 }),
   ]);
 
-  const owned = ((ownedRes.data ?? []) as any[]).map(({ jam, ...s }) => ({ ...s, jam_name: jam?.name ?? null }));
+  const owned = ownedRows.map(({ jam, ...s }) => ({ ...s, jam_name: jam?.name ?? null }));
   const ownedIds = new Set(owned.map((s: any) => s.id));
   // `role` rides along so callers can tell a set the user may only read from one
   // they may add songs to. Viewers still appear here — they can open the set.
