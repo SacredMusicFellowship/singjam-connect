@@ -86,7 +86,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -131,8 +131,21 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: npx playwright install chromium webkit
         working-directory: apps/web
+      # The browsers' system libraries come from the runner's Ubuntu mirror, which sometimes slows to
+      # minutes per package: one shard on #534 spent its whole 30 minutes here without running a test.
+      # Each attempt gets 6 minutes; packages already downloaded stay for the next attempt.
+      - name: Install the browsers' system libraries
+        working-directory: apps/web
+        run: |
+          echo 'Acquire::http::Timeout "30"; Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/99-ci-retries
+          for attempt in 1 2 3; do
+            if timeout 6m npx playwright install-deps chromium webkit; then exit 0; fi
+            echo "::warning::Attempt $attempt to install the browsers' system libraries failed or timed out"
+            sudo dpkg --configure -a || true
+          done
+          exit 1
 
       - name: Playwright
         run: npx playwright test --shard=${{ matrix.shard }}/4
