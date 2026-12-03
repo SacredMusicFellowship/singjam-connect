@@ -10,6 +10,7 @@ export function e2eServerEnv(): Record<string, string> {
   const supabase = localSupabaseKeys();
   return {
     E2E: "1",
+    MCP_ALLOWED_USERS: "everyone",
     MOCK_OUTSIDE_SERVICES: "true",
     ALLOW_DEV_SIDE_EFFECTS: "true",
     NEXT_DIST_DIR: ".next-e2e",
