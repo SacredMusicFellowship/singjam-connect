@@ -135,13 +135,15 @@ jobs:
         working-directory: apps/web
       # The browsers' system libraries come from the runner's Ubuntu mirror, which sometimes slows to
       # minutes per package: one shard on #534 spent its whole 30 minutes here without running a test.
-      # Each attempt gets 6 minutes; packages already downloaded stay for the next attempt.
+      # Each attempt gets 6 minutes; packages already downloaded stay for the next attempt. timeout runs
+      # as root so a timed-out attempt stops apt-get too, not only npx: otherwise apt-get keeps the
+      # package lock and every later attempt fails on it (#534).
       - name: Install the browsers' system libraries
         working-directory: apps/web
         run: |
           echo 'Acquire::http::Timeout "30"; Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/99-ci-retries
           for attempt in 1 2 3; do
-            if timeout 6m npx playwright install-deps chromium webkit; then exit 0; fi
+            if sudo env "PATH=$PATH" timeout --kill-after=20s 6m npx playwright install-deps chromium webkit; then exit 0; fi
             echo "::warning::Attempt $attempt to install the browsers' system libraries failed or timed out"
             sudo dpkg --configure -a || true
           done
