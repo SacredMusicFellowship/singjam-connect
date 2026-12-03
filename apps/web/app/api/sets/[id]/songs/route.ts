@@ -37,7 +37,7 @@ export async function GET(
 
   const { data, error } = await supabase
     .from("set_songs")
-    .select("id, song_id, position, songs(title, display_artist, byline, slug, chord_chart_url, score_url, spotify_url, song_recording_artists(position, youtube_url))")
+    .select("id, song_id, position, songs(title, display_artist, byline, slug, chord_chart_url, score_url, song_recording_artists(position, youtube_url, spotify_url))")
     .eq("set_id", setId)
     .order("position", { ascending: true });
 
