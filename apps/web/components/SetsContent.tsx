@@ -32,6 +32,8 @@ type SetsData = {
   owned: SetItem[];
   collaborating: SetItem[];
   public: PublicSetItem[];
+  publicHasMore?: boolean;
+  publicNextOffset?: number;
   authenticated: boolean;
 };
 
@@ -53,6 +55,7 @@ export default function SetsContent() {
   const [orderParam, setOrderParam] = useUrlParam("order");
   const query = queryParam ?? "";
   const order: SetListOrder = orderParam === "az" || orderParam === "za" ? orderParam : "newest";
+  const [loadingPublic, setLoadingPublic] = useState(false);
 
   // Show the cached sets lists immediately on return visits; the fetch below
   // still runs and silently replaces it. Layout effect so cached rows paint
@@ -106,6 +109,37 @@ export default function SetsContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A search or a name sort covers every public set, not only the pages loaded so far.
+  const needsAllPublic = !!data?.publicHasMore && (query.trim() !== "" || order !== "newest");
+  useEffect(() => {
+    if (needsAllPublic && !loadingPublic) loadPublic("all");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsAllPublic]);
+
+  async function loadPublic(mode: "more" | "all") {
+    if (!data) return;
+    setLoadingPublic(true);
+    try {
+      const url = mode === "all" ? "/api/sets?public=all" : `/api/sets?public=more&offset=${data.publicNextOffset ?? 0}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const page = (await res.json()) as Pick<SetsData, "public" | "publicHasMore" | "publicNextOffset">;
+      setData((d) => {
+        if (!d) return d;
+        const base = mode === "all" ? [] : d.public;
+        const seen = new Set(base.map((s) => s.id));
+        return {
+          ...d,
+          public: [...base, ...page.public.filter((s) => !seen.has(s.id))],
+          publicHasMore: page.publicHasMore,
+          publicNextOffset: page.publicNextOffset,
+        };
+      });
+    } finally {
+      setLoadingPublic(false);
+    }
+  }
+
   if (!data) {
     return (
       <div className="space-y-8">
@@ -132,7 +166,7 @@ export default function SetsContent() {
   const collaborating = filterAndSortSets(data.collaborating, query, order);
   const publicSets = filterAndSortSets(data.public ?? [], query, order);
   const hasAnySets = data.owned.length + data.collaborating.length + (data.public ?? []).length > 0;
-  const noMatches = query.trim() !== "" && owned.length + collaborating.length + publicSets.length === 0;
+  const noMatches = query.trim() !== "" && !needsAllPublic && owned.length + collaborating.length + publicSets.length === 0;
 
   return (
     <div className="space-y-8">
@@ -246,6 +280,16 @@ export default function SetsContent() {
                 canCopy={isSignedIn}
               />
             ))}
+            {data.publicHasMore && !needsAllPublic && (
+              <button
+                type="button"
+                onClick={() => loadPublic("more")}
+                disabled={loadingPublic}
+                className="rounded-full border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-600 hover:border-amber-300 hover:text-amber-600 disabled:opacity-60 transition-colors"
+              >
+                {loadingPublic ? "Loading…" : "Load more"}
+              </button>
+            )}
           </div>
         </section>
       )}

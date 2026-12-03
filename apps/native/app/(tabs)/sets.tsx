@@ -46,6 +46,8 @@ type SetsData = {
   owned: ApiSet[];
   collaborating: ApiSet[];
   public: ApiPublicSet[];
+  publicHasMore?: boolean;
+  publicNextOffset?: number;
   authenticated: boolean;
 };
 
@@ -72,6 +74,22 @@ const SHARING_BADGE: Record<string, { label: string; bg: string; text: string }>
   link:    { label: 'Open join', bg: 'bg-amber-100', text: 'text-amber-700' },
   public:  { label: 'Public',    bg: 'bg-sky-100',   text: 'text-sky-700' },
 };
+
+function publicItem(s: ApiPublicSet, authenticated: boolean): SetItem {
+  return {
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    link_sharing: 'public',
+    isOwner: false,
+    // Copying a set into your own requires an account, as on web.
+    canCopy: authenticated,
+    jam_name: null,
+    ownerUserId: s.ownerUserId ?? null,
+    ownerName: s.ownerName ?? null,
+    ownerUsername: s.ownerUsername ?? null,
+  };
+}
 
 // Pure so cached payloads render through exactly the same path as live ones.
 function buildSections(data: SetsData): Section[] {
@@ -101,19 +119,7 @@ function buildSections(data: SetsData): Section[] {
     ownerUsername: s.ownerUsername ?? null,
   }));
 
-  const publicSets: SetItem[] = data.public.map((s) => ({
-    id: s.id,
-    name: s.name,
-    description: s.description,
-    link_sharing: 'public',
-    isOwner: false,
-    // Copying a set into your own requires an account, as on web.
-    canCopy: data.authenticated,
-    jam_name: null,
-    ownerUserId: s.ownerUserId ?? null,
-    ownerName: s.ownerName ?? null,
-    ownerUsername: s.ownerUsername ?? null,
-  }));
+  const publicSets = data.public.map((s) => publicItem(s, data.authenticated));
 
   const built: Section[] = [];
   // Signed-out visitors browse public sets only — there is no "your sets" for them.
@@ -258,6 +264,10 @@ export default function SetsScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<SetListOrder>('newest');
+  const [publicPage, setPublicPage] = useState<{ hasMore: boolean; nextOffset: number }>({ hasMore: false, nextOffset: 0 });
+  const [loadingPublic, setLoadingPublic] = useState(false);
+  // A search or a name sort covers every public set, not only the pages loaded so far, as on web.
+  const needsAllPublic = publicPage.hasMore && (query.trim() !== '' || order !== 'newest');
   const router = useRouter();
 
   const hasAnySets = sections.some((s) => s.data.length > 0);
@@ -267,10 +277,11 @@ export default function SetsScreen() {
       .filter((s) => s.kind === 'owned' || s.data.length > 0),
     [sections, query, order],
   );
-  const noMatches = query.trim() !== '' && visibleSections.every((s) => s.data.length === 0);
+  const noMatches = query.trim() !== '' && !needsAllPublic && visibleSections.every((s) => s.data.length === 0);
 
   function apply(data: SetsData, repertoire: boolean) {
     setSections(buildSections(data));
+    setPublicPage({ hasMore: !!data.publicHasMore, nextOffset: data.publicNextOffset ?? 0 });
     setAuthenticated(data.authenticated);
     setHasRepertoire(repertoire);
   }
@@ -323,6 +334,36 @@ export default function SetsScreen() {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    if (needsAllPublic && !loadingPublic) loadPublic('all');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsAllPublic]);
+
+  async function loadPublic(mode: 'more' | 'all') {
+    setLoadingPublic(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const path = mode === 'all' ? '/api/sets?public=all' : `/api/sets?public=more&offset=${publicPage.nextOffset}`;
+      const res = await fetch(`${WEB_URL}${path}`, {
+        headers: session ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+      }).catch(() => null);
+      if (!res?.ok) return;
+      const page = (await res.json()) as Pick<SetsData, 'public' | 'publicHasMore' | 'publicNextOffset'>;
+      setSections((prev) => {
+        const existing = prev.find((s) => s.kind === 'public');
+        const base = mode === 'all' || !existing ? [] : existing.data;
+        const seen = new Set(base.map((s) => s.id));
+        const data = [...base, ...page.public.filter((s) => !seen.has(s.id)).map((s) => publicItem(s, authenticated))];
+        return existing
+          ? prev.map((s) => (s.kind === 'public' ? { ...s, data } : s))
+          : [...prev, { title: 'Public sets', kind: 'public', data }];
+      });
+      setPublicPage({ hasMore: !!page.publicHasMore, nextOffset: page.publicNextOffset ?? 0 });
+    } finally {
+      setLoadingPublic(false);
+    }
+  }
 
   async function apiFetch(path: string, method: 'POST' | 'DELETE') {
     const { data: { session } } = await supabase.auth.getSession();
@@ -460,6 +501,19 @@ export default function SetsScreen() {
             </View>
           )}
           SectionSeparatorComponent={() => null}
+          renderSectionFooter={({ section }) =>
+            section.kind === 'public' && publicPage.hasMore && !needsAllPublic ? (
+              <TouchableOpacity
+                onPress={() => loadPublic('more')}
+                disabled={loadingPublic}
+                className={`mx-4 mb-3 items-center rounded-full border border-zinc-200 bg-white py-2.5 ${loadingPublic ? 'opacity-60' : ''}`}
+              >
+                <Text className="text-sm font-medium text-zinc-600">
+                  {loadingPublic ? 'Loading…' : 'Load more'}
+                </Text>
+              </TouchableOpacity>
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

@@ -1,6 +1,7 @@
 import { expect, scenario, test } from "./fixtures";
 import { openPage } from "./support/signIn";
-import { admin } from "./support/supabase";
+import { randomUUID } from "node:crypto";
+import { admin, createFreshMember, deleteMember } from "./support/supabase";
 
 test("a member creates a set, adds a song and deletes the set", async ({ page, freshMember }) => {
   await openPage(page, "/set/new");
@@ -73,4 +74,38 @@ test("a member searches their sets and sorts them A–Z", async ({ page, freshMe
 
   await page.getByRole("textbox", { name: "Search sets" }).fill("no such set");
   await expect(page.getByText("No sets match “no such set”.")).toBeVisible();
+});
+
+test("more than 20 public sets: Load more pages through them, and search finds the older ones", async ({ page, freshMember }) => {
+  const owner = await createFreshMember();
+  const tag = `Paging${randomUUID().slice(0, 6)}`;
+  try {
+    const { error } = await admin.from("sets").insert(
+      Array.from({ length: 22 }, (_, i) => ({
+        name: `${tag} set ${String(i + 1).padStart(2, "0")}`,
+        owner_user_id: owner.id,
+        link_sharing: "public",
+        created_at: new Date(Date.UTC(2099, 0, 1, 0, i)).toISOString(),
+      }))
+    );
+    if (error) throw error;
+
+    await openPage(page, "/sets");
+    const publicSets = page.locator("section").filter({ has: page.getByRole("heading", { name: "Public sets" }) });
+    const mine = publicSets.locator("p.font-semibold", { hasText: tag });
+    const loadMore = publicSets.getByRole("button", { name: "Load more" });
+    await expect(loadMore).toBeVisible();
+    // Other browsers run this test at the same time with their own 22 sets, so keep paging.
+    while (await loadMore.isVisible()) {
+      await loadMore.click();
+      await expect(publicSets.getByRole("button", { name: "Loading…" })).toHaveCount(0);
+    }
+    await expect(mine).toHaveCount(22);
+
+    await openPage(page, "/sets");
+    await page.getByRole("textbox", { name: "Search sets" }).fill(`${tag} set 01`);
+    await expect(mine).toHaveText([`${tag} set 01`]);
+  } finally {
+    await deleteMember(owner.id);
+  }
 });
