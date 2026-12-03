@@ -1,7 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   View, Text, SectionList, TouchableOpacity, RefreshControl,
-  Alert, ActivityIndicator,
+  Alert, ActivityIndicator, TextInput,
 } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -12,6 +12,13 @@ import { readCache, writeCache } from '@/lib/cache';
 import BrandHeader from '@/components/BrandHeader';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
+import OrderToggle from '@/components/OrderToggle';
+import { filterAndSortSets, type SetListOrder } from '@singjam/core';
+
+const NEWEST_OR_AZ = [
+  { value: 'newest' as const, label: 'Newest' },
+  { value: 'az' as const, label: 'A–Z' },
+];
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 
@@ -21,6 +28,7 @@ type ApiSet = {
   description: string | null;
   owner_user_id: string;
   link_sharing: 'private' | 'link' | 'public' | null;
+  jam_name?: string | null;
   ownerUserId?: string | null;
   ownerName?: string | null;
   ownerUsername?: string | null;
@@ -53,6 +61,7 @@ type SetItem = {
   link_sharing: 'private' | 'link' | 'public' | null;
   isOwner: boolean;
   canCopy: boolean;
+  jam_name: string | null;
   ownerUserId: string | null;
   ownerName: string | null;
   ownerUsername: string | null;
@@ -76,6 +85,7 @@ function buildSections(data: SetsData): Section[] {
     link_sharing: s.link_sharing ?? null,
     isOwner: true,
     canCopy: false,
+    jam_name: s.jam_name ?? null,
     ownerUserId: null,
     ownerName: null,
     ownerUsername: null,
@@ -88,6 +98,7 @@ function buildSections(data: SetsData): Section[] {
     link_sharing: s.link_sharing ?? null,
     isOwner: false,
     canCopy: true,
+    jam_name: s.jam_name ?? null,
     ownerUserId: s.ownerUserId ?? s.owner_user_id ?? null,
     ownerName: s.ownerName ?? null,
     ownerUsername: s.ownerUsername ?? null,
@@ -101,6 +112,7 @@ function buildSections(data: SetsData): Section[] {
     isOwner: false,
     // Copying a set into your own requires an account, as on web.
     canCopy: data.authenticated,
+    jam_name: null,
     ownerUserId: s.ownerUserId ?? null,
     ownerName: s.ownerName ?? null,
     ownerUsername: s.ownerUsername ?? null,
@@ -247,7 +259,18 @@ export default function SetsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [order, setOrder] = useState<SetListOrder>('newest');
   const router = useRouter();
+
+  const hasAnySets = sections.some((s) => s.data.length > 0);
+  const visibleSections = useMemo(
+    () => sections
+      .map((s) => ({ ...s, data: filterAndSortSets(s.data, query, order) }))
+      .filter((s) => s.kind === 'owned' || s.data.length > 0),
+    [sections, query, order],
+  );
+  const noMatches = query.trim() !== '' && visibleSections.every((s) => s.data.length === 0);
 
   function apply(data: SetsData, repertoire: boolean) {
     setSections(buildSections(data));
@@ -375,6 +398,29 @@ export default function SetsScreen() {
       <View className="px-4 pt-4 pb-3 bg-white border-b border-zinc-100">
         <Text className="text-2xl font-bold text-zinc-900">Sets</Text>
         <Text className="text-sm text-zinc-500 mt-0.5">Build song lists for your jams and gigs.</Text>
+        {!loading && hasAnySets ? (
+          <View className="mt-3" style={{ gap: 8 }}>
+            <View className="flex-row items-center bg-zinc-100 rounded-xl px-3 py-2">
+              <Ionicons name="search" size={16} color="#a1a1aa" style={{ marginRight: 8 }} />
+              <TextInput
+                className="flex-1 text-zinc-900"
+                placeholder="Search sets by name, jam or owner"
+                placeholderTextColor="#a1a1aa"
+                value={query}
+                onChangeText={setQuery}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Search sets"
+              />
+              {query.length > 0 ? (
+                <TouchableOpacity onPress={() => setQuery('')} accessibilityLabel="Clear search">
+                  <Ionicons name="close-circle" size={16} color="#a1a1aa" />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <OrderToggle value={order} onChange={setOrder} options={NEWEST_OR_AZ} />
+          </View>
+        ) : null}
       </View>
 
       {loading ? (
@@ -383,7 +429,7 @@ export default function SetsScreen() {
         </View>
       ) : (
         <SectionList
-          sections={sections}
+          sections={visibleSections}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <SetCard
@@ -424,17 +470,22 @@ export default function SetsScreen() {
           }
           contentContainerStyle={{ paddingBottom: 40 }}
           ListHeaderComponent={
-            authenticated && !hasRepertoire ? (
-              <View className="mt-4">
-                <PromptCard
-                  variant="nudge"
-                  title="Your repertoire is empty"
-                  body="Add songs you know to build sets for your jams and performances."
-                  actionLabel="Browse songs →"
-                  onAction={() => router.push('/songs' as any)}
-                />
-              </View>
-            ) : undefined
+            <>
+              {noMatches ? (
+                <Text className="px-4 pt-4 text-sm text-zinc-500">No sets match “{query.trim()}”.</Text>
+              ) : null}
+              {authenticated && !hasRepertoire ? (
+                <View className="mt-4">
+                  <PromptCard
+                    variant="nudge"
+                    title="Your repertoire is empty"
+                    body="Add songs you know to build sets for your jams and performances."
+                    actionLabel="Browse songs →"
+                    onAction={() => router.push('/songs' as any)}
+                  />
+                </View>
+              ) : null}
+            </>
           }
           ListFooterComponent={
             !authenticated ? (

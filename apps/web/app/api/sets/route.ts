@@ -66,7 +66,8 @@ export async function GET(req: Request) {
       ownerUserId: s.owner_user_id,
       ownerName: [s.profiles?.display_name, s.profiles?.last_name].filter(Boolean).join(" ") || s.profiles?.username || null,
       ownerUsername: s.profiles?.username ?? null,
-    }));
+    }))
+    .sort((a: any, b: any) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
 
   const collabSetIds = new Set(collaborating.map((s: any) => s.id));
   const publicSets = ((publicRes.data ?? []) as any[])
