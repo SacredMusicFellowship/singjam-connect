@@ -85,7 +85,7 @@ export async function POST(
     admin.from("sets").select("name, youtube_playlist_id").eq("id", setId).single(),
     admin
       .from("set_songs")
-      .select("song_id, position, songs(title, youtube_url, song_recording_artists(position, youtube_url))")
+      .select("song_id, position, songs(title, song_recording_artists(position, youtube_url))")
       .eq("set_id", setId)
       .order("position", { ascending: true }),
   ]);
@@ -135,7 +135,7 @@ export async function POST(
   for (const song of songs) {
     const s = song.songs as any;
     const artists = [...(s.song_recording_artists ?? [])].sort((a: any, b: any) => a.position - b.position);
-    const videoId = getYoutubeId(artists.find((a: any) => a.youtube_url)?.youtube_url ?? s.youtube_url);
+    const videoId = getYoutubeId(artists.find((a: any) => a.youtube_url)?.youtube_url);
     if (!videoId) continue;
     const itemRes = await fetch("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", {
       method: "POST",

@@ -1,4 +1,5 @@
 import { expect, scenario, test } from "./fixtures";
+import { hydrated } from "./support/signIn";
 
 // The songwriter with the most songs in the fake catalogue.
 const songCount = new Map<string, number>();
@@ -8,7 +9,7 @@ const count = songCount.get(writer.id) ?? 0;
 
 test("searching a songwriter's name offers their page above the songs", async ({ page }) => {
   await page.goto("/search");
-  await page.getByPlaceholder(/search by title/i).fill(writer.name);
+  await (await hydrated(page.getByPlaceholder(/search by title/i))).fill(writer.name);
 
   const pages = page.getByRole("list", { name: "Matching pages" });
   const row = pages.getByRole("link", { name: new RegExp(writer.name) });
@@ -22,7 +23,7 @@ test("searching a songwriter's name offers their page above the songs", async ({
 
 test("a search that names no page shows no page rows", async ({ page }) => {
   await page.goto("/search");
-  await page.getByPlaceholder(/search by title/i).fill("zzzz-no-such-name");
+  await (await hydrated(page.getByPlaceholder(/search by title/i))).fill("zzzz-no-such-name");
   await expect(page.getByText("No songs found.")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("list", { name: "Matching pages" })).toHaveCount(0);
 });

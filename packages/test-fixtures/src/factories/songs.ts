@@ -55,7 +55,6 @@ export function buildSongCatalog(ctx: FixtureContext): SongCatalog {
       meter: rng.pick(METERS),
       vibe: spec.vibe,
       // No links to real recordings or charts.
-      youtube_url: null,
       chord_chart_url: null,
       score_url: null,
     });
@@ -82,7 +81,7 @@ export function buildIlahi(ctx: FixtureContext): IlahiFixture {
     song: {
       id, title, slug: songSlug(title, [poet.name]), display_artist: null,
       first_line: null, year: null, tonality: null, meter: null, vibe: null,
-      youtube_url: null, chord_chart_url: null, score_url: "https://dilbeyti.com/en/besteler/99999",
+      chord_chart_url: null, score_url: "https://dilbeyti.com/en/besteler/99999",
     },
     songComposers: [],
     songLyricists: [{ song_id: id, person_id: poet.id }],

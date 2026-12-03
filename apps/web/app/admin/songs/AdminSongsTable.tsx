@@ -27,7 +27,6 @@ type Song = {
   song_lyricists: { people: { name: string } | null }[];
   song_recording_artists: { year: number | null; position: number | null; youtube_url: string | null; artists: { name: string } | null }[];
   song_productions: { productions: ProductionCredit | null }[];
-  youtube_url: string | null;
   song_tags: SongTagRow[];
   user_songs: { count: number }[];
   created_at: string;
@@ -118,7 +117,7 @@ export default function AdminSongsTable({ basePath = "/admin/songs", isAdmin = t
         .from("songs")
         .select(`
           id, title, slug, display_artist,
-          first_line, hook, genius_url, chord_chart_url, youtube_url, tonality, meter, vibe, year_written,
+          first_line, hook, genius_url, chord_chart_url, tonality, meter, vibe, year_written,
           song_composers(people(name)),
           song_lyricists(people(name)),
           song_recording_artists(year, position, youtube_url, artists(name)),

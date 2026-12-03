@@ -78,7 +78,6 @@ type Song = {
   chord_chart_url: string | null;
   score_url: string | null;
   translation_url: string | null;
-  youtube_url: string | null;
   year: number | null;
   year_written: number | null;
   tonality: string | null;
@@ -222,11 +221,6 @@ export default function SongEditor({
   const seededRecordingArtistEntries: RecordingArtistEntry[] = initialRecordingArtistEntries.length
     ? initialRecordingArtistEntries
     : allArtists.filter((a) => a.name.toLowerCase() === (song?.display_artist ?? "").toLowerCase()).map((a) => ({ id: a.id, year: null, youtube_url: null }));
-  // A video saved on the song itself (from a set before it had a recording)
-  // shows on the first recording, and moves there when the song is saved.
-  if (song?.youtube_url && seededRecordingArtistEntries.length && !seededRecordingArtistEntries.some((e) => e.youtube_url)) {
-    seededRecordingArtistEntries[0] = { ...seededRecordingArtistEntries[0], youtube_url: song.youtube_url };
-  }
   const [recordingArtists, setRecordingArtists] = useState<RecordingArtistEntry[]>(seededRecordingArtistEntries);
 
   // Production

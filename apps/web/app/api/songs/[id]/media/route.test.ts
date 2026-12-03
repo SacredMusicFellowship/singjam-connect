@@ -9,15 +9,19 @@ const { mockRequireRole, db } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({ requireRole: mockRequireRole }));
+vi.mock("@/lib/songLookup", () => ({
+  findKnownArtist: async () => ({ id: "artist-1", name: "Mara Quill" }),
+}));
 vi.mock("@/lib/supabase/admin", () => ({
   supabaseAdmin: () => ({
     from: (table: string) => {
       let update: (typeof db.updates)[number] | null = null;
       const builder: any = {
         select: () => builder,
-        order: () => builder,
-        limit: () => builder,
-        maybeSingle: async () => ({ data: db.recording, error: null }),
+        insert: (values: Record<string, unknown>) => {
+          db.updates.push({ table, values, filters: [] });
+          return builder;
+        },
         update: (values: Record<string, unknown>) => {
           update = { table, values, filters: [] };
           db.updates.push(update);
@@ -27,7 +31,8 @@ vi.mock("@/lib/supabase/admin", () => ({
           update?.filters.push([col, val]);
           return builder;
         },
-        then: (resolve: (v: { error: null }) => void) => resolve({ error: null }),
+        then: (resolve: (v: { error: null; data: unknown }) => void) =>
+          resolve({ error: null, data: db.recording ? [db.recording] : [] }),
       };
       return builder;
     },
@@ -51,13 +56,13 @@ describe("PATCH /api/songs/[id]/media", () => {
     db.updates = [];
   });
 
-  it("saves a Spotify link on the song's first recording", async () => {
+  it("saves a Spotify link on the named artist's recording", async () => {
     db.recording = { artist_id: "artist-1" };
 
-    const res = await call({ spotify_url: " https://open.spotify.com/track/abc " });
+    const res = await call({ performer: "Mara Quill", spotify_url: " https://open.spotify.com/track/abc " });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, target: "recording" });
+    expect(await res.json()).toMatchObject({ success: true, target: "recording" });
     expect(db.updates).toEqual([
       {
         table: "song_recording_artists",
@@ -67,29 +72,29 @@ describe("PATCH /api/songs/[id]/media", () => {
     ]);
   });
 
-  it("saves a YouTube link on the first recording when there is one", async () => {
+  it("saves a YouTube link on an existing version for the named performer", async () => {
     db.recording = { artist_id: "artist-1" };
 
-    const res = await call({ youtube_url: "https://www.youtube.com/watch?v=abcdefghijk" });
+    const res = await call({ performer: "Mara Quill", youtube_url: "https://www.youtube.com/watch?v=abcdefghijk" });
 
-    expect(await res.json()).toEqual({ success: true, target: "recording" });
+    expect(await res.json()).toMatchObject({ success: true, target: "recording" });
     expect(db.updates[0].table).toBe("song_recording_artists");
   });
 
-  it("keeps a YouTube link on the song when it has no recording", async () => {
-    const res = await call({ youtube_url: "https://www.youtube.com/watch?v=abcdefghijk" });
+  it("creates a recording version when the song has none", async () => {
+    const res = await call({ performer: "Mara Quill", youtube_url: "https://www.youtube.com/watch?v=abcdefghijk" });
 
-    expect(await res.json()).toEqual({ success: true, target: "song" });
+    expect(await res.json()).toEqual({ success: true, target: "recording", position: 0 });
     expect(db.updates).toEqual([
-      { table: "songs", values: { youtube_url: "https://www.youtube.com/watch?v=abcdefghijk" }, filters: [["id", SONG_ID]] },
+      { table: "song_recording_artists", values: { song_id: SONG_ID, artist_id: "artist-1", position: 0, youtube_url: "https://www.youtube.com/watch?v=abcdefghijk", youtube_ok: true }, filters: [] },
     ]);
   });
 
-  it("asks for a recording before saving a Spotify link on a song without one", async () => {
+  it("requires the performer before saving a link", async () => {
     const res = await call({ spotify_url: "https://open.spotify.com/track/abc" });
 
-    expect(res.status).toBe(409);
-    expect((await res.json()).error).toMatch(/recording/);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/performer/);
     expect(db.updates).toEqual([]);
   });
 

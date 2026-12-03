@@ -6,7 +6,7 @@ import {
 import { englishEquivalent } from "./versification";
 import type { BrowseChip } from "./browseHub";
 import { fetchAllRows } from "./fetchAllRows";
-import { browsePath, SHOW_MEDIUM_LABEL, type BrowseKind } from "./browsePaths";
+import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { formatYear } from "./yearDisplay";
 import type { FilterableSong } from "./songFilters";
@@ -120,7 +120,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     const artist = await bySlugOrName(db, "artists",
       "id, name, slug, members:artist_members!artist_members_group_id_fkey(position, member:artists!artist_members_member_id_fkey(name, slug)), " +
       "member_of:artist_members!artist_members_member_id_fkey(group:artists!artist_members_group_id_fkey(id, name, slug))", slug);
-    if (!artist) return null;
+    if (!artist || artist.name === UNKNOWN_RECORDING_ARTIST) return null;
     const groups = ((artist.member_of ?? []) as any[]).map((m) => m.group).filter(Boolean) as { id: string; name: string; slug: string }[];
     const recordings = (ids: string[]) => fetchAllRows<{ song_id: string; artist_id: string; year: number | null }>((f: number, t: number) =>
       db.from("song_recording_artists").select("song_id, artist_id, year").in("artist_id", ids).order("song_id").order("artist_id").range(f, t)

@@ -65,7 +65,6 @@ export type SongRow = {
   tonality: string | null;
   meter: string | null;
   vibe: "Banger" | "Ballad" | null;
-  youtube_url: null;
   chord_chart_url: null;
   score_url: string | null;
 };

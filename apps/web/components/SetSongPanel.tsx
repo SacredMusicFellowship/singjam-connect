@@ -245,7 +245,6 @@ export default function SetSongPanel({
         slug: hint.slug ?? null,
         chord_chart_url: null,
         score_url: null,
-        youtube_url: null,
         tonality: null,
         year: hint.year ?? null,
         meter: null,

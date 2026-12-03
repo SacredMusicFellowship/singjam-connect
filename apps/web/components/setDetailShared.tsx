@@ -23,7 +23,6 @@ export type Song = {
     slug: string | null;
     chord_chart_url: string | null;
     score_url?: string | null;
-    youtube_url: string | null;
     tonality: string | null;
     year: number | null;
     meter: string | null;
@@ -142,7 +141,7 @@ export function getPrimaryYoutubeId(song: Song["songs"]): string | null {
   const fromArtists = [...(song.song_recording_artists ?? [])]
     .sort((a, b) => a.position - b.position)
     .find((a) => a.youtube_url)?.youtube_url;
-  return getYoutubeId(fromArtists) ?? getYoutubeId(song.youtube_url);
+  return getYoutubeId(fromArtists);
 }
 
 export function getPrimarySpotifyUrl(song: Song["songs"]): string | null {

@@ -1,5 +1,5 @@
 import { fetchAllRows } from "./fetchAllRows";
-import { browsePath, SHOW_MEDIUM_LABEL } from "./browsePaths";
+import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, scriptureBookSlug } from "./scripture";
 
@@ -135,6 +135,7 @@ function writerChips(people: PersonRow[]): BrowseChip[] {
 
 function artistChips(artists: ArtistRow[]): BrowseChip[] {
   return artists
+    .filter((a) => a.name !== UNKNOWN_RECORDING_ARTIST)
     .map((a) => ({
       href: browsePath("artist", a.slug), label: a.name,
       count: (a.song_recording_artists[0]?.count ?? 0) + (a.member_of ?? []).reduce((n, m) => n + (m.group?.song_recording_artists[0]?.count ?? 0), 0),

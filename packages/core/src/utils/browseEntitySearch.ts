@@ -1,4 +1,4 @@
-import { browsePath, KIND_LABEL, type BrowseKind } from "./browsePaths";
+import { browsePath, KIND_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
 
 export const ENTITY_SEARCH_LIMIT = 5;
 
@@ -26,5 +26,7 @@ export async function searchBrowseEntities(db: any, q: string): Promise<BrowseEn
   if (!trimmed) return [];
   const { data, error } = await db.rpc("search_browse_entities", { q: trimmed, limit_n: ENTITY_SEARCH_LIMIT });
   if (error) throw error;
-  return ((data ?? []) as BrowseEntityMatch[]).map(browseEntityRow);
+  return ((data ?? []) as BrowseEntityMatch[])
+    .filter((match) => match.kind !== "artist" || match.name !== UNKNOWN_RECORDING_ARTIST)
+    .map(browseEntityRow);
 }

@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import CreditLinks from "@/components/CreditLinks";
-import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, type SongMelodies as Melodies } from "@singjam/core";
+import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, type SongMelodies as Melodies } from "@singjam/core";
 import SongMelodies from "@/components/SongMelodies";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import RepertoireButton from "@/components/RepertoireButton";
@@ -113,7 +113,7 @@ function usePinToTopOnLoad(loaded: boolean) {
 }
 
 const SONG_SELECT = `
-          id, title, slug, display_artist, byline, byline_origin, first_line, hook, notes, genius_url, chord_chart_url, score_url, translation_url, card, youtube_url, year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
+          id, title, slug, display_artist, byline, byline_origin, first_line, hook, notes, genius_url, chord_chart_url, score_url, translation_url, card, year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
           song_composers(people(name, slug)),
           song_lyricists(people(name, slug)),
           song_recording_artists(year, position, youtube_url, spotify_url, artists(name, slug)),
@@ -504,7 +504,9 @@ export default function SongPageContent() {
             <>
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Recordings</h2>
               <div className="flex flex-wrap gap-2">
-                {recordingArtists.map((a: any, i: number) => (
+                {recordingArtists.map((a: any, i: number) => a.name === UNKNOWN_RECORDING_ARTIST ? (
+                  <span key={i} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">{a.name}</span>
+                ) : (
                   <Link
                     key={i}
                     href={browsePath("artist", a.slug ?? a.name)}
@@ -528,22 +530,14 @@ export default function SongPageContent() {
 
         const artistEmbeds: ArtistEmbed[] = recordingArtists
           .map((a) => {
-            let videoId: string | null = null;
-            if (a.youtube_url) {
-              try { videoId = new URL(a.youtube_url).searchParams.get("v"); } catch { /* ignore */ }
-            }
+            const videoId = youTubeVideoId(a.youtube_url);
             const trackId = a.spotify_url?.split("/track/")[1]?.split("?")[0] ?? null;
             if (!videoId && !trackId) return null;
             return { name: a.name, year: a.year, videoId, trackId };
           })
           .filter(Boolean) as ArtistEmbed[];
 
-        const fallbackVideoId = (() => {
-          if (artistEmbeds.some((e) => e.videoId) || !song.youtube_url) return null;
-          try { return new URL(song.youtube_url).searchParams.get("v"); } catch { return null; }
-        })();
-
-        if (artistEmbeds.length === 0 && !fallbackVideoId) return null;
+        if (artistEmbeds.length === 0) return null;
 
         const showLabel = artistEmbeds.length > 1;
 
@@ -560,9 +554,6 @@ export default function SongPageContent() {
                 {e.trackId && <SpotifyEmbed trackId={e.trackId} title={song.title} />}
               </div>
             ))}
-            {fallbackVideoId && (
-              <YouTubeEmbed videoId={fallbackVideoId} title={song.title} />
-            )}
           </div>
         );
       })()}

@@ -181,11 +181,7 @@ export async function songWithRecording(admin: SupabaseClient, link: { kind: "yo
   const id = (link.kind === "youtube" ? link.id : link.trackId).replace(/[\\%_]/g, "\\$&");
   const column = link.kind === "youtube" ? "youtube_url" : "spotify_url";
   const { data: recording } = await admin.from("song_recording_artists").select("song_id").ilike(column, `%${id}%`).limit(1).maybeSingle();
-  let songId: string | null = recording?.song_id ?? null;
-  if (!songId && link.kind === "youtube") {
-    const { data: song } = await admin.from("songs").select("id").ilike("youtube_url", `%${id}%`).limit(1).maybeSingle();
-    songId = song?.id ?? null;
-  }
+  const songId = recording?.song_id;
   if (!songId) return null;
   const { data } = await admin.from("songs").select("id, slug, title, display_artist").eq("id", songId).maybeSingle();
   return data ?? null;
