@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseFromBearer } from "@/lib/supabase/bearer";
+import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 import { findExistingSong, findKnownArtist, findOnSpotify, findOnYouTube, findTextTunes, savedYouTube, spotifyTrack } from "@/lib/songLookup";
 import { hintWriters, isPlaceholderArtist, parseRecordingLink } from "@singjam/core";
@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) user = (await supabaseFromBearer(bearer).auth.getUser()).data.user ?? null;
   }
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -100,8 +100,19 @@ for (const file of walk(join(root, "apps/web"))) {
   if (/\.(emails|batch)\.send\(|\bsendBulkEmail\(/.test(src)) fail(file, "sends email directly (use sendMemberEmail / prepareMemberEmails from lib/memberEmail.ts, or add the file to DIRECT_EMAIL_SENDERS if the email must always go)");
 }
 
+// 6. A route signs the native app in from its bearer token only through appBearer
+//    (lib/supabase/bearer.ts), which refuses tokens Supabase issued to an OAuth
+//    client such as ChatGPT or Claude. Reading the header directly let a connector
+//    token reach every route, account deletion included (2026-12-03).
+for (const file of walk(join(root, "apps/web"))) {
+  if (!/\.(ts|tsx|js|mjs)$/.test(file) || /\.test\./.test(file)) continue;
+  if (relative(root, file) === "apps/web/lib/supabase/bearer.ts") continue;
+  const src = readFileSync(file, "utf8");
+  if (/headers\.get\(\s*["'`]authorization["'`]\s*\)/i.test(src)) fail(file, "reads the Authorization header directly (use appBearer from lib/supabase/bearer.ts)");
+}
+
 if (failures.length) {
   console.error(`Repo rule check failed:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, workflows use only GITHUB_TOKEN).`);
+console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, workflows use only GITHUB_TOKEN).`);

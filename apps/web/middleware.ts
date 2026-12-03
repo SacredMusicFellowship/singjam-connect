@@ -26,7 +26,7 @@ export async function middleware(request: NextRequest) {
   );
 
   const { pathname } = request.nextUrl;
-  const authRequired = ["/admin", "/notifications", "/profile", "/account", "/u"];
+  const authRequired = ["/admin", "/notifications", "/profile", "/account", "/u", "/oauth"];
   // Whole segments only: "/u" must not catch "/unsubscribe".
   const needsAuthCheck = authRequired.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   // Only call getUser() (a Supabase network round-trip) when the path requires

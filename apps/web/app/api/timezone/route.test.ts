@@ -9,7 +9,8 @@ const { mockGetUser, mockBearerGetUser, mockLookup } = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue({ auth: { getUser: mockGetUser } }),
 }));
-vi.mock("@/lib/supabase/bearer", () => ({
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()),
   supabaseFromBearer: vi.fn(() => ({ auth: { getUser: mockBearerGetUser } })),
 }));
 vi.mock("@/lib/timezoneForAddress", () => ({ timezoneForAddress: mockLookup }));
