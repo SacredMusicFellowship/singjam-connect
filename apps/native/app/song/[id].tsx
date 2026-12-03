@@ -39,6 +39,7 @@ import {
   type TagContext,
   scoreSiteName,
   songModeCredits,
+  UNKNOWN_RECORDING_ARTIST,
 } from '@singjam/core';
 import { noteMySong } from '@/lib/mySongsStore';
 import { supabase } from '@/lib/supabase';
@@ -90,7 +91,6 @@ type SongDetail = {
   translation_url: string | null;
   enrichment_started_at?: string | null;
   enrichment_finished_at?: string | null;
-  youtube_url: string | null;
   year: number | null;
   year_written: number | null;
   tonality: string | null;
@@ -310,7 +310,7 @@ export default function SongDetailScreen() {
         .from('songs')
         .select(`
           id, slug, title, display_artist, byline, byline_origin, first_line, hook, notes,
-          genius_url, chord_chart_url, score_url, translation_url, card, youtube_url,
+          genius_url, chord_chart_url, score_url, translation_url, card,
           year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
           song_alternate_titles(title),
           song_composers(people(name, slug)),
@@ -371,7 +371,6 @@ export default function SongDetailScreen() {
       translation_url: s.translation_url ?? null,
       enrichment_started_at: s.enrichment_started_at ?? null,
       enrichment_finished_at: s.enrichment_finished_at ?? null,
-      youtube_url: s.youtube_url ?? null,
       year: s.year ?? null,
       year_written: s.year_written ?? null,
       tonality: s.tonality ?? null,
@@ -580,9 +579,6 @@ export default function SongDetailScreen() {
       youtubeId: extractYouTubeId(ra.youtube_url),
       spotifyUrl: ra.spotify_url ?? null,
     }));
-  if (mediaEntries.length === 0 && song.youtube_url) {
-    mediaEntries.push({ label: song.display_artist ?? song.title, youtubeId: extractYouTubeId(song.youtube_url), spotifyUrl: null });
-  }
   const hasMedia = mediaEntries.length > 0;
   // Web only names the artist when there is more than one recording to tell apart.
   const showMediaLabels = mediaEntries.length > 1;
@@ -856,7 +852,11 @@ export default function SongDetailScreen() {
               <>
                 <SectionHeader title="Recordings" />
                 <View className="flex-row flex-wrap">
-                  {song.recordingArtists.map((ra, i) => (
+                  {song.recordingArtists.map((ra, i) => ra.name === UNKNOWN_RECORDING_ARTIST ? (
+                    <View key={i} className="bg-slate-100 rounded-full px-3 py-1 mr-1.5 mb-1.5">
+                      <Text className="text-slate-700 text-sm">{ra.name}</Text>
+                    </View>
+                  ) : (
                     <TouchableOpacity
                       key={i}
                       onPress={() => openBrowse(nativeBrowseHref(browsePath('artist', ra.slug ?? ra.name)))}

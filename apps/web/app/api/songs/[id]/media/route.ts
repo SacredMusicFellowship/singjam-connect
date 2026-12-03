@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
+import { findKnownArtist } from "@/lib/songLookup";
 
 // Song editors and admins set a song's YouTube/Spotify links here. Chord charts
 // go through /api/songs/[id]/charts, where anyone can add one and others review it.
-// Links belong to the song's first recording, as in the song editor. A song with
-// no recording keeps its YouTube link on the song; Spotify needs a recording.
 const ALLOWED_FIELDS = ["youtube_url", "spotify_url"] as const;
 type AllowedField = (typeof ALLOWED_FIELDS)[number];
 
@@ -32,34 +31,35 @@ export async function PATCH(
   }
 
   const admin = supabaseAdmin();
-  const { data: recording, error: lookupError } = await admin
+  const performer = typeof body.performer === "string" ? body.performer.trim() : "";
+  if (!performer) return NextResponse.json({ error: "Enter the performer first." }, { status: 400 });
+
+  let artist = await findKnownArtist(admin, performer);
+  if (!artist) {
+    const { data, error } = await admin.from("artists").upsert({ name: performer }, { onConflict: "name" }).select("id, name").single();
+    if (error || !data) return NextResponse.json({ error: error?.message ?? "Could not save the performer." }, { status: 500 });
+    artist = data;
+  }
+  const { data: recordings, error: lookupError } = await admin
     .from("song_recording_artists")
-    .select("artist_id")
-    .eq("song_id", songId)
-    .order("position", { ascending: true, nullsFirst: false })
-    .order("artist_id")
-    .limit(1)
-    .maybeSingle();
+    .select("artist_id, position")
+    .eq("song_id", songId);
   if (lookupError) return NextResponse.json({ error: lookupError.message }, { status: 500 });
-
-  if (recording) {
-    const { error } = await admin
-      .from("song_recording_artists")
-      .update(updates)
-      .eq("song_id", songId)
-      .eq("artist_id", recording.artist_id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ success: true, target: "recording" });
+  const versions = recordings ?? [];
+  const existing = versions.find(({ artist_id }) => artist_id === artist.id);
+  if (!existing && versions.length >= 4) {
+    return NextResponse.json({ error: "This song already has four recording versions." }, { status: 409 });
   }
-
-  if ("spotify_url" in updates) {
-    return NextResponse.json(
-      { error: "Add a recording to this song in the song editor first — Spotify links belong to a recording." },
-      { status: 409 }
-    );
-  }
-
-  const { error } = await admin.from("songs").update(updates).eq("id", songId);
+  const media = { ...updates, ...("youtube_url" in updates ? { youtube_ok: !!updates.youtube_url } : {}) };
+  const position = existing?.position ?? Math.max(-1, ...versions.map((version) => version.position ?? -1)) + 1;
+  const { error } = existing
+    ? await admin.from("song_recording_artists").update(media).eq("song_id", songId).eq("artist_id", artist.id)
+    : await admin.from("song_recording_artists").insert({
+      ...media,
+      song_id: songId,
+      artist_id: artist.id,
+      position,
+    });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ success: true, target: "song" });
+  return NextResponse.json({ success: true, target: "recording", position });
 }

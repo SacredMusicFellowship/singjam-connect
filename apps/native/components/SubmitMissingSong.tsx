@@ -50,6 +50,7 @@ export default function SubmitMissingSong({
   const [artist, setArtist] = useState(defaultArtist);
   const [match, setMatch] = useState<Match | null>(null);
   const [writers, setWriters] = useState('');
+  const [youtubePerformer, setYouTubePerformer] = useState('');
   const [ticked, setTicked] = useState<KnownAs[]>([]);
   const [hints, setHints] = useState<Partial<Record<AddHintField, string>>>({});
   const [versionUrl, setVersionUrl] = useState(defaultVersionUrl);
@@ -73,6 +74,7 @@ export default function SubmitMissingSong({
   }
 
   async function lookup() {
+    setYouTubePerformer('');
     if (!title.trim()) return;
     setBusy('lookup');
     setError(null);
@@ -103,6 +105,7 @@ export default function SubmitMissingSong({
         headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify({
           ...chosen, confirmed: true, add_anyway: addAnyway, new_tune: tune ?? null,
+          youtube_performer: youtubePerformer.trim() || null,
           kinds: ticked,
           hints: Object.fromEntries(tickedFields.map((k) => [k.field, hints[k.field]?.trim() || null])),
           writers_hint: writers.trim() || null,
@@ -278,6 +281,14 @@ export default function SubmitMissingSong({
           ) : !hasMedia ? (
             <Text className="text-xs text-zinc-400 mb-2">No recording found to preview — you can still add the song.</Text>
           ) : null}
+        </View>
+      ) : null}
+
+      {match && (parseRecordingLink(newTune.recording_url)?.kind === 'youtube' ||
+        (!tunes && match.youtube_id && !match.youtube_official && match.existing?.match !== 'same')) ? (
+        <View className="mt-3">
+          <Text className="text-sm font-medium text-zinc-700">Who sings it? (optional)</Text>
+          <TextInput accessibilityLabel="Who sings it?" className="mt-1 rounded-lg border border-zinc-300 px-3 py-2" value={youtubePerformer} onChangeText={setYouTubePerformer} />
         </View>
       ) : null}
 

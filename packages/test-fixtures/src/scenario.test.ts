@@ -111,7 +111,7 @@ describe("fake data only", () => {
 
   it("has no photos, recordings or chord charts", () => {
     for (const p of scenario.profiles) expect(p.avatar_url).toBeNull();
-    for (const s of scenario.songs) expect([s.youtube_url, s.chord_chart_url]).toEqual([null, null]);
+    for (const s of scenario.songs) expect(s.chord_chart_url).toBeNull();
     for (const j of scenario.jams) expect(j.image_url).toBeNull();
   });
 

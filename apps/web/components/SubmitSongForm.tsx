@@ -56,6 +56,7 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
   const [title, setTitle] = useState(defaultTitle);
   const [artist, setArtist] = useState(defaultArtist);
   const [writers, setWriters] = useState("");
+  const [youtubePerformer, setYouTubePerformer] = useState("");
   const [ticked, setTicked] = useState<KnownAs[]>([]);
   const [hints, setHints] = useState<Partial<Record<AddHintField, string>>>({});
   const [versionUrl, setVersionUrl] = useState(defaultVersionUrl);
@@ -92,6 +93,7 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
   });
 
   async function lookup() {
+    setYouTubePerformer("");
     if (!title.trim()) return;
     setError(null);
     setStep({ type: "looking-up" });
@@ -115,6 +117,7 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...match, confirmed: true, add_anyway: addAnyway, new_tune: newTune ?? null,
+        youtube_performer: youtubePerformer.trim() || null,
         kinds: ticked,
         hints: Object.fromEntries(tickedFields.map((k) => [k.field, hints[k.field]?.trim() || null])),
         writers_hint: writers.trim() || null,
@@ -278,6 +281,13 @@ export default function SubmitSongForm({ defaultTitle = "", defaultArtist = "", 
         <FirstLineHint firstLine={firstLine} onFirstLine={setFirstLine} />
       )}
 
+      {step.type === "preview" && (parseRecordingLink(newTune.recording_url)?.kind === "youtube" ||
+        (!tunes && step.match.youtube_id && !step.match.youtube_official && step.match.existing?.match !== "same")) && (
+        <label className="block text-sm font-medium">
+          Who sings it? (optional)
+          <input className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2" value={youtubePerformer} onChange={(event) => setYouTubePerformer(event.target.value)} />
+        </label>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="flex flex-wrap gap-3">

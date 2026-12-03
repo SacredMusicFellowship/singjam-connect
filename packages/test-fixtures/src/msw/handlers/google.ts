@@ -54,6 +54,10 @@ export const googleHandlers = [
     await recordCall("youtube", request);
     return HttpResponse.json({ title: "Mara Quill - Harbour Lights (Official Video)", author_name: "MaraQuillVEVO" });
   }),
+  http.get("https://www.googleapis.com/youtube/v3/videos", async ({ request }) => {
+    await recordCall("youtube", request);
+    return HttpResponse.json({ items: [] });
+  }),
   http.post("https://www.googleapis.com/youtube/v3/playlists", async ({ request }) => {
     await recordCall("youtube", request);
     return HttpResponse.json({ id: "PLmockplaylist0001", kind: "youtube#playlist" });

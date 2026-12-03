@@ -86,7 +86,7 @@ export function scenarioToSql(scenario: Scenario, anchor: Date = FIXED_NOW): See
       "public.songs",
       scenario.songs.map((s) => ({
         id: s.id, title: s.title, slug: s.slug, display_artist: s.display_artist, first_line: s.first_line,
-        year: s.year, tonality: s.tonality, meter: s.meter, vibe: s.vibe, youtube_url: s.youtube_url,
+        year: s.year, tonality: s.tonality, meter: s.meter, vibe: s.vibe,
         chord_chart_url: s.chord_chart_url, score_url: s.score_url,
       })),
     ),

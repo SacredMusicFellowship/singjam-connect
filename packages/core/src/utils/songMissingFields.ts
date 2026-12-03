@@ -9,7 +9,6 @@ export type SongCompleteness = {
   tonality: string | null;
   meter: string | null;
   vibe: string | null;
-  youtube_url: string | null;
   song_composers: unknown[];
   song_lyricists: unknown[];
   song_recording_artists: { youtube_url: string | null }[];
@@ -38,6 +37,6 @@ export function songMissingFields(s: SongCompleteness): string[] {
   if (!s.song_tags.some((t) => t.tags?.type === "language")) missing.push("language");
   if (!s.vibe) missing.push("vibe");
   if (!s.chord_chart_url) missing.push("chord chart");
-  if (!s.youtube_url && !s.song_recording_artists.some((a) => a.youtube_url)) missing.push("video");
+  if (!s.song_recording_artists.some((a) => a.youtube_url)) missing.push("video");
   return missing;
 }

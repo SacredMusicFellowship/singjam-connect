@@ -106,8 +106,8 @@ describe("POST /api/songs/submit", () => {
     expect(mockFindOnSpotify).not.toHaveBeenCalled();
     expect(inserts.songs).toMatchObject({ title: "Proud Mary", display_artist: "Creedence Clearwater Revival", submitted_by: "u1" });
     expect(inserts.songs).not.toHaveProperty("needs_review");
-    expect(inserts.song_recording_artists).toMatchObject({ spotify_url: "https://open.spotify.com/track/x", youtube_url: "https://www.youtube.com/watch?v=5hid10y4bWs", youtube_ok: true });
-    expect(inserts.songs.youtube_url).toBeNull();
+    expect(inserts.song_recording_artists).toMatchObject([{ spotify_url: "https://open.spotify.com/track/x", youtube_url: "https://www.youtube.com/watch?v=5hid10y4bWs", youtube_ok: true }]);
+    expect(inserts.songs).not.toHaveProperty("youtube_url");
     expect(mockTrigger).toHaveBeenCalledWith("s1", 1969);
   });
 
@@ -180,7 +180,7 @@ describe("POST /api/songs/submit", () => {
     expect(inserts.songs.add_hints).toEqual({ kinds: ["community"], community: "Sufi" });
   });
 
-  it("keeps a confirmed video that isn't an official upload as the song's own, off the recording", async () => {
+  it("saves a confirmed cover on a separate version for its performer", async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     const inserts: Record<string, any> = {};
     mockFrom.mockImplementation((table: string) => {
@@ -189,18 +189,21 @@ describe("POST /api/songs/submit", () => {
       c.maybeSingle = vi.fn().mockResolvedValue({ data: null });
       c.insert = vi.fn((row: any) => {
         inserts[table] = row;
-        return { select: () => ({ single: async () => ({ data: table === "songs" ? { id: "s1", slug: "x" } : { id: "a1" } }) }) };
+        return { select: () => ({ single: async () => ({ data: table === "songs" ? { id: "s1", slug: "x" } : { id: row.name } }) }) };
       });
       return c;
     });
 
-    await POST(req({ title: "Ripple", artist: "Grateful Dead", confirmed: true, youtube_id: "abcdefghijk", youtube_official: false }));
+    await POST(req({ title: "Ripple", artist: "Grateful Dead", confirmed: true, youtube_id: "abcdefghijk", youtube_performer: "Mara Quill" }));
 
-    expect(inserts.song_recording_artists.youtube_url).toBeNull();
-    expect(inserts.songs.youtube_url).toBe("https://www.youtube.com/watch?v=abcdefghijk");
+    expect(inserts.song_recording_artists).toMatchObject([
+      { artist_id: "Grateful Dead", youtube_url: null },
+      { artist_id: "Mara Quill", youtube_url: "https://www.youtube.com/watch?v=abcdefghijk", youtube_ok: true },
+    ]);
+    expect(inserts.songs).not.toHaveProperty("youtube_url");
   });
 
-  it("drops a stand-in artist like \"Traditional\" and keeps the confirmed video as the song's own", async () => {
+  it("uses the unknown performer for a confirmed video with no named artist", async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     const inserts: Record<string, any> = {};
     mockFrom.mockImplementation((table: string) => {
@@ -216,8 +219,10 @@ describe("POST /api/songs/submit", () => {
 
     await POST(req({ title: "Harbour Carol", artist: "Traditional", confirmed: true, youtube_id: "abcdefghijk", youtube_official: false }));
 
-    expect(inserts.songs).toMatchObject({ display_artist: null, youtube_url: "https://www.youtube.com/watch?v=abcdefghijk" });
-    expect(inserts.song_recording_artists).toBeUndefined();
+    expect(inserts.songs).toMatchObject({ display_artist: null });
+    expect(inserts.songs).not.toHaveProperty("youtube_url");
+    expect(inserts.artists).toEqual({ name: "Unknown recording artist" });
+    expect(inserts.song_recording_artists).toMatchObject([{ youtube_url: "https://www.youtube.com/watch?v=abcdefghijk", youtube_ok: true }]);
   });
 
   it("files a misspelled artist under the artist we already have, whatever the client sent", async () => {
@@ -239,7 +244,7 @@ describe("POST /api/songs/submit", () => {
 
     expect(mockFindExisting).toHaveBeenCalledWith(expect.anything(), ["Everywhere", "Everywhere"], "Fleetwood Mac");
     expect(inserts.songs.display_artist).toBe("Fleetwood Mac");
-    expect(inserts.song_recording_artists.artist_id).toBe("fm");
+    expect(inserts.song_recording_artists[0].artist_id).toBe("fm");
     expect(inserts.artists).toBeUndefined();
   });
 
@@ -325,10 +330,9 @@ describe("POST /api/songs/submit", () => {
       expect(res.status).toBe(200);
       expect(inserts.songs).toMatchObject({
         title: "Harbour Hymn", display_artist: null, text_id: "x1", tune_id: null,
-        youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         add_hints: { other_tune: true, tune: "Westerly" },
       });
-      expect(inserts.song_recording_artists).toBeUndefined();
+      expect(inserts.song_recording_artists).toMatchObject([{ youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }]);
     });
 
     it("links a tune we have by its name, and opens the song already sung to it", async () => {
@@ -362,8 +366,8 @@ describe("POST /api/songs/submit", () => {
       mockSpotifyTrack.mockResolvedValue({ title: "Harbour Hymn", artist: "Mara Quill", spotify_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", release_year: 2019 });
       const inserts = db();
       await POST(req({ title: "Harbour Hymn", confirmed: true, add_anyway: true, new_tune: { recording_url: "spotify:track:4uLU6hMCjMI75M1A2tKUQC" } }));
-      expect(inserts.songs).toMatchObject({ display_artist: "Mara Quill", youtube_url: null, text_id: "x1" });
-      expect(inserts.song_recording_artists).toMatchObject({ spotify_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" });
+      expect(inserts.songs).toMatchObject({ display_artist: "Mara Quill", text_id: "x1" });
+      expect(inserts.song_recording_artists).toMatchObject([{ spotify_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" }]);
     });
   });
 

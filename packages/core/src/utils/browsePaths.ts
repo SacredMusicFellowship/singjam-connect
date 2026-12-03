@@ -1,5 +1,7 @@
 import type { TagType } from "./songTags";
 
+export const UNKNOWN_RECORDING_ARTIST = "Unknown recording artist";
+
 // Addresses of the browse pages (migration 205), shared so web and native link
 // to the same places.
 export const TAG_TYPE_PATH: Record<TagType, string> = {

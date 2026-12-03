@@ -253,7 +253,7 @@ export default function SetDetail({
         const { data } = await supabase
           .from("songs")
           .select(
-            "id, title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, score_url, youtube_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url)"
+            "id, title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, score_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url)"
           )
           .in("id", ids);
         if (!data) return;
@@ -397,7 +397,7 @@ export default function SetDetail({
             supabase
               .from("set_songs")
               .select(
-                "id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, score_url, youtube_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url))"
+                "id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, score_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url))"
               )
               .eq("id", row.id)
               .single(),
@@ -562,13 +562,15 @@ export default function SetDetail({
     }
   }
 
-  function handleMediaAdded(songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording") {
+  function handleMediaAdded(songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording", position = 0) {
     setSongs((prev) =>
       prev.map((s) => {
         if (s.song_id !== songId) return s;
         if (target === "song") return { ...s, songs: { ...s.songs, [field]: url } };
-        const recordings = [...s.songs.song_recording_artists].sort((a, b) => a.position - b.position);
-        recordings[0] = { ...recordings[0], [field]: url };
+        const recordings = [...s.songs.song_recording_artists];
+        const index = recordings.findIndex((recording) => recording.position === position);
+        if (index < 0) recordings.push({ position, youtube_url: null, spotify_url: null, [field]: url });
+        else recordings[index] = { ...recordings[index], [field]: url };
         return { ...s, songs: { ...s.songs, song_recording_artists: recordings } };
       })
     );

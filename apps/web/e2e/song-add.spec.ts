@@ -55,8 +55,9 @@ test("ticking a hymn asks for its tune, and the writers typed go in as a hint", 
   }
 });
 
-test("a faith community is picked from our list, with the artist kept and a pasted version as the preview", async ({ page, freshMember }) => {
+test("a member can name the performer of a pasted video and save it as a version", async ({ page, freshMember }) => {
   const title = `Harbour Zikr ${freshMember.id.slice(0, 8)}`;
+  const performer = `Mara Quill ${freshMember.id.slice(0, 8)}`;
   try {
     await openAddForm(page);
     await page.getByPlaceholder("e.g. Proud Mary").fill(title);
@@ -72,16 +73,22 @@ test("a faith community is picked from our list, with the artist kept and a past
     await page.getByRole("button", { name: "Look up" }).click();
 
     await expect(page.locator('iframe[src="https://www.youtube.com/embed/abcdefghijk"]')).toBeVisible();
+    await page.getByLabel("Who sings it?").fill(performer);
     await page.getByRole("button", { name: "Yes, that's the song — add it" }).click();
 
     await expect(page).toHaveURL(/\/songs\//);
-    const { data } = await admin.from("songs").select("add_hints, youtube_url").eq("title", title).single();
+    const { data } = await admin.from("songs").select("add_hints, song_recording_artists(youtube_url, youtube_ok, artists(name))").eq("title", title).single();
     expect(data).toEqual({
       add_hints: { kinds: ["traditional", "community"], community: "Sufi", version_url: "https://youtu.be/abcdefghijk" },
-      youtube_url: "https://www.youtube.com/watch?v=abcdefghijk",
+      song_recording_artists: [{
+        youtube_url: "https://www.youtube.com/watch?v=abcdefghijk",
+        youtube_ok: true,
+        artists: { name: performer },
+      }],
     });
   } finally {
     await admin.from("songs").delete().eq("title", title);
+    await admin.from("artists").delete().eq("name", performer);
   }
 });
 
@@ -99,7 +106,11 @@ test("a misspelled artist is corrected to the one in the library, not added agai
 
     await expect(page).toHaveURL(/\/songs\//);
     const { data } = await admin.from("songs").select("display_artist, song_recording_artists(artists(name))").eq("title", title).single();
-    expect(data).toEqual({ display_artist: "Delphine Arrowood", song_recording_artists: [{ artists: { name: "Delphine Arrowood" } }] });
+    expect(data?.display_artist).toBe("Delphine Arrowood");
+    expect(data?.song_recording_artists).toEqual(expect.arrayContaining([
+      { artists: { name: "Delphine Arrowood" } },
+      { artists: { name: "Unknown recording artist" } },
+    ]));
     const { count } = await admin.from("artists").select("id", { count: "exact", head: true }).eq("name", "Delphine Arowood");
     expect(count).toBe(0);
   } finally {
@@ -144,10 +155,10 @@ test("a member adds another tune of words we already have, with a recording of i
     await add.click();
 
     await expect(page).toHaveURL(/\/songs\//);
-    const { data } = await admin.from("songs").select("tune_id, youtube_url, add_hints").eq("text_id", text!.id).is("tune_id", null).single();
+    const { data } = await admin.from("songs").select("tune_id, song_recording_artists(youtube_url), add_hints").eq("text_id", text!.id).is("tune_id", null).single();
     expect(data).toEqual({
       tune_id: null,
-      youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      song_recording_artists: [{ youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }],
       add_hints: { other_tune: true, tune: `Westerly ${s}` },
     });
   } finally {

@@ -6,7 +6,8 @@ import { findExistingSong, findKnownArtist, findOnSpotify, findTextTunes, spotif
 import { triggerSongEnrichment } from "@/lib/triggerSongEnrichment";
 import { idsFor, tagIds } from "@/lib/songEnrichment";
 import { parseTagSpecs, parseWriters } from "@/lib/songAddDetails";
-import { cleanTuneName, isPlaceholderArtist, loadAddHintSuggestions, parseAddHints, parseRecordingLink } from "@singjam/core";
+import { youtubePerformer } from "@/lib/youtubePerformer";
+import { cleanTuneName, isPlaceholderArtist, loadAddHintSuggestions, parseAddHints, parseRecordingLink, UNKNOWN_RECORDING_ARTIST } from "@singjam/core";
 
 // The tag names of the jam a set belongs to, as context for enrichment.
 async function setContext(db: ReturnType<typeof admin>, setId: unknown): Promise<string[]> {
@@ -21,7 +22,7 @@ async function findOrCreateArtist(db: ReturnType<typeof admin>, name: string): P
   const known = await findKnownArtist(db, name);
   if (known) return known.id;
   const { data: created } = await db.from("artists").insert({ name }).select("id").single();
-  return created?.id ?? null;
+  return created?.id ?? (await findKnownArtist(db, name))?.id ?? null;
 }
 
 // Adds a song the user has confirmed (title, artist and the Spotify/YouTube match
@@ -52,10 +53,8 @@ export async function POST(req: Request) {
   let spotifyUrl: string | null = body.spotify_url ?? null;
   let releaseYear: number | null = typeof body.release_year === "number" ? body.release_year : null;
   const confirmedVideo = body.confirmed && /^[A-Za-z0-9_-]{11}$/.test(body.youtube_id ?? "") ? `https://www.youtube.com/watch?v=${body.youtube_id}` : null;
-  // A video goes on the recording only when it's that artist's official upload
-  // (the hourly backfill finds one later otherwise). Any other video the person
-  // confirmed is kept as the song's own, which shows until the recording has one.
-  const youtubeUrl = body.youtube_official ? confirmedVideo : null;
+  const namedPerformer = typeof body.youtube_performer === "string" && !isPlaceholderArtist(body.youtube_performer)
+    ? body.youtube_performer.trim() || null : null;
 
   if (!body.confirmed && !noRecording) {
     const match = await findOnSpotify(title, artist ?? "").catch(() => null);
@@ -79,8 +78,8 @@ export async function POST(req: Request) {
     }
   }
   const existing = await findExistingSong(db, [title, body.title.trim()], artist);
-  let songVideo = youtubeUrl && artist ? null : confirmedVideo;
-  let recordingVideo = youtubeUrl;
+  let recordingVideo = confirmedVideo;
+  let videoArtist = namedPerformer ?? (body.youtube_official ? artist : null);
   const [context, origin, community] = await Promise.all([
     setContext(db, body.set_id), loadAddHintSuggestions(db, "origin"), loadAddHintSuggestions(db, "community"),
   ]);
@@ -111,8 +110,8 @@ export async function POST(req: Request) {
     artist = null;
     spotifyUrl = null;
     releaseYear = null;
-    recordingVideo = null;
-    songVideo = link.kind === "youtube" ? link.url : null;
+    recordingVideo = link.kind === "youtube" ? link.url : null;
+    videoArtist = namedPerformer;
     if (link.kind === "spotify") {
       const track = await spotifyTrack(link.trackId).catch(() => null);
       if (!track?.artist || isPlaceholderArtist(track.artist))
@@ -126,11 +125,32 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "This song is already in our library.", id: existing.id, slug: existing.slug }, { status: 409 });
   }
 
+  const versions = new Map<string, { spotify_url: string | null; youtube_url: string | null }>();
+  if (artist) {
+    const id = await findOrCreateArtist(db, artist);
+    if (!id) return NextResponse.json({ error: "Could not save the recording artist" }, { status: 500 });
+    versions.set(id, { spotify_url: spotifyUrl, youtube_url: null });
+  }
+  if (recordingVideo) {
+    const inferred = videoArtist ? null : await youtubePerformer(
+      db,
+      recordingVideo,
+      title,
+      [artist, body.artist].filter((name): name is string => typeof name === "string" && !!name.trim() && !isPlaceholderArtist(name))
+        .filter((name, index, names) => names.indexOf(name) === index),
+      [...writers, ...parseWriters(body.writers_hint)],
+    ).catch(() => null);
+    const performer = videoArtist ?? inferred ?? UNKNOWN_RECORDING_ARTIST;
+    const id = performer === artist ? versions.keys().next().value : await findOrCreateArtist(db, performer);
+    if (!id) return NextResponse.json({ error: "Could not save the video performer" }, { status: 500 });
+    versions.set(id, { spotify_url: versions.get(id)?.spotify_url ?? null, youtube_url: recordingVideo });
+  }
+
   const { data: song, error: songErr } = await db
     .from("songs")
     .insert({
       title, display_artist: artist, first_line: firstLine, submitted_by: user.id, updated_at: new Date().toISOString(), enrichment_started_at: new Date().toISOString(),
-      add_hints: hints, youtube_url: songVideo, text_id: textId, tune_id: tuneId,
+      add_hints: hints, text_id: textId, tune_id: tuneId,
     })
     .select("id, slug")
     .single();
@@ -142,17 +162,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: songErr?.message ?? "Failed to create song" }, { status: 500 });
   }
 
-  if (artist) {
-    const artistId = await findOrCreateArtist(db, artist);
-    if (artistId) {
-      await db.from("song_recording_artists").insert({
+  if (versions.size) {
+    const { error } = await db.from("song_recording_artists").insert(
+      [...versions].map(([artist_id, media], position) => ({
         song_id: song.id,
-        artist_id: artistId,
-        position: 0,
-        spotify_url: spotifyUrl,
-        youtube_url: recordingVideo,
-        ...(recordingVideo ? { youtube_ok: true } : {}),
-      });
+        artist_id,
+        position,
+        ...media,
+        ...(media.youtube_url ? { youtube_ok: true } : {}),
+      })),
+    );
+    if (error) {
+      await db.from("songs").delete().eq("id", song.id);
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
   }
 
