@@ -70,3 +70,25 @@ test("a Spotify link on a song without a recording makes one for the track's art
     await cleanUp(ids);
   }
 });
+
+test("a YouTube link on a song without a recording asks who sings it and tidies the name", async ({ page }) => {
+  const ids = await setWithNewSong(false);
+  const surname = randomUUID().replace(/[^a-f]/g, "").padEnd(8, "e").slice(0, 8);
+  const tidied = `Mara ${surname[0].toUpperCase()}${surname.slice(1)}`;
+  try {
+    await openPage(page, `/set/${ids.setId}`);
+    await (await hydrated(page.getByTitle("Add YouTube link"))).click();
+    await page.getByPlaceholder("Paste YouTube URL…").fill("https://www.youtube.com/watch?v=Zq9mFakeVid");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await page.getByLabel("Who sings this video?").fill(`mara ${surname}`);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect.poll(async () => (
+      await admin.from("song_recording_artists").select("youtube_url, artists(name)").eq("song_id", ids.songId).single()
+    ).data).toEqual({ youtube_url: "https://www.youtube.com/watch?v=Zq9mFakeVid", artists: { name: tidied } });
+  } finally {
+    await cleanUp(ids);
+    await admin.from("artists").delete().eq("name", tidied);
+  }
+});

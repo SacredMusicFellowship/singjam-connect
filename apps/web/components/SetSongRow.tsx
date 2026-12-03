@@ -7,6 +7,7 @@ import { CONFIDENCE_STYLES, hasLeadVoice, cardRowText, KEY_STYLE, PEOPLE_ROW_LIM
 import RoleSelect from "@/components/RoleSelect";
 import PillSelect, { StackedLabels } from "@/components/PillSelect";
 import ChordsLink from "@/components/ChordsLink";
+import PerformerPrompt from "@/components/PerformerPrompt";
 import SongSubtitle from "@/components/SongSubtitle";
 import { SongRowLine } from "@/components/SongRowTitle";
 import {
@@ -80,6 +81,8 @@ export default function SetSongRow({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pickingRepertoire, setPickingRepertoire] = useState(false);
   const [urlInput, setUrlInput] = useState("");
+  // A video whose singer the server couldn't tell, waiting for the editor to name them.
+  const [performerPrompt, setPerformerPrompt] = useState<{ url: string; channel: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   // Choosing Lead without a lead voice asks about it first, as elsewhere in the app.
@@ -132,6 +135,7 @@ export default function SetSongRow({
 
   function toggleAdding(field: NonNullable<AddingField>) {
     setSaveError(null);
+    setPerformerPrompt(null);
     if (addingField === field) {
       setAddingField(null);
       setUrlInput("");
@@ -144,7 +148,7 @@ export default function SetSongRow({
     }
   }
 
-  async function saveMedia(field: NonNullable<AddingField>, url: string) {
+  async function saveMedia(field: NonNullable<AddingField>, url: string, performer?: string) {
     setSaving(true);
     setSaveError(null);
     // Chord charts go through review (anyone can add one); video links are a
@@ -158,11 +162,13 @@ export default function SetSongRow({
       : await fetch(`/api/songs/${song.song_id}/media`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ [fieldMap[field]]: url }),
+          body: JSON.stringify({ [fieldMap[field]]: url, ...(performer !== undefined ? { performer } : {}) }),
         });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) setSaveError(data.error ?? (field === "chord" ? "Couldn't save the chart" : "Couldn't save the link"));
+    if (data.needs_performer) setPerformerPrompt({ url, channel: data.channel ?? "" });
+    else if (!res.ok) setSaveError(data.error ?? (field === "chord" ? "Couldn't save the chart" : "Couldn't save the link"));
     if (res.ok) {
+      setPerformerPrompt(null);
       onMediaAdded(song.song_id, fieldMap[field], url, data.target === "recording" ? "recording" : "song");
       setAddingField(null);
       setUrlInput("");
@@ -654,7 +660,16 @@ export default function SetSongRow({
         />
       )}
 
-      {addingField && (
+      {addingField && performerPrompt && (
+        <PerformerPrompt
+          initialName={performerPrompt.channel}
+          saving={saving}
+          onSave={(name) => saveMedia("youtube", performerPrompt.url, name.trim())}
+          onCancel={() => setPerformerPrompt(null)}
+        />
+      )}
+
+      {addingField && !performerPrompt && (
         <div className="space-y-2">
           {addingField === "youtube" && (
             <div>

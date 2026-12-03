@@ -21,6 +21,9 @@ export const musicHandlers = [
   }),
   http.get("https://api.spotify.com/v1/search", async ({ request }) => {
     await recordCall("spotify", request);
+    if (new URL(request.url).searchParams.get("type") === "artist") {
+      return HttpResponse.json({ artists: { items: [{ id: "mockartist000000000001", name: "The Paper Moons" }], total: 1 } });
+    }
     return HttpResponse.json({ tracks: { items: [FAKE_TRACK], total: 1 } });
   }),
   http.get("https://api.spotify.com/v1/tracks/:id", async ({ request, params }) => {

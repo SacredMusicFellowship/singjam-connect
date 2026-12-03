@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseFromBearer } from "@/lib/supabase/bearer";
-import { findExistingSong, findKnownArtist, findOrCreateArtist, findOnSpotify, findTextTunes, spotifyTrack } from "@/lib/songLookup";
+import { findExistingSong, findKnownArtist, findOrCreateArtist, resolveArtist, findOnSpotify, findTextTunes, spotifyTrack } from "@/lib/songLookup";
 import { triggerSongEnrichment } from "@/lib/triggerSongEnrichment";
 import { idsFor, tagIds } from "@/lib/songEnrichment";
 import { parseTagSpecs, parseWriters } from "@/lib/songAddDetails";
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 
   const db = admin();
   // Whatever the client sent, a misspelling of an artist we have becomes our spelling.
-  if (artist) artist = (await findKnownArtist(db, artist))?.name ?? artist;
+  if (artist) artist = (await resolveArtist(db, artist)).name;
   const writers = parseWriters(body.writers);
   const tagSpecs = parseTagSpecs(body.tags);
   const firstLine = typeof body.first_line === "string" ? body.first_line.trim() || null : null;
@@ -132,7 +132,7 @@ export async function POST(req: Request) {
       [artist, body.artist].filter((name): name is string => typeof name === "string" && !!name.trim() && !isPlaceholderArtist(name))
         .filter((name, index, names) => names.indexOf(name) === index),
       [...writers, ...parseWriters(body.writers_hint)],
-    ).catch(() => null);
+    ).then((found) => found.artist).catch(() => null);
     // A cover by someone we can't name stays a preview when the song has its
     // artist: the hourly backfill finds that artist's own upload instead.
     const performer = videoArtist ?? inferred ?? (artist ? null : UNKNOWN_RECORDING_ARTIST);

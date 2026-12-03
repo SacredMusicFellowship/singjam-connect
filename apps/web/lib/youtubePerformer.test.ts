@@ -24,22 +24,32 @@ describe("youtubePerformer", () => {
 
   it("identifies a performer from their Topic channel", async () => {
     video("Harbour Hymn", "Mara Quill - Topic");
-    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toBe("Mara Quill");
+    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toMatchObject({ artist: "Mara Quill" });
   });
 
   it("avoids attributing a recording to a composer from a Topic channel", async () => {
     video("Harbour Hymn", "M. Quill - Topic");
-    await expect(youtubePerformer(db, url, "Harbour Hymn", [], ["Mara Quill"])).resolves.toBeNull();
+    await expect(youtubePerformer(db, url, "Harbour Hymn", [], ["Mara Quill"])).resolves.toMatchObject({ artist: null });
   });
 
   it("recognizes a known artist named alongside the song title", async () => {
     mockFindKnownArtist.mockImplementation(async (_db, name) => (name === "Mara Quill" ? { id: "a1", name: "Mara Quill" } : null));
     video("Harbour Hymn – Mara Quill", "Community archive");
-    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toBe("Mara Quill");
+    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toMatchObject({ artist: "Mara Quill" });
+  });
+
+  it("identifies a new performer from their VEVO channel", async () => {
+    video("Mara Quill - Harbour Hymn (Official Video)", "MaraQuillVEVO");
+    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toEqual({ artist: "Mara Quill", channel: "MaraQuillVEVO" });
+  });
+
+  it("offers the uploader's name when it can't tell the performer", async () => {
+    video("Harbour Hymn", "Mara Quill");
+    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toEqual({ artist: null, channel: "Mara Quill" });
   });
 
   it("never takes a title suffix as a new performer", async () => {
     video("Harbour Hymn - Piano Cover", "Community archive");
-    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toBeNull();
+    await expect(youtubePerformer(db, url, "Harbour Hymn", [], [])).resolves.toMatchObject({ artist: null });
   });
 });

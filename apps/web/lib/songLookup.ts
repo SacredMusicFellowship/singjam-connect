@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistSpelling, isSameTitle, sameSong, youTubeVideoId } from "@singjam/core";
+import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistName, isSameArtistSpelling, isSameTitle, sameSong, tidyArtistName, youTubeVideoId } from "@singjam/core";
 import { getSpotifyToken } from "@/lib/spotify";
 
 const REISSUE_SUFFIX = /\s+-\s+.*(remaster|version|mono|stereo|edit|mix|live).*$|\s*\((?:[^)]*(remaster|version|mono|stereo|edit|mix))[^)]*\)/i;
@@ -98,11 +98,33 @@ export async function findKnownArtist(db: SupabaseClient, name: string | null): 
   return rows.find((r) => r.name === pick) ?? null;
 }
 
-export async function findOrCreateArtist(db: SupabaseClient, name: string): Promise<string | null> {
+// Spotify's spelling of an artist, when it has one by this name ignoring case,
+// accents and punctuation ("sigur ros" → "Sigur Rós").
+async function spotifyArtistName(name: string): Promise<string | null> {
+  const token = await getSpotifyToken().catch(() => null);
+  if (!token) return null;
+  const res = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(name)}&type=artist&limit=10`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const items: { name?: string }[] = (await res.json()).artists?.items ?? [];
+  return items.map((a) => a.name ?? "").find((found) => isSameArtistName(name, found)) ?? null;
+}
+
+// How an artist's name is stored: ours when we have them (a typo or another
+// case of a name we hold), else Spotify's spelling, else the name tidied.
+export async function resolveArtist(db: SupabaseClient, name: string): Promise<{ id: string | null; name: string }> {
   const known = await findKnownArtist(db, name);
-  if (known) return known.id;
-  const { data: created } = await db.from("artists").insert({ name }).select("id").single();
-  return created?.id ?? (await findKnownArtist(db, name))?.id ?? null;
+  if (known) return known;
+  return { id: null, name: (await spotifyArtistName(name)) ?? tidyArtistName(name) };
+}
+
+export async function findOrCreateArtist(db: SupabaseClient, name: string): Promise<string | null> {
+  const artist = await resolveArtist(db, name);
+  if (artist.id) return artist.id;
+  const { data: created } = await db.from("artists").insert({ name: artist.name }).select("id").single();
+  return created?.id ?? (await findKnownArtist(db, artist.name))?.id ?? null;
 }
 
 export type TextTune = { id: string; slug: string | null; title: string; display_artist: string | null; tune_id: string | null; tune: string | null };

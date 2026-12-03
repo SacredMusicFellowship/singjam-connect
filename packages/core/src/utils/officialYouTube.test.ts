@@ -59,6 +59,16 @@ describe("performerFromChannel", () => {
     expect(performerFromChannel("Fake Singer - Topic", known)).toEqual({ kind: "new", artist: "Fake Singer" });
   });
 
+  it("names a new artist from a VEVO channel, spelled as the video title spells it", () => {
+    expect(performerFromChannel("MaraQuillVEVO", known, [], "Mara Quill - Harbour Hymn (Official Video)")).toEqual({ kind: "new", artist: "Mara Quill" });
+    expect(performerFromChannel("MaraQuillVEVO", known, [], "Harbour Hymn")).toEqual({ kind: "new", artist: "Mara Quill" });
+    expect(performerFromChannel("VEVO", known)).toEqual({ kind: "unclear", channel: "VEVO" });
+  });
+
+  it("leaves any other new channel unclear", () => {
+    expect(performerFromChannel("Mara Quill", known, [], "Mara Quill - Harbour Hymn")).toEqual({ kind: "unclear", channel: "Mara Quill" });
+  });
+
   it("doesn't take a song's writer's Topic channel for its performer", () => {
     expect(performerFromChannel("F. Composer - Topic", known, ["Fictional Composer"])).toEqual({ kind: "unclear", channel: "F. Composer - Topic" });
     expect(performerFromChannel("Fictional Composer - Topic", known, ["Fictional Composer"])).toMatchObject({ kind: "unclear" });
@@ -68,7 +78,6 @@ describe("performerFromChannel", () => {
 
   it("leaves any other channel unclear rather than guessing", () => {
     expect(performerFromChannel("Classic Hymns Channel", known)).toEqual({ kind: "unclear", channel: "Classic Hymns Channel" });
-    expect(performerFromChannel("FakeSingerVEVO", known)).toEqual({ kind: "unclear", channel: "FakeSingerVEVO" });
     expect(performerFromChannel("Release - Topic", known)).toEqual({ kind: "unclear", channel: "Release - Topic" });
     expect(performerFromChannel(" - Topic", known)).toMatchObject({ kind: "unclear" });
     expect(performerFromChannel("Various Artists - Topic", known)).toEqual({ kind: "unclear", channel: "Various Artists - Topic" });

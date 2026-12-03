@@ -59,7 +59,7 @@ describe("PATCH /api/songs/[id]/media", () => {
     vi.clearAllMocks();
     mockRequireRole.mockResolvedValue({ ok: true, user: { id: "editor" } });
     mockSpotifyTrack.mockResolvedValue(null);
-    mockYoutubePerformer.mockResolvedValue(null);
+    mockYoutubePerformer.mockResolvedValue({ artist: null, channel: null });
     db.recording = null;
     db.writes = [];
   });
@@ -93,7 +93,7 @@ describe("PATCH /api/songs/[id]/media", () => {
   });
 
   it("makes a recording for the performer the video names when the song has none", async () => {
-    mockYoutubePerformer.mockResolvedValue("Mara Quill");
+    mockYoutubePerformer.mockResolvedValue({ artist: "Mara Quill", channel: "MaraQuillVEVO" });
 
     const res = await call({ youtube_url: VIDEO });
 
@@ -103,8 +103,25 @@ describe("PATCH /api/songs/[id]/media", () => {
     ]);
   });
 
-  it("files a video nobody can name under the unknown recording artist", async () => {
-    await call({ youtube_url: VIDEO });
+  it("asks who sings a video it can't tell, offering the uploader's name", async () => {
+    mockYoutubePerformer.mockResolvedValue({ artist: null, channel: "Harbour Choir Archive" });
+
+    const res = await call({ youtube_url: VIDEO });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ needs_performer: true, channel: "Harbour Choir Archive" });
+    expect(db.writes).toEqual([]);
+  });
+
+  it("makes the recording for the performer the editor names", async () => {
+    await call({ youtube_url: VIDEO, performer: " Mara Quill " });
+
+    expect(mockYoutubePerformer).not.toHaveBeenCalled();
+    expect(db.writes[0]).toMatchObject({ kind: "insert", values: { artist_id: "id:Mara Quill" } });
+  });
+
+  it("files a video under the unknown recording artist when the editor leaves the name blank", async () => {
+    await call({ youtube_url: VIDEO, performer: "" });
 
     expect(mockFindOrCreateArtist).toHaveBeenCalledWith(expect.anything(), "Unknown recording artist");
     expect(db.writes[0]).toMatchObject({ kind: "insert", values: { artist_id: "id:Unknown recording artist" } });

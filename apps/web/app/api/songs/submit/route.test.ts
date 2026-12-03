@@ -16,6 +16,7 @@ const { mockGetUser, mockBearerGetUser, mockFrom, mockFindOnSpotify, mockTrigger
 vi.mock("@/lib/songLookup", () => ({
   findOnSpotify: mockFindOnSpotify, findExistingSong: mockFindExisting, findKnownArtist: mockFindKnownArtist,
   findTextTunes: mockFindTextTunes, spotifyTrack: mockSpotifyTrack,
+  resolveArtist: async (db: any, name: string) => (await mockFindKnownArtist(db, name)) ?? { id: null, name },
   findOrCreateArtist: async (db: any, name: string) => {
     const known = await mockFindKnownArtist(db, name);
     if (known) return known.id;
