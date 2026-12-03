@@ -3,7 +3,7 @@
 // report for review and a data migration that does the move once applied.
 // oEmbed is free, so no YouTube quota is spent.
 //   cd apps/web
-//   npx tsx --env-file=.env.local scripts/backfill-song-videos.ts --report report.md --migration ../../supabase/migrations/266_song_videos_onto_versions.sql
+//   npx tsx --env-file=.env.local scripts/backfill-song-videos.ts --report report.md --migration ../../supabase/migrations/268_song_videos_onto_versions.sql
 // --answers answers.json maps a song id to the artist Ben named for an unclear
 // channel ({ "<song id>": "Artist Name" }); those songs are then added as versions.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -74,6 +74,7 @@ for (const song of songs) {
   const answer = answers[song.id];
   if (answer && plan.action === "ask" && plan.reason === "unclear channel") {
     plan = planSongVideo(song, { channel: answer, title: video?.title ?? "" }, [...knownArtists, answer]);
+    if (plan.action === "add") plan = { ...plan, newArtist: !knownArtists.includes(plan.artist) };
   }
   rows.push({ song, video, plan });
 }
@@ -92,9 +93,9 @@ const report = [
   "",
   `${songRows.length} songs have their own video. ${alreadyOnVersion} are already on a version, ${unparseable.length} aren't YouTube links, ${rows.length} are planned here.`,
   "",
-  ...section("Unclear channel: who sings it?", by((p) => p.action === "ask" && p.reason === "unclear channel")),
+  ...section("Unclear channel: preview only, not saved", by((p) => p.action === "ask" && p.reason === "unclear channel")),
   ...section("At the 4-version cap", by((p) => p.action === "ask" && p.reason === "at the version cap")),
-  ...section("New version, new artist (Topic channel)", by((p) => p.action === "add" && p.newArtist)),
+  ...section("New version, new artist", by((p) => p.action === "add" && p.newArtist)),
   ...section("New version, artist we have", by((p) => p.action === "add" && !p.newArtist)),
   ...section("Video onto the matching version", by((p) => p.action === "fill")),
   ...section("Dropped: that artist's version already has a video", by((p) => p.action === "drop" && p.reason === "same artist has a video")),
