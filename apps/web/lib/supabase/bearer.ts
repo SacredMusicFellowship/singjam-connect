@@ -33,3 +33,12 @@ export function isOAuthClientToken(token: string): boolean {
     return false;
   }
 }
+
+// The bearer token for the connector's /mcp server: only tokens Supabase issued to an
+// OAuth client. The app's own session tokens are refused there, as connector tokens
+// are refused everywhere else.
+export function connectorBearer(req: Request): string | null {
+  const token = req.headers.get("Authorization")?.replace(/^Bearer /, "");
+  if (!token) return null;
+  return isOAuthClientToken(token) ? token : null;
+}
