@@ -17,7 +17,8 @@ vi.mock("@/lib/songLookup", () => ({
   findExistingSong: mockFindExisting, findKnownArtist: mockFindKnownArtist, findTextTunes: mockFindTextTunes, savedYouTube: mockSavedYouTube,
 }));
 vi.mock("@/lib/supabase/server", () => ({ supabaseServer: vi.fn().mockResolvedValue({ auth: { getUser: mockGetUser } }) }));
-vi.mock("@/lib/supabase/bearer", () => ({ supabaseFromBearer: vi.fn() }));
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()), supabaseFromBearer: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ supabaseAdmin: vi.fn(() => ({})) }));
 
 import { GET } from "./route";

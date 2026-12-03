@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseFromBearer } from "@/lib/supabase/bearer";
+import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 
 export async function POST(
   req: Request,
@@ -11,7 +11,7 @@ export async function POST(
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
     // Native app authenticates with a bearer token instead of cookies
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) {
       const bearerClient = supabaseFromBearer(bearer);
       user = (await bearerClient.auth.getUser()).data.user ?? null;

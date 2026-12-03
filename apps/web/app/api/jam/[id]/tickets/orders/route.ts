@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { JAM_LEAD_ROLE_LABEL, fetchAllRows } from "@singjam/core";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseFromBearer } from "@/lib/supabase/bearer";
+import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { canManageJam } from "@/lib/jamAuthz";
 import { resolveStripeFees, type FeeOrder } from "@/lib/stripeFees";
@@ -35,7 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) user = (await supabaseFromBearer(bearer).auth.getUser()).data.user ?? null;
   }
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
