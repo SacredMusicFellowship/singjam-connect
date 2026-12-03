@@ -37,7 +37,7 @@ async function artistOf(db: SupabaseClient, channel: string, topic: boolean, tit
 
   const credit = artistNamedInTitle(title, candidates);
   if (credit) return credit;
-  const [left, right, extra] = title.split(/\s+[-–—|]\s+/).map((part) => part.trim());
+  const [left, right, extra] = title.replace(/\s+/g, " ").split(/ [-–—|] /).map((part) => part.trim());
   if (!left || !right || extra) return null;
   // "Song – Name" only names a performer we already have; anything else
   // ("Lyrics", "Piano Cover", "Live in Nashville") would become a junk artist.

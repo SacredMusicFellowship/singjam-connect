@@ -75,7 +75,7 @@ function vevoArtist(channel: string, videoTitle: string): string | null {
   const base = channel.slice(0, -4).trim();
   const key = squash(base).replace(/^the/, "");
   if (!key) return null;
-  const fromTitle = videoTitle.split(/\s+[-–—|]\s+/).map((part) => part.trim())
+  const fromTitle = videoTitle.replace(/\s+/g, " ").split(/ [-–—|] /).map((part) => part.trim())
     .find((part) => squash(part).replace(/^the/, "") === key);
   return fromTitle ?? base.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
