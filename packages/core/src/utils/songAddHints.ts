@@ -6,30 +6,39 @@ import { fetchAllRows } from "./fetchAllRows";
 // What the person adding a song can tell us beyond its title and artist. All
 // optional; each is a hint to enrichment, never a fact on its own.
 
-// "How do you know it?" comes right under the title, and each answer brings up
-// one more field. No answer shows the artist field, as a recording is the usual case.
+// The recording artist and writers are always asked. Under them, "Is it any of
+// these?" can be ticked several times, and each tick brings up its own field.
 export const KNOWN_AS = [
-  { value: "recording", label: "A recording", field: "artist" },
   { value: "traditional", label: "Traditional or folk", field: "origin" },
-  { value: "hymn", label: "Hymn, carol or worship", field: "hymn_tune" },
-  { value: "show", label: "A show or film", field: "show" },
-  { value: "prayer", label: "Prayer or chant (Jewish, Sufi, kirtan…)", field: "community" },
+  { value: "hymn", label: "A hymn", field: "hymn_tune" },
+  { value: "show", label: "From a show or film", field: "show" },
+  { value: "community", label: "From a faith community", field: "community" },
 ] as const;
 
 export type KnownAs = (typeof KNOWN_AS)[number]["value"];
-export type AddHintField = (typeof KNOWN_AS)[number]["field"];
+export type AddHintField = "artist" | (typeof KNOWN_AS)[number]["field"];
+// Fields that take only a tag we already hold.
+export const LIST_ONLY_FIELDS = ["origin", "community"] as const;
+export type ListOnlyField = (typeof LIST_ONLY_FIELDS)[number];
 
 export const ADD_HINT_FIELDS: Record<AddHintField, { label: string; placeholder: string }> = {
-  artist: { label: "Recording artist", placeholder: "e.g. Creedence Clearwater Revival" },
-  origin: { label: "Where does it come from?", placeholder: "e.g. Irish, Appalachian, Ladino" },
+  artist: { label: "Recording artist", placeholder: "Who sings it, e.g. Creedence Clearwater Revival" },
+  origin: { label: "Which culture?", placeholder: "Start typing, e.g. Irish, Appalachian, Mexican" },
   hymn_tune: { label: "Tune name", placeholder: "e.g. New Britain, Old Hundredth" },
   show: { label: "Which show or film?", placeholder: "e.g. Fiddler on the Roof" },
-  community: { label: "Who sings it?", placeholder: "e.g. Jewish, Sufi, Sikh" },
+  community: { label: "Which tradition?", placeholder: "Start typing, e.g. Jewish, Sufi, Sikh" },
 };
+export const WRITERS_FIELD = { label: "Songwriters or composers", placeholder: "Who wrote it, e.g. Dolly Parton" };
 
-// The field an answer brings up; no answer yet means a recording's artist.
-export function addHintField(knownAs: KnownAs | null | undefined): AddHintField {
-  return KNOWN_AS.find((k) => k.value === knownAs)?.field ?? "artist";
+// The field a tick brings up.
+export function addHintField(knownAs: KnownAs): AddHintField {
+  return KNOWN_AS.find((k) => k.value === knownAs)!.field;
+}
+
+// A list-only answer as we hold it, or null when it isn't one of ours.
+export function listedName(names: readonly string[], typed: string | null | undefined): string | null {
+  const t = typed?.trim().toLowerCase();
+  return (t && names.find((n) => n.toLowerCase() === t)) || null;
 }
 
 // Up to `limit` names that start with, then contain, what was typed.
@@ -48,7 +57,12 @@ export function isVersionLink(raw: string | null | undefined): boolean {
 }
 
 export type SongAddHints = {
-  known_as?: KnownAs;
+  // The ticks. Songs added before ticks could be combined hold one `known_as`
+  // ("prayer" was the community tick, "recording" no tick): read both with hintKinds.
+  kinds?: KnownAs[];
+  known_as?: string;
+  // Who they say wrote it: checked against MusicBrainz, Wikidata or the NLI, never saved on its own.
+  writers?: string;
   // How the person says it starts: kept as the first line only once lyrics or a hymnal hold it.
   first_line?: string;
   // The answer's extra field: where a traditional song comes from, a hymn's
@@ -75,28 +89,54 @@ export function cleanTuneName(input: unknown): string | null {
 }
 
 const KNOWN = new Set<string>(KNOWN_AS.map((k) => k.value));
+const LEGACY_KIND: Record<string, KnownAs> = { prayer: "community" };
+
+export function hintKinds(hints: SongAddHints | null | undefined): KnownAs[] {
+  if (!hints) return [];
+  if (hints.kinds) return hints.kinds;
+  const k = hints.known_as ? LEGACY_KIND[hints.known_as] ?? hints.known_as : null;
+  return k && KNOWN.has(k) ? [k as KnownAs] : [];
+}
 
 const short = (v: unknown, max = 80): string | null => {
   const t = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";
   return t.length >= 2 && t.length <= max ? t : null;
 };
 
+// What the add form sends: `kinds` (the ticks) and `hints` (each tick's field),
+// or from an app built before ticks, one `known_as` and its `hint`. A list-only
+// field keeps only a name in `lists`, in our spelling.
 export function parseAddHints(
-  input: { known_as?: unknown; first_line_hint?: unknown; hint?: unknown; version_url?: unknown },
-  context: string[] = []
+  input: { kinds?: unknown; hints?: unknown; known_as?: unknown; hint?: unknown; writers_hint?: unknown; first_line_hint?: unknown; version_url?: unknown },
+  context: string[] = [],
+  lists: Partial<Record<ListOnlyField, readonly string[]>> = {},
 ): SongAddHints | null {
   const hints: SongAddHints = {};
-  if (typeof input.known_as === "string" && KNOWN.has(input.known_as)) hints.known_as = input.known_as as KnownAs;
+  const sentKinds = Array.isArray(input.kinds) ? input.kinds : typeof input.known_as === "string" ? [LEGACY_KIND[input.known_as] ?? input.known_as] : [];
+  const kinds = KNOWN_AS.map((k) => k.value).filter((k) => sentKinds.includes(k));
+  if (kinds.length) hints.kinds = kinds;
+  const values: Record<string, unknown> =
+    input.hints && typeof input.hints === "object" ? (input.hints as Record<string, unknown>)
+    : kinds.length === 1 && !Array.isArray(input.kinds) ? { [addHintField(kinds[0])]: input.hint } : {};
+  for (const kind of kinds) {
+    const field = addHintField(kind) as Exclude<AddHintField, "artist">;
+    const value = short(values[field]);
+    const listed = (LIST_ONLY_FIELDS as readonly string[]).includes(field) ? listedName(lists[field as ListOnlyField] ?? [], value) : value;
+    if (listed) hints[field] = listed;
+  }
+  const writers = short(input.writers_hint, 160);
+  if (writers) hints.writers = writers;
   const line = typeof input.first_line_hint === "string" ? input.first_line_hint.trim().replace(/\s+/g, " ") : "";
   if (line.length >= 3 && line.length <= 200) hints.first_line = line;
-  // The extra field belongs to the answer given; the artist travels as the song's artist.
-  const field = hints.known_as ? addHintField(hints.known_as) : null;
-  const value = short(input.hint);
-  if (field && field !== "artist" && value) hints[field] = value;
   if (typeof input.version_url === "string" && isVersionLink(input.version_url)) hints.version_url = input.version_url.trim();
   const ctx = [...new Set(context.map((c) => c.trim()).filter(Boolean))].slice(0, 8);
   if (ctx.length) hints.context = ctx;
   return Object.keys(hints).length ? hints : null;
+}
+
+// The writers someone typed, as names: "A, B and C" or "A & B".
+export function hintWriters(hints: SongAddHints | null | undefined): string[] {
+  return (hints?.writers ?? "").split(/,|;|\s+&\s+|\s+and\s+/i).map((n) => n.trim()).filter((n) => n.length >= 2);
 }
 
 // Spotify credits some tracks to "Traditional" or "Various Artists": a credit,
@@ -106,17 +146,19 @@ export function isPlaceholderArtist(name: string | null | undefined): boolean {
   return !!name && PLACEHOLDER_ARTISTS.test(name.trim().toLowerCase().replace(/\.$/, ""));
 }
 
-// Lines added to the enrichment prompt.
+// Lines added to the enrichment prompt. The writers are left out: two models
+// repeating them back would count as agreement, so only sources check them.
 export function addHintLines(hints: SongAddHints | null | undefined, artist: string | null): string[] {
   if (!hints) return [];
+  const kinds = hintKinds(hints);
   const cover = artist ? `; ${artist}'s recording is one version of it, so describe the song itself` : "";
   const lines: string[] = [];
-  if (hints.known_as === "traditional") lines.push(`The person adding it says it's a traditional or folk song${cover}.`);
-  if (hints.known_as === "hymn") lines.push(`The person adding it says it's a hymn, carol or worship song${cover}.`);
-  if (hints.known_as === "show") lines.push(hints.show ? `The person adding it says it's from the show or film "${hints.show}" (check it).` : "The person adding it says it's from a stage show or film.");
-  if (hints.known_as === "prayer")
-    lines.push(`The person adding it says it's a prayer or chant${hints.community ? ` sung by the ${hints.community} community` : ""}; describe the liturgical or devotional text, not a pop recording.`);
-  if (hints.origin) lines.push(`They say it comes from: ${hints.origin} (from memory, may be inexact).`);
+  if (kinds.includes("traditional")) lines.push(`The person adding it says it's a traditional or folk song${cover}.`);
+  if (kinds.includes("hymn")) lines.push(`The person adding it says it's a hymn${cover}.`);
+  if (kinds.includes("show")) lines.push(hints.show ? `The person adding it says it's from the show or film "${hints.show}" (check it).` : "The person adding it says it's from a stage show or film.");
+  if (kinds.includes("community"))
+    lines.push(`The person adding it says it's sung in a faith community${hints.community ? `: the ${hints.community} tradition` : ""}.`);
+  if (hints.origin) lines.push(`They say it comes from the ${hints.origin} culture (from memory, may be inexact).`);
   if (hints.hymn_tune) lines.push(`They sing it to the tune they call "${hints.hymn_tune}".`);
   if (hints.version_url) lines.push(`They sing it like this version: ${hints.version_url}`);
   if (hints.known_as === "recording" && artist) lines.push(`The person adding it knows it from ${artist}'s recording.`);

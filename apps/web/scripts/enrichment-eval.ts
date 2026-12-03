@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { fetchAllRows, nliCandidates, usageCost, type EnrichmentSources, type SongAddHints } from "@singjam/core";
 import { decideFromSources, decideSong, type GatheredSources, type ModelUsage } from "@/lib/songEnrichment";
-import { knownAsFor, resultsTable, scoreSong, SCORED_FIELDS, totals, type KeySong, type SongScore, type TagCatalogue } from "@/lib/enrichmentEval";
+import { kindsFor, resultsTable, scoreSong, SCORED_FIELDS, totals, type KeySong, type SongScore, type TagCatalogue } from "@/lib/enrichmentEval";
 import { lookUpNli, lookUpWikidata, type Field } from "@/lib/enrichmentSources";
 
 const args = process.argv.slice(2);
@@ -65,7 +65,8 @@ const artistOf = (song: KeySong) => (song.scored_recording_year ? song.artist?.s
 
 async function run(song: KeySong): Promise<RawAnswer> {
   const artist = artistOf(song);
-  const addHints: SongAddHints | null = hints ? { known_as: knownAsFor(song) } : null;
+  const kinds = hints ? kindsFor(song) : [];
+  const addHints: SongAddHints | null = kinds.length ? { kinds } : null;
   try {
     const { decision, usage, sources, wikipedia, wanted } = await decideSong(
       { title: song.title, artist, production: null, wanted: WANTED, artists: artist ? [artist] : [], writers: [], alternateTitles: [], firstLine: null, addHints, traditional: false },

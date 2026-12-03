@@ -461,6 +461,45 @@ describe("enrichSong — the verse a Hebrew song quotes", () => {
   });
 });
 
+describe("enrichSong — the verse an English song's notes name", () => {
+  const song = {
+    title: "Harbour Visions", display_artist: null, song_recording_artists: [], song_sources: [], first_line: null,
+    add_hints: null, song_alternate_titles: [],
+  };
+  const sefaria = (english: string) => vi.fn(async (url: string) => {
+    const u = new URL(url);
+    if (u.hostname !== "www.sefaria.org") throw new Error("offline");
+    const versions = u.search.includes("english")
+      ? [{ language: "en", text: [`<span>${english}</span>`] }]
+      : [{ language: "he", text: "וְהָיָה אַחֲרֵי־כֵן" }];
+    return { ok: true, json: async () => ({ versions }) };
+  });
+
+  it("saves a verse only the notes name once an English translation holds the song's words", async () => {
+    vi.stubGlobal("fetch", sefaria("your young men shall see visions by the harbour"));
+    answers.gpt = {};
+    answers.claude = { notes: hi("The title echoes Joel 3:1 (Joel 2:28 in English Bibles).") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(writes.filter((w) => w.table === "song_sources").map((w) => w.row)).toEqual([[{
+      song_id: "song-1", corpus: "tanakh", book: "Joel", chapter_start: 3, verse_start: 1, chapter_end: null, verse_end: null, relation: "quoted",
+    }]]);
+  });
+
+  it("saves nothing when the translation doesn't hold the words", async () => {
+    vi.stubGlobal("fetch", sefaria("I will pour out my spirit on all flesh"));
+    answers.gpt = {};
+    answers.claude = { notes: hi("The title echoes Joel 3:1.") };
+    const { db, writes } = fakeDb(allTags, song);
+
+    await enrichSong(db, "song-1");
+
+    expect(writes.filter((w) => w.table === "song_sources")).toEqual([]);
+  });
+});
+
 describe("enrichSong — a composer the National Library of Israel credits", () => {
   const nli = async (url: string) => {
     const u = new URL(url);

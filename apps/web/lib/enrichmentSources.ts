@@ -12,6 +12,7 @@ import {
   nliComposers,
   sefariaCandidates,
   sefariaFacts,
+  verseEnglishHoldsWords,
   verseHoldsWords,
   wikidataFacts,
   WIKIDATA_SONG_TYPES,
@@ -284,6 +285,15 @@ export async function sefariaVerseHolds(ref: string, words: string[]): Promise<b
   const text = (t?.versions ?? []).find((v: any) => v.language === "he")?.text;
   const hebrew = [text].flat(Infinity).filter((x): x is string => typeof x === "string").join(" ");
   return !!hebrew && verseHoldsWords(hebrew, words);
+}
+
+// Whether one of Sefaria's English translations of a passage holds a song's English words.
+export async function sefariaEnglishHolds(ref: string, lines: string[]): Promise<boolean> {
+  const t = await sefaria(`v3/texts/${encodeURIComponent(ref.replace(/ /g, "_"))}?version=english%7Call`).catch(() => null);
+  const translations = (t?.versions ?? [])
+    .filter((v: any) => v.language === "en")
+    .map((v: any) => [v.text].flat(Infinity).filter((x): x is string => typeof x === "string").join(" "));
+  return verseEnglishHoldsWords(translations, lines);
 }
 
 // ---- The National Library of Israel (composers of Jewish and Israeli songs) ----

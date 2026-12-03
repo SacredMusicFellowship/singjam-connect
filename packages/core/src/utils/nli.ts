@@ -65,7 +65,7 @@ const JEWISH_COMMUNITIES = SONG_TAG_VOCABULARY.community.filter(isJewish);
 // The composers worth checking: any a model names, however sure (the library
 // must still credit that exact person), for a song tagged, or placed by either
 // model, in Jewish or Israeli music.
-export function nliCandidates(gpt: ModelAnswer | null, claude: ModelAnswer | null, tags: string[] = []): string[] {
+export function nliCandidates(gpt: ModelAnswer | null, claude: ModelAnswer | null, tags: string[] = [], typedWriters: string[] = []): string[] {
   const answers = [gpt, claude].filter((a): a is ModelAnswer => !!a);
   const listed = (field: "languages" | "genres" | "communities", within: readonly string[]) =>
     answers.some((a) => (a[field]?.v ?? []).some((x) => within.includes(x)));
@@ -73,7 +73,7 @@ export function nliCandidates(gpt: ModelAnswer | null, claude: ModelAnswer | nul
     || answers.some((a) => (a.cultures?.v ?? []).includes("Israeli"))
     || tags.some((t) => t === "Israeli" || [...JEWISH_LANGUAGES, ...JEWISH_GENRES, ...JEWISH_COMMUNITIES].includes(t));
   if (!placed) return [];
-  const names = answers.flatMap((a) => a.composers?.v ?? [])
+  const names = [...answers.flatMap((a) => a.composers?.v ?? []), ...typedWriters]
     .filter((n) => !/^traditional$/i.test(n));
   return names.filter((n, i) => names.findIndex((m) => samePerson(m, n)) === i);
 }

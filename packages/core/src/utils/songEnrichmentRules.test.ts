@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decideEnrichment, isAdLib, verifiedFirstLine, withoutMisfitForms, type EnrichmentSources, type ModelAnswer } from "./songEnrichmentRules";
+import { decideEnrichment, fallbackGenres, isAdLib, verifiedFirstLine, withoutMisfitForms, type EnrichmentSources, type ModelAnswer } from "./songEnrichmentRules";
 
 const base = (over: Partial<EnrichmentSources> = {}): EnrichmentSources => ({
   gpt: null, claude: null, musicbrainz: null, spotifyReleaseYear: null, lyrics: null, ...over,
@@ -35,6 +35,17 @@ describe("decideEnrichment — year written and songwriters", () => {
   it("otherwise needs both models to name the same writers", () => {
     expect(decideEnrichment(base({ gpt: { composers: hi(["A", "B"]) }, claude: { composers: hi(["B", "A"]) } })).composers).toEqual(["A", "B"]);
     expect(decideEnrichment(base({ gpt: { composers: hi(["A"]) }, claude: { composers: hi(["C"]) } })).composers).toBeUndefined();
+  });  it("keeps the writers typed when adding only once a source credits them, in the source's spelling", () => {
+    const mb = { recordingYear: null, composers: ["Mara Quill"], lyricists: ["Tobin Reed"] };
+    const d = decideEnrichment(base({ musicbrainz: mb, writersHint: ["mara quill"] }));
+    expect(d.composers).toEqual(["Mara Quill"]);
+    expect(d.lyricists).toEqual(["Tobin Reed"]);
+    expect(decideEnrichment(base({ nli: { composers: ["Ada Fenn"] }, writersHint: ["Ada Fenn"] })).composers).toEqual(["Ada Fenn"]);
+  });
+  it("never saves typed writers no source names: the sources' writers win", () => {
+    expect(decideEnrichment(base({ writersHint: ["Mara Quill"] })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ musicbrainz: { recordingYear: null, composers: ["Ada Fenn"], lyricists: [] }, writersHint: ["Mara Quill"] })).composers).toEqual(["Ada Fenn"]);
+    expect(decideEnrichment(base({ gpt: { composers: hi(["A"]) }, claude: { composers: hi(["A"]) }, writersHint: ["Mara Quill"] })).composers).toEqual(["A"]);
   });
 });
 
@@ -244,5 +255,15 @@ describe("decideEnrichment — a low-confidence composer the library credits", (
     const low = { gpt: { composers: hi(["Traditional"]) }, claude: { composers: { v: ["Israel Goldfarb"], c: "low" as const } } };
     expect(decideEnrichment(base({ ...low, nli: { composers: ["Israel Goldfarb"] } })).composers).toEqual(["Israel Goldfarb"]);
     expect(decideEnrichment(base(low)).composers).toBeUndefined();
+  });
+});
+
+describe("fallbackGenres", () => {
+  it("gives a faith community's song with no agreed genre the umbrella Sacred", () => {
+    expect(fallbackGenres([], ["Jewish"])).toEqual(["Sacred"]);
+  });
+  it("keeps a decided genre, and gives none without a confirmed community", () => {
+    expect(fallbackGenres(["Contemporary Jewish"], ["Jewish"])).toEqual(["Contemporary Jewish"]);
+    expect(fallbackGenres([], [])).toEqual([]);
   });
 });

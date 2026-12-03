@@ -396,7 +396,10 @@ export default function SongPageContent() {
               )}
             </div>
           </div>
-          {songProductions.length > 0 ? (
+          {/* Until enrichment decides who wrote and recorded it, the byline is only a guess. */}
+          {fillingIn ? (
+            <div className="mt-2 h-4 w-48 animate-pulse rounded bg-zinc-200" aria-label="Finding who wrote it" />
+          ) : songProductions.length > 0 ? (
             <p className="mt-0.5 text-base text-slate-500">
               from{" "}
               {songProductions.map((p, i) => (
@@ -464,7 +467,7 @@ export default function SongPageContent() {
           )}
           {fillingIn && (
             <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4" aria-live="polite">
-              <p className="text-sm text-zinc-600">Finding the songwriters, key, lyrics and tags…</p>
+              <p className="text-sm text-zinc-600">Finding the songwriters, years and tags…</p>
               <div className="mt-3 space-y-2">
                 {["w-1/2", "w-1/3", "w-2/3"].map((w) => (
                   <div key={w} className="flex items-center gap-3">

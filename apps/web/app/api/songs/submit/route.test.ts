@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { mockGetUser, mockBearerGetUser, mockFrom, mockFindOnSpotify, mockTrigger, mockFindExisting, mockFindKnownArtist, mockFindTextTunes, mockSpotifyTrack } = vi.hoisted(() => ({
+const { mockGetUser, mockBearerGetUser, mockFrom, mockFindOnSpotify, mockTrigger, mockFindExisting, mockFindKnownArtist, mockFindTextTunes, mockSpotifyTrack, mockTagNames } = vi.hoisted(() => ({
+  mockTagNames: vi.fn(),
   mockFindExisting: vi.fn(),
   mockFindTextTunes: vi.fn(),
   mockSpotifyTrack: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("@/lib/songLookup", () => ({
   findTextTunes: mockFindTextTunes, spotifyTrack: mockSpotifyTrack,
 }));
 vi.mock("@/lib/triggerSongEnrichment", () => ({ triggerSongEnrichment: mockTrigger }));
+vi.mock("@singjam/core", async (actual) => ({ ...(await actual<typeof import("@singjam/core")>()), loadAddHintSuggestions: mockTagNames }));
 
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue({ auth: { getUser: mockGetUser } }),
@@ -55,6 +57,7 @@ beforeEach(() => {
   mockFindKnownArtist.mockResolvedValue(null);
   mockFindTextTunes.mockResolvedValue(null);
   mockSpotifyTrack.mockResolvedValue(null);
+  mockTagNames.mockImplementation(async (_db: unknown, field: string) => (field === "community" ? ["Jewish", "Sufi"] : ["Irish", "Appalachian"]));
 });
 
 
@@ -130,8 +133,51 @@ describe("POST /api/songs/submit", () => {
     expect(inserts.songs).not.toHaveProperty("known_by_recording");
     expect(inserts.songs).toMatchObject({
       first_line: null,
-      add_hints: { known_as: "traditional", first_line: "Lights along the harbour", context: ["Christmas", "Christian"] },
+      add_hints: { kinds: ["traditional"], first_line: "Lights along the harbour", context: ["Christmas", "Christian"] },
     });
+  });
+
+  it("saves every tick with its field and the typed writers as hints, keeping only a culture or tradition we hold", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    const inserts: Record<string, any> = {};
+    mockFrom.mockImplementation((table: string) => {
+      const c: any = {};
+      for (const m of ["select", "ilike", "is", "limit", "eq"]) c[m] = vi.fn().mockReturnValue(c);
+      c.maybeSingle = vi.fn().mockResolvedValue({ data: null });
+      c.single = vi.fn().mockResolvedValue({ data: { role: "member" } });
+      c.insert = vi.fn((row: any) => {
+        inserts[table] = row;
+        return { select: () => ({ single: async () => ({ data: table === "songs" ? { id: "s1", slug: "harbour-song" } : { id: "a1" } }) }) };
+      });
+      return c;
+    });
+
+    const res = await POST(req({
+      title: "Harbour Song", artist: "Mara Quill", confirmed: true,
+      kinds: ["community", "traditional"], hints: { community: "jewish", origin: "Atlantean" }, writers_hint: "Mara Quill and Tobin Reed",
+    }));
+
+    expect(res.status).toBe(200);
+    expect(inserts.songs.add_hints).toEqual({ kinds: ["traditional", "community"], community: "Jewish", writers: "Mara Quill and Tobin Reed" });
+    expect(inserts).not.toHaveProperty("song_composers");
+  });
+
+  it("still reads one answer and its field from an app built before ticks", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    const inserts: Record<string, any> = {};
+    mockFrom.mockImplementation((table: string) => {
+      const c: any = {};
+      for (const m of ["select", "ilike", "is", "limit", "eq"]) c[m] = vi.fn().mockReturnValue(c);
+      c.maybeSingle = vi.fn().mockResolvedValue({ data: null });
+      c.insert = vi.fn((row: any) => {
+        inserts[table] = row;
+        return { select: () => ({ single: async () => ({ data: table === "songs" ? { id: "s1", slug: "harbour-song" } : { id: "a1" } }) }) };
+      });
+      return c;
+    });
+
+    await POST(req({ title: "Harbour Song", confirmed: true, known_as: "prayer", hint: "Sufi" }));
+    expect(inserts.songs.add_hints).toEqual({ kinds: ["community"], community: "Sufi" });
   });
 
   it("keeps a confirmed video that isn't an official upload as the song's own, off the recording", async () => {

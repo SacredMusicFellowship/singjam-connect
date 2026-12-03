@@ -14,13 +14,17 @@ import {
   tonalityFromKey,
   trimTrailing,
   addHintLines,
+  fallbackGenres,
+  hintKinds,
+  hintWriters,
   coerceModelAnswer,
   enrichmentKind,
   hasHebrewScript,
   nliCandidates,
-  parseScriptureRef,
-  scriptureCorpus,
   sefariaPassageRef,
+  verseCandidates,
+  type ParsedPassage,
+  type VerseCandidate,
   kindFields,
   kindVocabulary,
   SONG_CULTURES,
@@ -40,7 +44,7 @@ import {
 } from "@singjam/core";
 import { askClaudeJson, askClaudeText, askGptJson, type ModelUsage } from "@/lib/enrichmentModels";
 import {
-  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpNli, lookUpSefaria, lookUpWikidata, sefariaVerseHolds, lookUpWikipedia, norm, searchFirstLine,
+  extractWikipediaFacts, lookUpGenius, lookUpHymnary, lookUpLyrics, lookUpMusicBrainz, lookUpNli, lookUpSefaria, lookUpWikidata, sefariaEnglishHolds, sefariaVerseHolds, lookUpWikipedia, norm, searchFirstLine,
   type Field, type SongContext,
 } from "@/lib/enrichmentSources";
 import { addFirstRecordings, addLandmarkRecordings, type FirstRecordingResult, type LandmarkResult } from "@/lib/enrichmentRecordings";
@@ -109,7 +113,7 @@ function cachedPrompt(song: SongContext, kind: EnrichmentKind) {
 function songQuestion(song: SongContext, ask: string) {
   // A traditional song's recording artist is one version of it: naming the
   // artist beside the title drew models to the cover's genres (a carol as Pop).
-  const hinted = song.addHints?.known_as === "traditional" || song.addHints?.known_as === "hymn";
+  const hinted = hintKinds(song.addHints).some((k) => k === "traditional" || k === "hymn");
   const oneVersion = !!song.artist && (song.traditional || hinted);
   const known = [
     song.writers?.length ? `Written by: ${song.writers.join(", ")}` : null,
@@ -250,14 +254,18 @@ export async function gatherSources(
   const usage: ModelUsage[] = [];
   const checks: SourceCheck[] = [];
   const wants = (...f: Field[]) => f.some((x) => wanted.includes(x));
+  const typedWriters = wants("composers") ? hintWriters(song.addHints) : [];
   const free = Promise.all([
-    artist && wants("recording_year", "composers") ? timed("MusicBrainz", 60_000, checks, () => lookUpMusicBrainz(title, artist)) : null,
+    // With no artist, a writer they typed may have recorded it too.
+    (artist || typedWriters[0]) && wants("recording_year", "composers")
+      ? timed("MusicBrainz", 60_000, checks, () => lookUpMusicBrainz(title, artist || typedWriters[0]))
+      : null,
     artist && wants("first_line", "hook") ? timed("LRCLIB", 20_000, checks, () => lookUpLyrics(title, artist)) : null,
     opts.links
       ? timed("Genius", 20_000, checks, () =>
           lookUpGenius({ title, alternateTitles: song.alternateTitles, artists: song.artists ?? (artist ? [artist] : []), writers: opts.geniusWriters ?? song.writers ?? [] }))
       : null,
-    wants("first_line", "composers") || song.addHints?.known_as === "hymn" ? timed("Hymnary", 60_000, checks, () => lookUpHymnary(title)) : null,
+    wants("first_line", "composers") || hintKinds(song.addHints).includes("hymn") ? timed("Hymnary", 60_000, checks, () => lookUpHymnary(title)) : null,
     wants("composers", "lyricists", "year_written", "recording_year", "languages", "genres")
       ? timed("Wikidata", 30_000, checks, () => lookUpWikidata(title, song.traditional ? [] : song.artists ?? (artist ? [artist] : [])))
       : null,
@@ -277,13 +285,15 @@ export async function gatherSources(
   ]);
   const [musicbrainz, lyrics, geniusUrl, hymnary, wikidata] = await free;
   // The library is asked only about composers a model named for a Jewish or Israeli song.
-  const candidates = wants("composers") ? nliCandidates(gpt, claude, song.tags) : [];
+  const hintTags = [song.addHints?.community, song.addHints?.origin].filter((t): t is string => !!t);
+  const candidates = wants("composers") ? nliCandidates(gpt, claude, [...(song.tags ?? []), ...hintTags], typedWriters) : [];
   const nli = candidates.length ? await timed("NLI", 45_000, checks, () => lookUpNli(title, candidates)) : null;
   const order = ["GPT", "Claude", "MusicBrainz", "LRCLIB", "Hymnary", "Wikipedia", "Wikidata", "NLI", "Genius"];
   return {
     sources: {
       gpt, claude, musicbrainz, spotifyReleaseYear: opts.spotifyReleaseYear ?? null, lyrics, artist, writers: song.writers ?? [], hymnary, title,
       firstLineHint: song.addHints?.first_line,
+      writersHint: typedWriters,
       wikidata,
       nli,
     },
@@ -440,14 +450,14 @@ async function fillSong(
     traditional: writers.some((w) => /^traditional$/i.test(w)),
     tags: (s.song_tags ?? []).map((t: any) => t.tags?.name).filter(Boolean),
   };
-  const { decision, notes, geniusUrl, usage, checks, firstLineSource, hymn, tune, title, sources } = await decideSong(context, {
+  const { decision, notes, geniusUrl, usage, checks, firstLineSource, hymn, tune, title, sources, wikipedia } = await decideSong(context, {
     spotifyReleaseYear: opts.spotifyReleaseYear,
     links: !s.genius_url,
     linksTune: !s.text_id && !s.tune_id,
     genres: (s.song_tags ?? []).filter((t: any) => t.tags?.type === "genre").map((t: any) => t.tags.name as string),
     searchFirstLine: opts.searchFirstLine,
   });
-  const sefaria = await prayerFacts(s, decision, sources, wanted, checks);
+  const sefaria = await prayerFacts(s, decision, sources, wikipedia?.notes ?? null, wanted, checks);
   if (opts.dryRun) return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
 
   const scalar: Record<string, unknown> = {};
@@ -477,6 +487,10 @@ async function fillSong(
     genres: [...existing("genre"), ...(wanted.includes("genres") ? decision.genres ?? [] : [])],
   };
   if (decision.themes) decision.themes = withoutGenericFaithThemes(decision.themes, religion);
+  if (wanted.includes("genres")) {
+    const genres = fallbackGenres(religion.genres, religion.communities);
+    if (genres !== religion.genres) decision.genres = genres;
+  }
   for (const [field, type] of tagFields) {
     const names = decision[field];
     if (!names?.length || !wanted.includes(field)) continue;
@@ -502,37 +516,41 @@ async function fillSong(
   return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
 }
 
-// A Hebrew or Aramaic prayer's Hebrew title and sources, from Sefaria, when the
-// song lacks either: where in the service it is said, and the verse a model
-// says it quotes once Sefaria's Hebrew of that verse holds its words. Only songs
-// added as a prayer or known to be in Hebrew or Aramaic are looked up.
-async function prayerFacts(s: any, decision: EnrichmentDecision, sources: EnrichmentSources, wanted: Field[], checks: SourceCheck[]) {
+// A song's sources from Sefaria. A Hebrew or Aramaic prayer (or a song added
+// from a faith community) is looked up by title for where in the service it is
+// said and its Hebrew title. Any song a model or the notes say quotes a verse
+// gets that verse once its text confirms it (confirmedVerse).
+async function prayerFacts(s: any, decision: EnrichmentDecision, sources: EnrichmentSources, wikipediaNotes: string | null, wanted: Field[], checks: SourceCheck[]) {
   const languages = [
     ...(s.song_tags ?? []).filter((t: any) => t.tags?.type === "language").map((t: any) => t.tags.name as string),
     ...(wanted.includes("languages") ? decision.languages ?? [] : []),
   ];
-  if (s.add_hints?.known_as !== "prayer" && !languages.some((l) => l === "Hebrew" || l === "Aramaic")) return null;
+  const liturgical = hintKinds(s.add_hints).includes("community") || languages.some((l) => l === "Hebrew" || l === "Aramaic");
   const titles: string[] = [s.title, ...(s.song_alternate_titles ?? []).map((t: any) => t.title)];
   if (titles.some(hasHebrewScript) && (s.song_sources ?? []).length) return null;
+  const sure = (f: ModelField<string> | undefined) => (f?.v && f.c !== "low" ? f.v : null);
+  const candidates = !wanted.includes("scripture") ? [] : verseCandidates({
+    gptScripture: sure(sources.gpt?.scripture), claudeScripture: sure(sources.claude?.scripture),
+    claudeNotes: sure(sources.claude?.notes), wikipediaNotes, savedNotes: s.notes,
+  });
+  if (!liturgical && !candidates.length) return null;
+  const lines = [decision.first_line ?? s.first_line, ...titles.filter((t) => !hasHebrewScript(t))].filter(Boolean);
   return timed("Sefaria", 30_000, checks, async () => {
-    const found = await lookUpSefaria(titles.filter((t) => !hasHebrewScript(t)));
+    const found = liturgical ? await lookUpSefaria(titles.filter((t) => !hasHebrewScript(t))) : null;
     const liturgy = found?.citation ? { corpus: "liturgy", citation: found.citation, relation: "quoted" } : null;
-    const verse = !wanted.includes("scripture") ? null : await confirmedVerse(sources, [
-      decision.first_line ?? s.first_line, ...titles.filter((t) => !hasHebrewScript(t)),
-    ].filter(Boolean));
+    const verse = await confirmedVerse(candidates, lines);
     return { hebrewTitle: found?.hebrewTitle ?? null, sources: [verse, liturgy].filter((x) => x !== null) };
   });
 }
 
-// The Hebrew Bible passage either model names, once its Hebrew holds the song's words.
-async function confirmedVerse(sources: EnrichmentSources, words: string[]) {
-  const named = [sources.claude?.scripture, sources.gpt?.scripture]
-    .map((f) => (f?.v && f.c !== "low" ? parseScriptureRef(f.v, "hebrew") : null))
-    .flatMap((p) => (p?.kind === "passage" && p.passage.chapter_start && scriptureCorpus(p.passage.book) === "tanakh" ? [p.passage] : []));
-  for (const ref of new Set(named.map(sefariaPassageRef))) {
-    const p = named.find((q) => sefariaPassageRef(q) === ref)!;
-    if (await sefariaVerseHolds(ref, words))
-      return { corpus: "tanakh", book: p.book, chapter_start: p.chapter_start, verse_start: p.verse_start, chapter_end: p.chapter_end, verse_end: p.verse_end, relation: "quoted" };
+// A verse a model or the notes name, once its Hebrew or an English translation holds the song's words.
+async function confirmedVerse(candidates: VerseCandidate[], lines: string[]) {
+  const quoted = (p: ParsedPassage) =>
+    ({ corpus: "tanakh", book: p.book, chapter_start: p.chapter_start, verse_start: p.verse_start, chapter_end: p.chapter_end, verse_end: p.verse_end, relation: "quoted" });
+  const readings = candidates.flatMap((c) => c.readings);
+  for (const ref of [...new Set(readings.map(sefariaPassageRef))].slice(0, 4)) {
+    if ((await sefariaVerseHolds(ref, lines)) || (await sefariaEnglishHolds(ref, lines)))
+      return quoted(readings.find((r) => sefariaPassageRef(r) === ref)!);
   }
   return null;
 }

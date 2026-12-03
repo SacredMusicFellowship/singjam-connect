@@ -3,8 +3,8 @@ import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'reac
 import { supabase } from '@/lib/supabase';
 import YouTubePlayer from '@/components/YouTubePlayer';
 import {
-  ADD_HINT_FIELDS, addHintField, addSongSpellingNote, isVersionLink, KNOWN_AS, loadAddHintSuggestions, parseRecordingLink, suggestNames,
-  type AddHintField, type KnownAs,
+  ADD_HINT_FIELDS, addSongSpellingNote, isVersionLink, KNOWN_AS, LIST_ONLY_FIELDS, listedName, loadAddHintSuggestions, parseRecordingLink, suggestNames,
+  WRITERS_FIELD, type AddHintField, type KnownAs, type ListOnlyField,
 } from '@singjam/core';
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
@@ -49,8 +49,9 @@ export default function SubmitMissingSong({
   const [title, setTitle] = useState(defaultTitle);
   const [artist, setArtist] = useState(defaultArtist);
   const [match, setMatch] = useState<Match | null>(null);
-  const [knownAs, setKnownAs] = useState<KnownAs | null>(null);
-  const [hint, setHint] = useState('');
+  const [writers, setWriters] = useState('');
+  const [ticked, setTicked] = useState<KnownAs[]>([]);
+  const [hints, setHints] = useState<Partial<Record<AddHintField, string>>>({});
   const [versionUrl, setVersionUrl] = useState(defaultVersionUrl);
   const [firstLine, setFirstLine] = useState('');
   const [busy, setBusy] = useState<'lookup' | 'submit' | null>(null);
@@ -58,9 +59,8 @@ export default function SubmitMissingSong({
   const [addingTune, setAddingTune] = useState(false);
   const [newTune, setNewTune] = useState<NewTune>({ recording_url: '', name: '' });
 
-  // Only the field the answer shows is sent: the artist for a recording (or no answer), otherwise the answer's own field.
-  const field = addHintField(knownAs);
-  const sentArtist = field === 'artist' ? artist.trim() : '';
+  const sentArtist = artist.trim();
+  const tickedFields = KNOWN_AS.filter((k) => ticked.includes(k.value));
   const version = isVersionLink(versionUrl) ? versionUrl.trim() : null;
 
   const typed = (): Match => ({
@@ -80,6 +80,7 @@ export default function SubmitMissingSong({
     if (!auth) { setBusy(null); setError('Sign in to add a song.'); return; }
     const params = new URLSearchParams({ title: title.trim() });
     if (sentArtist) params.set('artist', sentArtist);
+    if (writers.trim()) params.set('writers', writers.trim());
     if (version) params.set('link', version);
     try {
       const res = await fetch(`${WEB_URL}/api/songs/lookup?${params}`, { headers: auth });
@@ -102,7 +103,10 @@ export default function SubmitMissingSong({
         headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify({
           ...chosen, confirmed: true, add_anyway: addAnyway, new_tune: tune ?? null,
-          known_as: knownAs, hint: field === 'artist' ? null : hint.trim() || null, version_url: version,
+          kinds: ticked,
+          hints: Object.fromEntries(tickedFields.map((k) => [k.field, hints[k.field]?.trim() || null])),
+          writers_hint: writers.trim() || null,
+          version_url: version,
           first_line_hint: firstLine.trim() || null, set_id: setId ?? null,
         }),
       });
@@ -151,40 +155,73 @@ export default function SubmitMissingSong({
         />
       </View>
 
-      <View className="mt-3">
-        <Text className="text-sm font-medium text-zinc-700">
-          How do you know it? <Text className="font-normal text-zinc-400">Optional</Text>
-        </Text>
-        <View className="mt-1.5 flex-row flex-wrap" style={{ gap: 8 }}>
-          {KNOWN_AS.map((k) => (
-            <TouchableOpacity
-              key={k.value}
-              onPress={() => edit(setKnownAs)(knownAs === k.value ? null : k.value)}
-              disabled={!!busy}
-              accessibilityRole="button"
-              accessibilityState={{ selected: knownAs === k.value }}
-              className={`px-3 py-1 rounded-full border ${knownAs === k.value ? 'border-amber-500 bg-amber-500' : 'border-slate-200 bg-white'}`}
-            >
-              <Text className={`text-sm ${knownAs === k.value ? 'text-white' : 'text-slate-600'}`}>{k.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
-      <HintField
-        field={field}
-        value={field === 'artist' ? artist : hint}
-        editable={!busy}
-        onChange={field === 'artist' ? edit(setArtist) : edit(setHint)}
-      />
+      <HintField field="artist" value={artist} editable={!busy} onChange={edit(setArtist)} />
 
       <View className="mt-3">
         <Text className="text-sm font-medium text-zinc-700 mb-1">
-          A version you sing it like <Text className="font-normal text-zinc-400">Optional</Text>
+          {WRITERS_FIELD.label} <Text className="font-normal text-zinc-400">Optional</Text>
         </Text>
         <TextInput
           className="border border-zinc-200 rounded-xl px-3 py-2 text-zinc-900"
-          placeholder="A YouTube, Spotify, Hymnary or Dil Beyti link"
+          placeholder={WRITERS_FIELD.placeholder}
+          placeholderTextColor="#a1a1aa"
+          value={writers}
+          onChangeText={edit(setWriters)}
+          editable={!busy}
+          maxLength={160}
+          autoCapitalize="words"
+          accessibilityLabel={WRITERS_FIELD.label}
+        />
+      </View>
+
+      <View className="mt-3">
+        <Text className="text-sm font-medium text-zinc-700">
+          Is it any of these? <Text className="font-normal text-zinc-400">Tick any that fit</Text>
+        </Text>
+        <View className="mt-1.5 flex-row flex-wrap" style={{ gap: 8 }}>
+          {KNOWN_AS.map((k) => {
+            const on = ticked.includes(k.value);
+            return (
+              <TouchableOpacity
+                key={k.value}
+                onPress={() => edit(setTicked)(on ? ticked.filter((x) => x !== k.value) : [...ticked, k.value])}
+                disabled={!!busy}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                className={`flex-row items-center px-3 py-1 rounded-full border ${on ? 'border-amber-500 bg-amber-50' : 'border-slate-200 bg-white'}`}
+                style={{ gap: 6 }}
+              >
+                <View className={`h-4 w-4 items-center justify-center rounded border ${on ? 'border-amber-500 bg-amber-500' : 'border-slate-300 bg-white'}`}>
+                  {on ? <Text className="text-[10px] leading-none text-white">✓</Text> : null}
+                </View>
+                <Text className={`text-sm ${on ? 'text-amber-800' : 'text-slate-600'}`}>{k.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {tickedFields.map((k) =>
+        (LIST_ONLY_FIELDS as readonly string[]).includes(k.field) ? (
+          <TagPicker
+            key={k.field}
+            field={k.field as ListOnlyField}
+            value={hints[k.field] ?? ''}
+            editable={!busy}
+            onChange={(v) => edit(setHints)({ ...hints, [k.field]: v })}
+          />
+        ) : (
+          <HintField key={k.field} field={k.field} value={hints[k.field] ?? ''} editable={!busy} onChange={(v) => edit(setHints)({ ...hints, [k.field]: v })} />
+        ),
+      )}
+
+      <View className="mt-3">
+        <Text className="text-sm font-medium text-zinc-700 mb-1">
+          Link to a recording or score <Text className="font-normal text-zinc-400">Optional</Text>
+        </Text>
+        <TextInput
+          className="border border-zinc-200 rounded-xl px-3 py-2 text-zinc-900"
+          placeholder="YouTube, Spotify, Hymnary or Dil Beyti"
           placeholderTextColor="#a1a1aa"
           value={versionUrl}
           onChangeText={edit(setVersionUrl)}
@@ -192,12 +229,19 @@ export default function SubmitMissingSong({
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
-          accessibilityLabel="A version you sing it like"
+          accessibilityLabel="Link to a recording or score"
         />
         {versionUrl.trim() && !version ? (
           <Text className="mt-1 text-xs text-amber-700">Paste a link to one YouTube video, Spotify track or score page.</Text>
         ) : null}
       </View>
+
+      {busy === 'lookup' ? (
+        <View className="mt-3" accessibilityLabel="Looking it up" style={{ gap: 8 }}>
+          <View className="h-4 w-2/3 rounded bg-zinc-200" />
+          <View className="w-full rounded-xl bg-zinc-100" style={{ aspectRatio: 16 / 9 }} />
+        </View>
+      ) : null}
 
       {match && tunes ? (
         <TuneChoice
@@ -301,7 +345,7 @@ export default function SubmitMissingSong({
   );
 }
 
-// The one field an answer brings up, suggesting names we already hold as the person types.
+// The artist, or a tick's free-text field, suggesting names we already hold as the person types.
 function HintField({ field, value, editable, onChange }: { field: AddHintField; value: string; editable: boolean; onChange: (v: string) => void }) {
   const [names, setNames] = useState<Record<string, string[]>>({});
   useEffect(() => {
@@ -338,6 +382,70 @@ function HintField({ field, value, editable, onChange }: { field: AddHintField; 
           ))}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// Only a tag we already hold can be picked; typed text alone is never sent.
+function TagPicker({ field, value, editable, onChange }: { field: ListOnlyField; value: string; editable: boolean; onChange: (v: string) => void }) {
+  const [names, setNames] = useState<string[] | null>(null);
+  const [typed, setTyped] = useState('');
+  useEffect(() => {
+    loadAddHintSuggestions(supabase, field).then(setNames).catch(() => setNames([]));
+  }, [field]);
+  const { label, placeholder } = ADD_HINT_FIELDS[field];
+  const exact = listedName(names ?? [], typed);
+  const matches = typed.trim() ? [...(exact ? [exact] : []), ...suggestNames(names ?? [], typed, 8)] : [];
+  return (
+    <View className="mt-3">
+      <Text className="text-sm font-medium text-zinc-700 mb-1">
+        {label} <Text className="font-normal text-zinc-400">Optional</Text>
+      </Text>
+      {value ? (
+        <View className="flex-row">
+          <View className="flex-row items-center rounded-full border border-amber-500 bg-amber-50 py-1 pl-3 pr-1.5" style={{ gap: 6 }}>
+            <Text className="text-sm text-amber-800">{value}</Text>
+            <TouchableOpacity
+              onPress={() => { onChange(''); setTyped(''); }}
+              disabled={!editable}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${value}`}
+              className="h-5 w-5 items-center justify-center rounded-full"
+            >
+              <Text className="text-amber-700">×</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <>
+          <TextInput
+            className="border border-zinc-200 rounded-xl px-3 py-2 text-zinc-900"
+            placeholder={placeholder}
+            placeholderTextColor="#a1a1aa"
+            value={typed}
+            onChangeText={setTyped}
+            editable={editable}
+            autoCapitalize="words"
+            accessibilityLabel={label}
+          />
+          {matches.length ? (
+            <View className="mt-1.5 flex-row flex-wrap" style={{ gap: 8 }}>
+              {matches.map((name) => (
+                <TouchableOpacity
+                  key={name}
+                  onPress={() => { onChange(name); setTyped(''); }}
+                  accessibilityRole="button"
+                  className="px-3 py-1 rounded-full border border-slate-200 bg-white"
+                >
+                  <Text className="text-sm text-slate-600">{name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : typed.trim() && names ? (
+            <Text className="mt-1 text-xs text-amber-700">Nothing in our list matches “{typed.trim()}”. Pick one from the list, or clear it.</Text>
+          ) : null}
+        </>
+      )}
     </View>
   );
 }

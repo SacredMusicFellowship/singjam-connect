@@ -3,11 +3,17 @@ import { coerceModelAnswer, enrichmentKind, kindFields, kindVocabulary, parseMod
 import { SONG_TAG_VOCABULARY } from "./songVocabulary";
 
 describe("enrichmentKind", () => {
-  it("follows the add form's answer, and treats a recording or no answer as general", () => {
-    expect(enrichmentKind({ known_as: "hymn" })).toBe("hymn");
-    expect(enrichmentKind({ known_as: "prayer", community: "Sufi" })).toBe("prayer");
-    expect(enrichmentKind({ known_as: "recording" })).toBe("general");
+  it("follows the add form's ticks, the narrowest first, and treats no tick as general", () => {
+    expect(enrichmentKind({ kinds: ["hymn"] })).toBe("hymn");
+    expect(enrichmentKind({ kinds: ["community"], community: "Sufi" })).toBe("prayer");
+    expect(enrichmentKind({ kinds: ["traditional", "community"] })).toBe("prayer");
+    expect(enrichmentKind({ kinds: ["community", "show"] })).toBe("show");
+    expect(enrichmentKind({ kinds: [] })).toBe("general");
     expect(enrichmentKind(null)).toBe("general");
+  });
+  it("reads a song saved before ticks", () => {
+    expect(enrichmentKind({ known_as: "prayer" })).toBe("prayer");
+    expect(enrichmentKind({ known_as: "recording" })).toBe("general");
   });
 });
 

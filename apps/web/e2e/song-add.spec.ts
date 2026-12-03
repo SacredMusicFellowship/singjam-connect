@@ -20,16 +20,18 @@ test("what a member searched for fills in the missing song's title", async ({ pa
   await expect(page.getByPlaceholder("e.g. Proud Mary")).toHaveValue(searched);
 });
 
-test("a member says how they know a song first, and its answer asks for one more detail", async ({ page, freshMember }) => {
+test("ticking a hymn asks for its tune, and the writers typed go in as a hint", async ({ page, freshMember }) => {
   const title = `Harbour Carol ${freshMember.id.slice(0, 8)}`;
   try {
     await openAddForm(page);
     await page.getByPlaceholder("e.g. Proud Mary").fill(title);
-    const hymn = page.getByRole("button", { name: "Hymn, carol or worship" });
+    await expect(page.getByLabel("Recording artist")).toBeVisible();
+    await expect(page.getByLabel("Tune name")).toHaveCount(0);
+    const hymn = page.getByRole("checkbox", { name: "A hymn" });
     await hymn.click();
-    await expect(hymn).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByLabel("Recording artist")).toHaveCount(0);
+    await expect(hymn).toHaveAttribute("aria-checked", "true");
     await page.getByLabel("Tune name").fill("Harbour Lights");
+    await page.getByLabel("Songwriters or composers").fill("Marisol Penhallow");
     await page.getByRole("button", { name: "Look up" }).click();
 
     await expect(page.getByText("Is this the song?")).toBeVisible();
@@ -37,26 +39,36 @@ test("a member says how they know a song first, and its answer asks for one more
     await page.getByRole("button", { name: "Yes, that's the song — add it" }).click();
 
     await expect(page).toHaveURL(/\/songs\//);
-    const { data } = await admin.from("songs").select("add_hints, first_line").eq("title", title).single();
+    const { data } = await admin.from("songs").select("add_hints, first_line, song_composers(person_id)").eq("title", title).single();
     expect(data).toEqual({
-      add_hints: { known_as: "hymn", hymn_tune: "Harbour Lights", first_line: "Lights along the harbour, shining through the night" },
+      add_hints: {
+        kinds: ["hymn"],
+        hymn_tune: "Harbour Lights",
+        writers: "Marisol Penhallow",
+        first_line: "Lights along the harbour, shining through the night",
+      },
       first_line: null,
+      song_composers: [],
     });
   } finally {
     await admin.from("songs").delete().eq("title", title);
   }
 });
 
-test("a prayer or chant asks who sings it, and a pasted version is the preview", async ({ page, freshMember }) => {
+test("a faith community is picked from our list, with the artist kept and a pasted version as the preview", async ({ page, freshMember }) => {
   const title = `Harbour Zikr ${freshMember.id.slice(0, 8)}`;
   try {
     await openAddForm(page);
     await page.getByPlaceholder("e.g. Proud Mary").fill(title);
-    await page.getByRole("button", { name: "Prayer or chant (Jewish, Sufi, kirtan…)" }).click();
-    await page.getByLabel("Who sings it?").fill("Suf");
+    await page.getByRole("checkbox", { name: "From a faith community" }).click();
+    await page.getByRole("checkbox", { name: "Traditional or folk" }).click();
+    const tradition = page.getByLabel("Which tradition?");
+    await tradition.fill("Zzyzx");
+    await expect(page.getByText("Nothing in our list matches “Zzyzx”.")).toBeVisible();
+    await tradition.fill("Suf");
     await page.getByRole("button", { name: "Sufi", exact: true }).click();
-    await expect(page.getByLabel("Who sings it?")).toHaveValue("Sufi");
-    await page.getByLabel("A version you sing it like").fill("https://youtu.be/abcdefghijk");
+    await expect(page.getByRole("button", { name: "Remove Sufi" })).toBeVisible();
+    await page.getByLabel("Link to a recording or score").fill("https://youtu.be/abcdefghijk");
     await page.getByRole("button", { name: "Look up" }).click();
 
     await expect(page.locator('iframe[src="https://www.youtube.com/embed/abcdefghijk"]')).toBeVisible();
@@ -65,7 +77,7 @@ test("a prayer or chant asks who sings it, and a pasted version is the preview",
     await expect(page).toHaveURL(/\/songs\//);
     const { data } = await admin.from("songs").select("add_hints, youtube_url").eq("title", title).single();
     expect(data).toEqual({
-      add_hints: { known_as: "prayer", community: "Sufi", version_url: "https://youtu.be/abcdefghijk" },
+      add_hints: { kinds: ["traditional", "community"], community: "Sufi", version_url: "https://youtu.be/abcdefghijk" },
       youtube_url: "https://www.youtube.com/watch?v=abcdefghijk",
     });
   } finally {

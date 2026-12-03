@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistSpelling, isSameTitle, sameSong } from "@singjam/core";
+import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistSpelling, isSameTitle, sameSong, youTubeVideoId } from "@singjam/core";
 import { getSpotifyToken } from "@/lib/spotify";
 
 const REISSUE_SUFFIX = /\s+-\s+.*(remaster|version|mono|stereo|edit|mix|live).*$|\s*\((?:[^)]*(remaster|version|mono|stereo|edit|mix))[^)]*\)/i;
 
-export type SpotifyMatch = { title: string; artist: string; spotify_url: string; release_year: number | null };
+// `byName` says the track is by the name searched for, not a same-titled track by someone else.
+export type SpotifyMatch = { title: string; artist: string; spotify_url: string; release_year: number | null; byName?: boolean };
 
 async function searchSpotify(q: string, token: string): Promise<any[]> {
   const res = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=10`, {
@@ -25,6 +26,7 @@ export async function findOnSpotify(title: string, artist: string): Promise<Spot
   const filtered = await searchSpotify(artist ? `track:${title} artist:${artist}` : `track:${title}`, token);
   let items = filtered.filter(byArtist);
   if (!items.length && artist) items = (await searchSpotify(`${title} ${artist}`, token)).filter(byArtist);
+  const byName = !!artist && items.length > 0;
   if (!items.length) items = filtered.filter(titled).slice(0, 1);
   // Prefer the original album or single over a compilation of the same track.
   const track = [...items].sort((a, b) => (a.album?.album_type === "compilation" ? 1 : 0) - (b.album?.album_type === "compilation" ? 1 : 0))[0];
@@ -34,6 +36,7 @@ export async function findOnSpotify(title: string, artist: string): Promise<Spot
     artist: track.artists?.[0]?.name ?? artist,
     spotify_url: track.external_urls?.spotify,
     release_year: parseInt(track.album?.release_date?.slice(0, 4)) || null,
+    byName,
   };
 }
 
@@ -64,6 +67,21 @@ export async function findOnYouTube(title: string, artist: string) {
   const official = items.find((v) => isOfficialYouTubeUpload(v.snippet, title, artist));
   const pick = official ?? items[0];
   return pick ? { youtube_id: pick.id.videoId as string, youtube_official: !!official } : null;
+}
+
+// A video the catalogue already holds for this song, so no search is spent on it.
+// Preview only: the song may be a near match, so the add never copies its link.
+export async function savedYouTube(db: SupabaseClient, songId: string) {
+  const { data } = await db
+    .from("song_recording_artists")
+    .select("youtube_url")
+    .eq("song_id", songId)
+    .not("youtube_url", "is", null)
+    .order("position")
+    .limit(1)
+    .maybeSingle();
+  const id = youTubeVideoId(data?.youtube_url);
+  return id ? { youtube_id: id, youtube_official: false } : null;
 }
 
 export type KnownArtist = { id: string; name: string };

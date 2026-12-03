@@ -57,7 +57,16 @@ export type EnrichmentSources = {
   wikidata?: WikidataFacts | null;
   // Composers the National Library of Israel credits on records of the song.
   nli?: { composers: string[] } | null;
+  // Who the person adding it says wrote it: kept only when a source above names them.
+  writersHint?: string[];
 };
+
+// Every song has a genre. A faith community's song whose style no two signals
+// agree on takes the umbrella Sacred, but only once the community is a fact
+// (a tag the song has, or one enrichment confirmed), never on a member's tick alone.
+export function fallbackGenres(genres: string[], communities: string[]): string[] {
+  return genres.length || !communities.length ? genres : ["Sacred"];
+}
 
 // A spiritual is neither a hymn nor a contemporary worship song, though
 // hymnals print many and models often call them that.
@@ -207,6 +216,15 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
   ) {
     out.composers = mb.composers;
     if (mb.lyricists.length) out.lyricists = mb.lyricists;
+  }
+  // The writers typed when the song was added count only once MusicBrainz,
+  // Wikidata or the NLI credits the same people, and are saved as that source names them.
+  if (!out.composers && src.writersHint?.length) {
+    const credited = [mb, wd, src.nli].find((s) => s?.composers.length && sameWriters(src.writersHint!, s.composers));
+    if (credited) {
+      out.composers = credited.composers;
+      out.lyricists = credited === mb && mb.lyricists.length ? mb.lyricists : lyricistsFor(credited.composers);
+    }
   }
   if (!out.lyricists) delete out.lyricists;
 

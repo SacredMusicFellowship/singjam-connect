@@ -1,18 +1,23 @@
 import { SONG_TAG_VOCABULARY, TAG_PARENTS, type VocabularyTagType } from "./songVocabulary";
 import type { ModelAnswer } from "./songEnrichmentRules";
-import type { SongAddHints } from "./songAddHints";
+import { hintKinds, type SongAddHints } from "./songAddHints";
 
 // What enrichment asks the models depends on what kind of song it is, from
-// the add form's "How do you know it?": a show tune is never asked about
+// the add form's ticks ("prayer" is a faith community's song): a show tune is never asked about
 // communities, a hymn is shown Christian communities only. A recording, or no
 // answer, gets every field and every word list.
 
 export type EnrichmentKind = "general" | "show" | "hymn" | "traditional" | "prayer";
 export type EnrichmentField = Exclude<keyof ModelAnswer, "tune">;
 
+// With several ticks, the narrowest kind wins: a show, then a hymn, then a
+// faith community's song, then a traditional one.
 export function enrichmentKind(hints: SongAddHints | null | undefined): EnrichmentKind {
-  const k = hints?.known_as;
-  return k === "show" || k === "hymn" || k === "traditional" || k === "prayer" ? k : "general";
+  const kinds = hintKinds(hints);
+  if (kinds.includes("show")) return "show";
+  if (kinds.includes("hymn")) return "hymn";
+  if (kinds.includes("community")) return "prayer";
+  return kinds.includes("traditional") ? "traditional" : "general";
 }
 
 // Fields a kind never has: none of the songs added as hymns, traditional songs
