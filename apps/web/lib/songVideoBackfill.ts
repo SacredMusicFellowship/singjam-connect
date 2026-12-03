@@ -5,6 +5,7 @@ export type SongWithVideo = {
   title: string;
   videoId: string;
   versions: { artist: string; videoId: string | null }[];
+  writers?: string[];
 };
 
 export type VideoInfo = { channel: string; title: string } | null;
@@ -19,7 +20,7 @@ export type VideoPlan =
 // `video` is null when YouTube no longer serves it.
 export function planSongVideo(song: SongWithVideo, video: VideoInfo, knownArtists: string[]): VideoPlan {
   if (!video) return { action: "drop", reason: "video gone" };
-  const performer = performerFromChannel(video.channel, knownArtists);
+  const performer = performerFromChannel(video.channel, knownArtists, song.writers);
   // An uploader's copy of a recording the song already lists, by its title.
   const artist = performer.kind === "unclear" ? artistNamedInTitle(video.title, song.versions.map((v) => v.artist)) : performer.artist;
   if (!artist) {

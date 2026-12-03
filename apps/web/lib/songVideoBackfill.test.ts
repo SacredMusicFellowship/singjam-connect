@@ -13,6 +13,10 @@ describe("planSongVideo", () => {
     expect(planSongVideo(song([]), { channel: "Someone New - Topic", title: "Test Song" }, known)).toEqual({ action: "add", artist: "Someone New", newArtist: true });
   });
 
+  it("doesn't take the song's composer's Topic channel for its performer", () => {
+    expect(planSongVideo({ ...song([]), writers: ["Fictional Composer"] }, { channel: "F. Composer - Topic", title: "Test Song" }, known)).toMatchObject({ action: "ask", reason: "unclear channel" });
+  });
+
   it("fills the matching version when it has no video", () => {
     expect(planSongVideo(song([{ artist: "Fake Band", videoId: null }]), { channel: "Fake Band", title: "Test Song" }, known)).toEqual({ action: "fill", artist: "Fake Band" });
   });

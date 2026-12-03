@@ -39,11 +39,20 @@ export type ChannelPerformer =
   | { kind: "new"; artist: string }
   | { kind: "unclear"; channel: string };
 
+// "M. Jacobson" and "Moshe Jacobson" are one person: same surname, same initial.
+function samePerson(a: string, b: string): boolean {
+  const wa = words(a).split(" "), wb = words(b).split(" ");
+  if (wa.join(" ") === wb.join(" ")) return true;
+  return wa.length > 1 && wb.length > 1 && wa.at(-1) === wb.at(-1) && wa[0][0] === wb[0][0];
+}
+
 // Who performs a video, from the channel that uploaded it. A channel named for
 // an artist we have ("Green Day", "GreenDayVEVO", "Green Day - Topic") is that
-// artist. An auto-generated "<Artist> - Topic" channel names a new artist. Any
-// other channel may only re-upload other people's records, so it's unclear.
-export function performerFromChannel(channel: string, knownArtists: string[]): ChannelPerformer {
+// artist. An auto-generated "<Artist> - Topic" channel names a new artist,
+// unless it's named for one of the song's writers: Topic channels follow a
+// release's main credit, which for hymns and art songs is often the composer.
+// Any other channel may only re-upload other people's records, so it's unclear.
+export function performerFromChannel(channel: string, knownArtists: string[], writers: string[] = []): ChannelPerformer {
   const trimmed = channel.trim();
   const topic = trimmed.match(/^(.+?)\s+-\s+Topic$/i)?.[1]?.trim();
   const key = squash(topic ?? trimmed).replace(/(vevo|official)$/, "").replace(/^the/, "");
@@ -52,7 +61,7 @@ export function performerFromChannel(channel: string, knownArtists: string[]): C
     if (known) return { kind: "known", artist: known };
   }
   // YouTube's catch-all Topic channels for records with no single artist.
-  if (topic && !/^(release|various artists)$/i.test(topic)) return { kind: "new", artist: topic };
+  if (topic && !/^(release|various artists)$/i.test(topic) && !writers.some((w) => samePerson(w, topic))) return { kind: "new", artist: topic };
   return { kind: "unclear", channel: trimmed };
 }
 

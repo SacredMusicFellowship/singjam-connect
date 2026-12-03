@@ -4,8 +4,10 @@
 // oEmbed is free, so no YouTube quota is spent.
 //   cd apps/web
 //   npx tsx --env-file=.env.local scripts/backfill-song-videos.ts --report report.md --migration ../../supabase/migrations/268_song_videos_onto_versions.sql
-// --answers answers.json maps a song id to the artist Ben named for an unclear
-// channel ({ "<song id>": "Artist Name" }); those songs are then added as versions.
+// --answers answers.json maps a song id to the performer of an unclear channel's
+// video, read from the channel or the video title ({ "<song id>": "Artist Name" }).
+// --found found.json gives a song whose video has no knowable performer another
+// recording that has one ({ "<song id>": { "videoId": "…", "artist": "…" } }).
 import { readFileSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { fetchAllRows, youTubeVideoId } from "@singjam/core";
@@ -19,6 +21,7 @@ const flag = (name: string) => {
 const reportPath = flag("report");
 const migrationPath = flag("migration");
 const answers: Record<string, string> = flag("answers") ? JSON.parse(readFileSync(flag("answers")!, "utf8")) : {};
+const found: Record<string, { videoId: string; artist: string }> = flag("found") ? JSON.parse(readFileSync(flag("found")!, "utf8")) : {};
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 
@@ -27,12 +30,15 @@ type SongRow = {
   title: string;
   youtube_url: string;
   song_recording_artists: { youtube_url: string | null; artists: { name: string } | null }[];
+  song_composers: { people: { name: string } | null }[];
+  tunes: { tune_credits: { people: { name: string } | null }[] } | null;
+  texts: { text_credits: { people: { name: string } | null }[] } | null;
 };
 
 const songRows = await fetchAllRows<SongRow>((from, to) =>
   admin
     .from("songs")
-    .select("id, title, youtube_url, song_recording_artists(youtube_url, artists(name))")
+    .select("id, title, youtube_url, song_recording_artists(youtube_url, artists(name)), song_composers(people(name)), tunes(tune_credits(people(name))), texts(text_credits(people(name)))")
     .not("youtube_url", "is", null)
     .neq("youtube_url", "")
     .order("id")
@@ -55,7 +61,8 @@ for (const r of songRows) {
     alreadyOnVersion++;
     continue;
   }
-  songs.push({ id: r.id, title: r.title, videoId, versions });
+  const writers = [...r.song_composers, ...(r.tunes?.tune_credits ?? []), ...(r.texts?.text_credits ?? [])].flatMap((c) => (c.people ? [c.people.name] : []));
+  songs.push({ id: r.id, title: r.title, videoId, versions, writers });
 }
 
 async function oEmbed(videoId: string): Promise<VideoInfo> {
@@ -68,10 +75,11 @@ async function oEmbed(videoId: string): Promise<VideoInfo> {
 }
 
 const rows: { song: SongWithVideo; video: VideoInfo; plan: VideoPlan }[] = [];
-for (const song of songs) {
+for (const listed of songs) {
+  const song = found[listed.id] ? { ...listed, videoId: found[listed.id].videoId } : listed;
   const video = await oEmbed(song.videoId);
   let plan = planSongVideo(song, video, knownArtists);
-  const answer = answers[song.id];
+  const answer = answers[song.id] ?? found[song.id]?.artist;
   if (answer && plan.action === "ask" && plan.reason === "unclear channel") {
     plan = planSongVideo(song, { channel: answer, title: video?.title ?? "" }, [...knownArtists, answer]);
     if (plan.action === "add") plan = { ...plan, newArtist: !knownArtists.includes(plan.artist) };

@@ -59,6 +59,13 @@ describe("performerFromChannel", () => {
     expect(performerFromChannel("Fake Singer - Topic", known)).toEqual({ kind: "new", artist: "Fake Singer" });
   });
 
+  it("doesn't take a song's writer's Topic channel for its performer", () => {
+    expect(performerFromChannel("F. Composer - Topic", known, ["Fictional Composer"])).toEqual({ kind: "unclear", channel: "F. Composer - Topic" });
+    expect(performerFromChannel("Fictional Composer - Topic", known, ["Fictional Composer"])).toMatchObject({ kind: "unclear" });
+    expect(performerFromChannel("Green Day - Topic", known, ["Green Day"])).toEqual({ kind: "known", artist: "Green Day" });
+    expect(performerFromChannel("Other Singer - Topic", known, ["Fictional Composer"])).toEqual({ kind: "new", artist: "Other Singer" });
+  });
+
   it("leaves any other channel unclear rather than guessing", () => {
     expect(performerFromChannel("Classic Hymns Channel", known)).toEqual({ kind: "unclear", channel: "Classic Hymns Channel" });
     expect(performerFromChannel("FakeSingerVEVO", known)).toEqual({ kind: "unclear", channel: "FakeSingerVEVO" });
