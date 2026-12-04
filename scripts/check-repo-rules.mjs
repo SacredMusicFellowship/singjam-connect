@@ -42,6 +42,10 @@ for (const file of migrations) {
       const granted = new RegExp(`grant\\s+[^;]*\\bon\\s+(?:table\\s+)?(?:public\\.)?"?${table}"?\\s+to\\s+[^;]*\\b${role}\\b`, "i").test(sql);
       if (!granted) fail(join(migrationsDir, file), `table ${table} has no explicit grant to ${role}`);
     }
+    // 7. Connected apps (ChatGPT, Claude) hold member sessions; migration 274 made them
+    //    read-only on every table, and each new table must opt in the same way.
+    const blocked = new RegExp(`block_connector_writes\\(\\s*'(?:public\\.)?"?${table}"?'`, "i").test(sql);
+    if (num >= 275 && !blocked) fail(join(migrationsDir, file), `table ${table} needs select public.block_connector_writes('public.${table}')`);
   }
 }
 
@@ -115,4 +119,4 @@ if (failures.length) {
   console.error(`Repo rule check failed:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, workflows use only GITHUB_TOKEN).`);
+console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, connected apps read-only on new tables, workflows use only GITHUB_TOKEN).`);
