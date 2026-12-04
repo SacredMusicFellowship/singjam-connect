@@ -6,10 +6,12 @@ import {
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken } from '@singjam/core';
+import * as WebBrowser from 'expo-web-browser';
+import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { duplicateJam } from '@/lib/jams';
 import ContentContainer from '@/components/ContentContainer';
+import JamSetList from '@/components/JamSetList';
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 
@@ -50,6 +52,7 @@ type JamDetail = {
   image_url: string | null;
   image_mobile_url: string | null;
   tickets_url: string | null;
+  short_code: string | null;
   capacity: number | null;
   host_id: string | null;
   host_display_name: string | null;
@@ -67,10 +70,6 @@ type Attendee = {
   avatar_url: string | null;
 };
 
-type JamSet = {
-  id: string;
-  name: string;
-};
 
 type UserSearchResult = {
   id: string;
@@ -339,10 +338,12 @@ export default function JamDetailScreen() {
   // instead of waiting for a reload to learn your own name and avatar.
   const [me, setMe] = useState<Omit<Attendee, 'status'> | null>(null);
   const [canHostOfficial, setCanHostOfficial] = useState(false);
-  const [jamSets, setJamSets] = useState<JamSet[]>([]);
   const [leaders, setLeaders] = useState<JamLeader[]>([]);
   const [cohostIds, setCohostIds] = useState<Set<string>>(new Set());
   const [myLeader, setMyLeader] = useState<MyLeaderSpot | null>(null);
+  // Official events sell tickets on the web event page (or an outside link)
+  // instead of taking RSVPs, as on web.
+  const [hasTicketTiers, setHasTicketTiers] = useState(false);
   const [inviteModalVisible, setInviteModalVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [rsvpLoading, setRsvpLoading] = useState(false);
@@ -357,12 +358,12 @@ export default function JamDetailScreen() {
     const { data: { user } } = await supabase.auth.getUser();
     setMyUserId(user?.id ?? null);
 
-    const [jamResult, rsvpsResult, inviteResult, setsResult, meResult, addressResult] = await Promise.all([
+    const [jamResult, rsvpsResult, inviteResult, meResult, addressResult] = await Promise.all([
       supabase
         .from('jams')
         .select(`
           id, name, visibility, starts_at, ends_at, timezone,
-          neighborhood, notes, image_url, image_mobile_url, tickets_url, capacity, host_user_id,
+          neighborhood, notes, image_url, image_mobile_url, tickets_url, short_code, capacity, host_user_id,
           profiles!host_user_id ( display_name, username, avatar_url ),
           jam_tags ( tags ( name, type ) )
         `)
@@ -380,11 +381,6 @@ export default function JamDetailScreen() {
       user
         ? supabase.from('jam_invites').select('status').eq('jam_id', id).eq('invited_user_id', user.id).maybeSingle()
         : Promise.resolve({ data: null }),
-      supabase
-        .from('sets')
-        .select('id, name')
-        .eq('jam_id', id)
-        .limit(10),
       user
         ? supabase.from('profiles').select('display_name, username, avatar_url, can_host_official').eq('id', user.id).single()
         : Promise.resolve({ data: null }),
@@ -413,6 +409,7 @@ export default function JamDetailScreen() {
       image_url: j.image_url,
       image_mobile_url: j.image_mobile_url,
       tickets_url: j.tickets_url,
+      short_code: j.short_code ?? null,
       capacity: j.capacity,
       host_id: j.host_user_id,
       host_display_name: j.profiles?.display_name ?? null,
@@ -454,6 +451,11 @@ export default function JamDetailScreen() {
       })
       .catch(() => { setGuestAttendees([]); setMemberExtras({}); });
     if (j.visibility === 'official') {
+      supabase
+        .from('ticket_types')
+        .select('id', { count: 'exact', head: true })
+        .eq('jam_id', id)
+        .then(({ count }) => setHasTicketTiers((count ?? 0) > 0));
       const { data: { session } } = await supabase.auth.getSession();
       fetch(`${WEB_URL}/api/jam/${id}/leaders`, {
         headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
@@ -462,6 +464,7 @@ export default function JamDetailScreen() {
         .then(d => { setLeaders(d.leaders ?? []); setMyLeader(d.me ?? null); })
         .catch(() => { setLeaders([]); setMyLeader(null); });
     } else {
+      setHasTicketTiers(false);
       setLeaders([]);
       setMyLeader(null);
     }
@@ -479,7 +482,6 @@ export default function JamDetailScreen() {
       setCanHostOfficial(p?.can_host_official === true);
     }
     setMyInviteStatus(inviteResult.data?.status ?? null);
-    setJamSets((setsResult.data ?? []).map((s: any) => ({ id: s.id, name: s.name })));
     setLoading(false);
   }
 
@@ -497,13 +499,22 @@ export default function JamDetailScreen() {
     return jamIsFull(capacityJam, attendees.filter(a => a.user_id !== jam.host_id).length) ? 'waitlist' : 'attending';
   }
 
+  // Checkout runs on the web event page in an in-app browser, which has no app
+  // session, so a member buys as a guest. When the browser closes, the claim
+  // route attaches guest tickets bought under the member's email (the same
+  // claim web runs on sign-in), and the reload shows "You're going".
+  async function handleGetTickets() {
+    if (!jam) return;
+    const url = hasTicketTiers ? `${WEB_URL}${jamPath({ id: jam.id, short_code: jam.short_code })}` : jam.tickets_url;
+    if (!url) return;
+    await WebBrowser.openBrowserAsync(url);
+    if (myUserId) await jamApiFetch('/api/tickets/claim', 'POST').catch(() => null);
+    load();
+  }
+
   async function handleRsvp() {
     if (!jam) return;
     if (!myUserId) { router.push('/(auth)/sign-in' as any); return; }
-    if (jam.visibility === 'official') {
-      Alert.alert('External ticketing', 'Official SingJam events use external ticketing.');
-      return;
-    }
 
     const previousStatus = myRsvpStatus;
     const previousAttendees = attendees;
@@ -646,6 +657,19 @@ export default function JamDetailScreen() {
   }
 
   const isHosting = jam.host_id === myUserId;
+  const isOfficial = jam.visibility === 'official';
+  const canManage = canManageJamAs(
+    { host_user_id: jam.host_id, visibility: jam.visibility },
+    myUserId ? { id: myUserId, can_host_official: canHostOfficial } : null,
+    !!myUserId && cohostIds.has(myUserId),
+  );
+  const hasFullAccess = isOfficial || myRsvpStatus === 'attending' || canManage;
+  const { sellsTickets, goingOnTicket } = ticketedEventAttendance({
+    hasTicketTiers,
+    ticketsUrl: jam.tickets_url,
+    rsvpStatus: myRsvpStatus,
+    isLeader: !!myLeader,
+  });
   const canEdit = !!myUserId && canEditJam({ host_user_id: jam.host_id, visibility: jam.visibility }, { id: myUserId, can_host_official: canHostOfficial });
   // The host holds a seat but has no RSVP row; on web's list they are the
   // first person going, and the capacity count includes them the same way.
@@ -827,7 +851,37 @@ export default function JamDetailScreen() {
         </View>
 
         {/* RSVP action */}
-        {!isPast ? (
+        {!isPast && isOfficial ? (
+          // Official events sell tickets instead of taking RSVPs, as on web: a
+          // ticket holder sees "You're going" (no Cancel; a ticket isn't given
+          // back from here) and a leader can step down.
+          myLeader ? (
+            <View className="px-4 mb-6">
+              <TouchableOpacity
+                onPress={handleLeaderWithdraw}
+                className="border border-zinc-200 rounded-xl py-3 items-center"
+              >
+                <Text className="text-zinc-600 font-semibold">✓ Going · Can't make it?</Text>
+              </TouchableOpacity>
+            </View>
+          ) : goingOnTicket ? (
+            <View className="px-4 mb-6">
+              <View className="bg-green-50 rounded-xl py-3 items-center border border-green-200">
+                <Text className="text-green-700 font-semibold">✓ You're going</Text>
+              </View>
+            </View>
+          ) : sellsTickets ? (
+            <View className="px-4 mb-6">
+              <TouchableOpacity
+                onPress={handleGetTickets}
+                className="bg-amber-500 rounded-xl py-3 items-center"
+                accessibilityRole="button"
+              >
+                <Text className="text-white font-semibold">Get tickets</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null
+        ) : !isPast ? (
           <View className="px-4 mb-6">
             {isHosting ? (
               <View className="gap-2">
@@ -937,25 +991,9 @@ export default function JamDetailScreen() {
           </View>
         ) : null}
 
-        {/* Associated sets */}
-        {jamSets.length > 0 ? (
-          <View className="px-4 mb-10">
-            <Text className="text-sm font-semibold text-zinc-500 uppercase tracking-wide mb-3">
-              Sets
-            </Text>
-            {jamSets.map(s => (
-              <TouchableOpacity
-                key={s.id}
-                onPress={() => router.push(`/set/${s.id}` as any)}
-                className="flex-row items-center py-3 border-b border-zinc-100"
-              >
-                <Ionicons name="list-outline" size={16} color="#a1a1aa" style={{ marginRight: 10 }} />
-                <Text className="flex-1 text-zinc-900">{s.name}</Text>
-                <Ionicons name="chevron-forward" size={16} color="#a1a1aa" />
-              </TouchableOpacity>
-            ))}
-          </View>
-        ) : null}
+        {/* The set list sits with what attendees see, as on web: anyone running
+            the jam can create, link or unlink it. */}
+        {hasFullAccess ? <JamSetList jamId={jam.id} jamName={jam.name} canManage={canManage} /> : null}
       </ScrollView>
       </ContentContainer>
     </>

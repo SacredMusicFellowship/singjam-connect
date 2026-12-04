@@ -112,6 +112,13 @@ describe("decideEnrichment — lyrics", () => {
     expect(decideEnrichment(base({ gpt: { first_line: hi("Gosto muito de te ver") }, claude: { first_line: hi("Gosto muito de você") } })).first_line).toBeUndefined();
     expect(decideEnrichment(base({ gpt: { first_line: hi("Have you seen the ghost of John?") }, claude: { first_line: hi("Have you seen the ghost of John") } })).first_line).toBe("Have you seen the ghost of John?");
   });
+  it("finishes quickly on a long run of vocable-like letters", () => {
+    for (const top of ["m" + "mm".repeat(50_000), "h" + "mahm".repeat(50_000), "a" + "hmm".repeat(50_000), "mm".repeat(50_000) + "x"]) {
+      const start = performance.now();
+      decideEnrichment(base({ lyrics: `${top}\nAnd the land is dark` }));
+      expect(performance.now() - start).toBeLessThan(500);
+    }
+  });
 });
 
 describe("decideEnrichment — a recording artist who wrote the song", () => {

@@ -15,6 +15,8 @@ export default function ChordsLink({
   /** On phones, an outlined pill just wide enough for the icon. */
   pill?: boolean;
 }) {
+  // Chart links are typed in by members, so only an http(s) address becomes a link.
+  if (!/^https?:\/\//i.test(href)) return null;
   const label = kind === "score" ? "Score" : "Chord chart";
   const icon = kind === "score" ? <ScoreIcon /> : <UltimateGuitarIcon />;
   return (
