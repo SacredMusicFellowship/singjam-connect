@@ -1,0 +1,32 @@
+import type { MetadataRoute } from "next";
+import { BLOG_ORIGIN, fetchAllRows, jamPath, loadBrowsePaths } from "@singjam/core";
+import { supabaseAnon } from "@/lib/supabase/anon";
+import { loadBlogPosts } from "@/lib/blog";
+import { SITE_URL } from "@/lib/stripe";
+
+export const revalidate = 3600;
+
+const PAGES = ["/", "/search", "/jams", "/browse", "/people", "/artists", "/about", "/terms", "/privacy"];
+
+// Blog posts live on inside.singjam.org. They can be listed here because that
+// host serves the same robots.txt, which names this sitemap.
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const db = supabaseAnon();
+  const [songs, browse, jams] = await Promise.all([
+    fetchAllRows<{ slug: string; updated_at: string | null }>((f, t) =>
+      db.from("songs").select("slug, updated_at").not("slug", "is", null).order("id").range(f, t)),
+    loadBrowsePaths(db),
+    fetchAllRows<{ id: string; short_code: string | null }>((f, t) =>
+      db.from("jams").select("id, short_code").in("visibility", ["public", "official"])
+        .gte("starts_at", new Date().toISOString()).order("id").range(f, t)),
+  ]);
+  const url = (path: string) => `${SITE_URL}${path}`;
+  return [
+    ...PAGES.map((p) => ({ url: url(p) })),
+    ...songs.map((s) => ({ url: url(`/songs/${s.slug}`), lastModified: s.updated_at ?? undefined })),
+    ...browse.map((p) => ({ url: url(p) })),
+    ...jams.map((j) => ({ url: url(jamPath(j)) })),
+    { url: `${BLOG_ORIGIN}/` },
+    ...loadBlogPosts().map((p) => ({ url: `${BLOG_ORIGIN}/${p.slug}`, lastModified: p.published_at })),
+  ];
+}

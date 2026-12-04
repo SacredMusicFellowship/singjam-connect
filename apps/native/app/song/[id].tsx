@@ -27,6 +27,7 @@ import {
   ENRICHMENT_WAIT_MS,
   songCreditLines,
   type CreditTextRef,
+  type SourceRef,
   type CreditTune,
   bylineCredits,
   songOrigin,
@@ -36,6 +37,9 @@ import {
   TAG_TYPE_LABELS,
   type SongTagRow,
   type TagContext,
+  scoreSiteName,
+  songModeCredits,
+  UNKNOWN_RECORDING_ARTIST,
 } from '@singjam/core';
 import { noteMySong } from '@/lib/mySongsStore';
 import { supabase } from '@/lib/supabase';
@@ -49,9 +53,15 @@ import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
 import MySongNotes from '@/components/MySongNotes';
 import KeyPicker from '@/components/KeyPicker';
-import UgBackTip from '@/components/UgBackTip';
+import { noteUgTrip } from '@/lib/ugTrip';
 import RolePill from '@/components/RolePill';
 import MyKeyChip from '@/components/MyKeyChip';
+
+// "Score · Dil Beyti"; a bare PDF is just "Score".
+function scoreLabel(url: string): string {
+  const site = scoreSiteName(url);
+  return site && site !== 'PDF' ? `Score · ${site}` : 'Score';
+}
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 
@@ -77,9 +87,10 @@ type SongDetail = {
   notes: string | null;
   genius_url: string | null;
   chord_chart_url: string | null;
+  score_url: string | null;
+  translation_url: string | null;
   enrichment_started_at?: string | null;
   enrichment_finished_at?: string | null;
-  youtube_url: string | null;
   year: number | null;
   year_written: number | null;
   tonality: string | null;
@@ -88,6 +99,8 @@ type SongDetail = {
   altTitles: string[];
   // "Words:" and "Tune:" lines, for a song linked to a text or tune.
   textRef: CreditTextRef;
+  // Scripture the song sets itself, beside its text's.
+  sources: SourceRef[];
   tuneRef: CreditTune;
   composers: string[];
   lyricists: string[];
@@ -95,6 +108,7 @@ type SongDetail = {
   lyricsCultures: string[];
   recordingArtists: RecordingArtist[];
   tagLists: { label: string; tags: { name: string; href: string | null }[] }[];
+  modeRows: { label: string; tags: { name: string; href: string | null }[] }[];
   personSlugs: Record<string, string>;
   productionSlugs: Record<string, string>;
   productions: string[];
@@ -104,6 +118,7 @@ type SongDetail = {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function openUrl(url: string) {
+  noteUgTrip(url);
   Linking.openURL(url).catch(() =>
     Alert.alert('Could not open link', 'Make sure you have a browser installed.')
   );
@@ -295,7 +310,7 @@ export default function SongDetailScreen() {
         .from('songs')
         .select(`
           id, slug, title, display_artist, byline, byline_origin, first_line, hook, notes,
-          genius_url, chord_chart_url, youtube_url,
+          genius_url, chord_chart_url, score_url, translation_url, card,
           year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
           song_alternate_titles(title),
           song_composers(people(name, slug)),
@@ -303,6 +318,7 @@ export default function SongDetailScreen() {
           song_tags(context, tags(name, type, slug)),
           song_recording_artists(year, position, youtube_url, spotify_url, artists(name, slug)),
           song_productions(productions(name, year, slug)),
+          song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
           texts(slug, year, year_precision, songs(count), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
           tunes(name, slug, year, year_precision)
         `)
@@ -351,9 +367,10 @@ export default function SongDetailScreen() {
       notes: s.notes ?? null,
       genius_url: s.genius_url ?? null,
       chord_chart_url: s.chord_chart_url ?? null,
+      score_url: s.score_url ?? null,
+      translation_url: s.translation_url ?? null,
       enrichment_started_at: s.enrichment_started_at ?? null,
       enrichment_finished_at: s.enrichment_finished_at ?? null,
-      youtube_url: s.youtube_url ?? null,
       year: s.year ?? null,
       year_written: s.year_written ?? null,
       tonality: s.tonality ?? null,
@@ -361,6 +378,7 @@ export default function SongDetailScreen() {
       vibe: s.vibe ?? null,
       altTitles: (s.song_alternate_titles ?? []).map((x: any) => x.title).filter(Boolean),
       textRef: s.texts ?? null,
+      sources: s.song_sources ?? [],
       tuneRef: s.tunes ?? null,
       composers: sortByLastName((s.song_composers ?? []).map((x: any) => x.people?.name).filter(Boolean)),
       lyricists: sortByLastName((s.song_lyricists ?? []).map((x: any) => x.people?.name).filter(Boolean)),
@@ -371,6 +389,11 @@ export default function SongDetailScreen() {
           .map((x: any) => ({ name: x.artists?.name, slug: x.artists?.slug ?? null, year: x.year, position: x.position, youtube_url: x.youtube_url, spotify_url: x.spotify_url }))
           .filter((x: any) => x.name)
       ),
+      // "Maqam: Hicaz", "Usul: Sofyan" (migration 256), as on web.
+      modeRows: songModeCredits(s.card?.card_identity).map((c) => ({
+        label: c.lead ? c.lead.replace(/: $/, '') : c.link?.kind === 'rhythm' ? 'Rhythm' : 'Mode',
+        tags: [{ name: c.text, href: c.link ? nativeBrowseHref(browsePath(c.link.kind, c.link.key)) : null }],
+      })),
       tagLists: (['genre', 'form', 'occasion', 'community', 'theme', 'language', 'culture'] as const)
         .map((type) => ({
           label: TAG_TYPE_LABELS[type],
@@ -556,9 +579,6 @@ export default function SongDetailScreen() {
       youtubeId: extractYouTubeId(ra.youtube_url),
       spotifyUrl: ra.spotify_url ?? null,
     }));
-  if (mediaEntries.length === 0 && song.youtube_url) {
-    mediaEntries.push({ label: song.display_artist ?? song.title, youtubeId: extractYouTubeId(song.youtube_url), spotifyUrl: null });
-  }
   const hasMedia = mediaEntries.length > 0;
   // Web only names the artist when there is more than one recording to tell apart.
   const showMediaLabels = mediaEntries.length > 1;
@@ -571,9 +591,9 @@ export default function SongDetailScreen() {
     composers: song.composers.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
     lyricists: song.lyricists.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
     musicCultures: song.musicCultures, lyricsCultures: song.lyricsCultures, origin: song.origin,
-    text: song.textRef, tune: song.tuneRef,
+    text: song.textRef, tune: song.tuneRef, sources: song.sources,
   });
-  const hasMusicalProps = tonalityPills.length > 0 || meterPills.length > 0 || !!song.vibe;
+  const hasMusicalProps = tonalityPills.length > 0 || meterPills.length > 0 || !!song.vibe || song.modeRows.length > 0;
   const hasTags = song.tagLists.length > 0;
   const hasJammers = jammers && (jammers.lead.length > 0 || jammers.support.length > 0 || jammers.learn.length > 0);
 
@@ -592,14 +612,15 @@ export default function SongDetailScreen() {
       <View className="flex-row flex-wrap items-center gap-2 mt-4">
         {myConfidence ? (
           <>
-            <RolePill level={myConfidence} onPress={handleChangeConfidence} size="md" />
-            <MyKeyChip value={myKey} onPress={() => setKeyPickerVisible(true)} size="md" />
+            <RolePill level={myConfidence} onPress={handleChangeConfidence} size="md" fill />
+            <MyKeyChip value={myKey} tonality={song?.tonality} onPress={() => setKeyPickerVisible(true)} size="md" />
             <TouchableOpacity
               onPress={() => setAddToSetVisible(true)}
-              className="flex-row items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5"
+              className="flex-row items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-1.5"
+              style={{ flexGrow: 1 }}
+              accessibilityLabel="Add to set"
             >
-              <Ionicons name="list-outline" size={14} color="#64748b" />
-              <Text className="text-slate-600 text-sm">Add to set</Text>
+              <Text className="text-slate-600 text-sm">+ Set</Text>
             </TouchableOpacity>
           </>
         ) : (
@@ -699,7 +720,10 @@ export default function SongDetailScreen() {
             </View>
           </View>
 
-          {song.productions.length > 0 ? (
+          {/* Until enrichment decides who wrote and recorded it, the byline is only a guess. */}
+          {fillingIn ? (
+            <View className="mt-2 h-4 w-48 rounded bg-zinc-200" accessibilityLabel="Finding who wrote it" />
+          ) : song.productions.length > 0 ? (
             <Text className="text-base text-slate-500 mt-0.5">
               from{' '}
               {productionCredits(song.production_credits, song.productions).map((p, i) => (
@@ -728,7 +752,7 @@ export default function SongDetailScreen() {
           ) : null}
           {renderRepertoireControls()}
 
-          {song.chord_chart_url || song.genius_url ? (
+          {song.chord_chart_url || song.score_url || song.genius_url || song.translation_url ? (
             <View className="flex-row flex-wrap gap-2 mt-3">
               {song.chord_chart_url ? (
                 <TouchableOpacity
@@ -736,6 +760,15 @@ export default function SongDetailScreen() {
                   className="flex-row items-center gap-1 border border-slate-200 rounded-full px-4 py-2"
                 >
                   <Text className="text-slate-600 text-sm font-medium">Chords</Text>
+                  <Ionicons name="open-outline" size={13} color="#94a3b8" />
+                </TouchableOpacity>
+              ) : null}
+              {song.score_url ? (
+                <TouchableOpacity
+                  onPress={() => openUrl(song.score_url!)}
+                  className="flex-row items-center gap-1 border border-slate-200 rounded-full px-4 py-2"
+                >
+                  <Text className="text-slate-600 text-sm font-medium">{scoreLabel(song.score_url!)}</Text>
                   <Ionicons name="open-outline" size={13} color="#94a3b8" />
                 </TouchableOpacity>
               ) : null}
@@ -748,11 +781,20 @@ export default function SongDetailScreen() {
                   <Ionicons name="open-outline" size={13} color="#94a3b8" />
                 </TouchableOpacity>
               ) : null}
+              {song.translation_url ? (
+                <TouchableOpacity
+                  onPress={() => openUrl(song.translation_url!)}
+                  className="flex-row items-center gap-1 border border-slate-200 rounded-full px-4 py-2"
+                >
+                  <Text className="text-slate-600 text-sm font-medium">Translation</Text>
+                  <Ionicons name="open-outline" size={13} color="#94a3b8" />
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
           {fillingIn ? (
             <View className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-              <Text className="text-sm text-zinc-600">Finding the songwriters, key, lyrics and tags…</Text>
+              <Text className="text-sm text-zinc-600">Finding the songwriters, years and tags…</Text>
               {['w-1/2', 'w-1/3', 'w-2/3'].map(w => (
                 <View key={w} className="mt-2 flex-row items-center gap-3">
                   <View className="h-3 w-20 rounded bg-zinc-200" />
@@ -768,7 +810,6 @@ export default function SongDetailScreen() {
             onChanged={(url) => setSong((prev) => (prev ? { ...prev, chord_chart_url: url } : prev))}
           />
           {myConfidence && myUserId ? <MySongNotes songId={song.id} userId={myUserId} className="mt-3" /> : null}
-          {song.chord_chart_url ? <UgBackTip className="mt-3" /> : null}
         </View>
 
         {/* Songwriters */}
@@ -793,6 +834,7 @@ export default function SongDetailScreen() {
           visible={keyPickerVisible}
           title="My key"
           current={myKey}
+          tonality={song.tonality}
           onClose={() => setKeyPickerVisible(false)}
           onSelect={handleKeyChange}
         />
@@ -810,7 +852,11 @@ export default function SongDetailScreen() {
               <>
                 <SectionHeader title="Recordings" />
                 <View className="flex-row flex-wrap">
-                  {song.recordingArtists.map((ra, i) => (
+                  {song.recordingArtists.map((ra, i) => ra.name === UNKNOWN_RECORDING_ARTIST ? (
+                    <View key={i} className="bg-slate-100 rounded-full px-3 py-1 mr-1.5 mb-1.5">
+                      <Text className="text-slate-700 text-sm">{ra.name}</Text>
+                    </View>
+                  ) : (
                     <TouchableOpacity
                       key={i}
                       onPress={() => openBrowse(nativeBrowseHref(browsePath('artist', ra.slug ?? ra.name)))}
@@ -881,6 +927,7 @@ export default function SongDetailScreen() {
             <TagRow label="Tonality" tags={tonalityPills} />
             <TagRow label="Meter" tags={meterPills} />
             {song.vibe ? <TagRow label="Vibe" tags={[song.vibe]} /> : null}
+            {song.modeRows.map((m) => <TagRow key={m.label} label={m.label} tags={m.tags} onOpen={openBrowse} />)}
           </View>
         ) : null}
 

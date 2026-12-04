@@ -38,6 +38,16 @@ export function leadArtist(name: string): string {
   return flat.split(/ (?:&|and|with|featuring|feat\.?|ft\.?) |, ?/i)[0].trim();
 }
 
+// MusicBrainz credits a record to every act on it, joined as printed. Several
+// acts make one duo or group credit ("Kenny Rogers & Dolly Parton") that names
+// each of them as a member (migration 259), so it's one recording, listed on
+// every member's page.
+export function artistCredit(credits: { name: string; joinphrase?: string }[], named: string): { name: string; members: string[] } {
+  if (credits.length <= 1) return { name: credits[0]?.name ?? named, members: [] };
+  const name = credits.map((c, i) => c.name + (i < credits.length - 1 ? c.joinphrase || ", " : "")).join("");
+  return { name, members: credits.map((c) => c.name) };
+}
+
 // Recordings both models listed (matched by artist), minus artists the song
 // already has, capped so the song stays within MAX_RECORDINGS.
 export function agreedLandmarks(

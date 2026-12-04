@@ -33,3 +33,63 @@ export function isOfficialYouTubeUpload(
 export function youTubeVideoId(url: string | null | undefined): string | null {
   return url?.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|v|shorts)\/)([a-zA-Z0-9_-]{11})/)?.[1] ?? null;
 }
+
+export type ChannelPerformer =
+  | { kind: "known"; artist: string }
+  | { kind: "new"; artist: string }
+  | { kind: "unclear"; channel: string };
+
+// "M. Jacobson" and "Moshe Jacobson" are one person: same surname, same initial.
+function samePerson(a: string, b: string): boolean {
+  const wa = words(a).split(" "), wb = words(b).split(" ");
+  if (wa.join(" ") === wb.join(" ")) return true;
+  return wa.length > 1 && wb.length > 1 && wa.at(-1) === wb.at(-1) && wa[0][0] === wb[0][0];
+}
+
+// Who performs a video, from the channel that uploaded it. A channel named for
+// an artist we have ("Green Day", "GreenDayVEVO", "Green Day - Topic") is that
+// artist. An auto-generated "<Artist> - Topic" channel names a new artist,
+// unless it's named for one of the song's writers: Topic channels follow a
+// release's main credit, which for hymns and art songs is often the composer.
+// A VEVO channel is only ever an artist's own, so it names a new artist too,
+// spelled as the video title spells it ("JohnLegendVEVO", "John Legend - All of
+// Me" → "John Legend"). Any other channel may only re-upload other people's
+// records, so it's unclear.
+export function performerFromChannel(channel: string, knownArtists: string[], writers: string[] = [], videoTitle = ""): ChannelPerformer {
+  const trimmed = channel.trim();
+  const topic = trimmed.toLowerCase().endsWith(" - topic") ? trimmed.slice(0, -" - topic".length).trim() || undefined : undefined;
+  const key = squash(topic ?? trimmed).replace(/(vevo|official)$/, "").replace(/^the/, "");
+  if (key) {
+    const known = knownArtists.find((a) => squash(a).replace(/^the/, "") === key);
+    if (known) return { kind: "known", artist: known };
+  }
+  // YouTube's catch-all Topic channels for records with no single artist.
+  if (topic && !/^(release|various artists)$/i.test(topic) && !writers.some((w) => samePerson(w, topic))) return { kind: "new", artist: topic };
+  const vevo = vevoArtist(trimmed, videoTitle);
+  if (vevo && !writers.some((w) => samePerson(w, vevo))) return { kind: "new", artist: vevo };
+  return { kind: "unclear", channel: trimmed };
+}
+
+function vevoArtist(channel: string, videoTitle: string): string | null {
+  if (!channel.toLowerCase().endsWith("vevo")) return null;
+  const base = channel.slice(0, -4).trim();
+  const key = squash(base).replace(/^the/, "");
+  if (!key) return null;
+  const fromTitle = videoTitle.replace(/\s+/g, " ").split(/ [-–—|] /).map((part) => part.trim())
+    .find((part) => squash(part).replace(/^the/, "") === key);
+  return fromTitle ?? base.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+// Which of `artists` a video's title names ("Green Day - Basket Case (Lyrics)",
+// "Karma Police, RadioHead"). Used when the channel is only an uploader. Null
+// when none or more than one is named.
+export function artistNamedInTitle(videoTitle: string, artists: string[]): string | null {
+  const titleWords = ` ${words(videoTitle)} `;
+  const titleSquashed = squash(videoTitle);
+  const named = artists.filter((a) => {
+    const w = words(a).replace(/^the /, "");
+    const s = squash(a).replace(/^the/, "");
+    return (!!w && titleWords.includes(` ${w} `)) || (s.length >= 8 && titleSquashed.includes(s));
+  });
+  return named.length === 1 ? named[0] : null;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadBrowseHub, sortBrowseHub } from "./browseHub";
+import { loadBrowseHub, loadBrowseIndex, loadBrowsePaths, sortBrowseHub } from "./browseHub";
 
 // A minimal stand-in for the Supabase client: each table returns fixed rows.
 function fakeDb(tables: Record<string, unknown[]>, rpc: Record<string, unknown>) {
@@ -48,6 +48,12 @@ describe("loadBrowseHub", () => {
         { id: "s1", text_id: "ps90" }, { id: "s2", text_id: "ps133" }, { id: "s3", text_id: "ps133" },
         { id: "s4", text_id: "etz" }, { id: "s5", text_id: "grace" },
       ],
+      // Songs that set scripture themselves, without a text.
+      song_sources: [
+        { song_id: "s2", book: "Psalms" },
+        { song_id: "s6", book: "Psalms" },
+        { song_id: "s7", book: "Sirach" },
+      ],
     },
     {
       tag_song_counts: [{ tag_id: "rock", songs: 5 }, { tag_id: "classic", songs: 3 }, { tag_id: "folk", songs: 7 }, { tag_id: "hymn", songs: 2 }],
@@ -65,13 +71,14 @@ describe("loadBrowseHub", () => {
     expect(hub.sections.find((s) => s.type === "genre")?.all.map((c) => c.label)).toEqual(["Folk", "Rock", "Classic Rock"]);
   });
 
-  it("lists books of scripture in canonical order, counting each song once", async () => {
+  it("lists books of scripture in canonical order, counting each song once, from its text or itself", async () => {
     const hub = await loadBrowseHub(db);
     expect(hub.scripture).toEqual([
       { href: "/scripture/1-chronicles", label: "1 Chronicles", count: 1 },
-      { href: "/scripture/psalms", label: "Psalms", count: 3 },
+      { href: "/scripture/psalms", label: "Psalms", count: 4 },
       { href: "/scripture/proverbs", label: "Proverbs", count: 1 },
       { href: "/scripture/lamentations", label: "Lamentations", count: 1 },
+      { href: "/scripture/sirach", label: "Sirach", count: 1 },
     ]);
   });
 
@@ -111,5 +118,63 @@ describe("sortBrowseHub", () => {
     expect(az.writers.map((c) => c.label)).toEqual(["Ann", "Zed"]);
     expect(az.shows[0].chips.map((c) => c.label)).toEqual(["Alpha", "Beta"]);
     expect(az.traditional.map((c) => c.label)).toEqual(["Irish", "Scottish"]);
+  });
+});
+
+describe("loadBrowseIndex artists", () => {
+  it("counts the songs of the duos an artist is in, and leaves out artists with none", async () => {
+    const db = fakeDb({
+      artists: [
+        { name: "Lene Varga", slug: "lene-varga", song_recording_artists: [{ count: 2 }], member_of: [{ group: { song_recording_artists: [{ count: 1 }] } }] },
+        { name: "Tobin Ashe", slug: "tobin-ashe", song_recording_artists: [{ count: 0 }], member_of: [{ group: { song_recording_artists: [{ count: 1 }] } }] },
+        { name: "Nobody Yet", slug: "nobody-yet", song_recording_artists: [{ count: 0 }], member_of: [] },
+      ],
+    }, {});
+    expect(await loadBrowseIndex(db, "artist")).toEqual([
+      { href: "/artists/lene-varga", label: "Lene Varga", count: 3 },
+      { href: "/artists/tobin-ashe", label: "Tobin Ashe", count: 1 },
+    ]);
+  });
+});
+
+describe("loadBrowsePaths", () => {
+  const db = fakeDb(
+    {
+      tags: [
+        { id: "folk", name: "Folk", slug: "folk", type: "genre", is_top_level: true },
+        { id: "empty", name: "Empty", slug: "empty", type: "genre", is_top_level: true },
+        { id: "dorian", name: "Dorian", slug: "dorian", type: "mode", is_top_level: true },
+      ],
+      people: [
+        { name: "Traditional", slug: "traditional", song_composers: [{ count: 4 }], song_lyricists: [{ count: 4 }] },
+        { name: "John Newton", slug: "john-newton", song_composers: [{ count: 0 }], song_lyricists: [{ count: 2 }] },
+        { name: "No Songs", slug: "no-songs", song_composers: [{ count: 0 }], song_lyricists: [{ count: 0 }] },
+      ],
+      artists: [{ name: "The Weavers", slug: "the-weavers", song_recording_artists: [{ count: 3 }] }],
+      productions: [{ name: "Cinderella", slug: "cinderella-1950", year: 1950, medium: "animated", song_productions: [{ count: 1 }] }],
+      tunes: [{ slug: "new-britain", songs: [{ count: 2 }] }, { slug: "unused", songs: [{ count: 0 }] }],
+      texts: [{ slug: "amazing-grace", songs: [{ count: 1 }] }, { slug: null, songs: [{ count: 1 }] }],
+      text_sources: [{ text_id: "ps23", book: "Psalms" }],
+      songs: [{ id: "s1", text_id: "ps23" }],
+      song_sources: [],
+    },
+    {
+      tag_song_counts: [{ tag_id: "folk", songs: 3 }, { tag_id: "dorian", songs: 1 }, { tag_id: "empty", songs: 0 }],
+      traditional_culture_counts: [{ name: "Irish", slug: "irish", song_count: 3 }],
+    }
+  );
+
+  it("lists every browse page that has songs, of every kind", async () => {
+    expect((await loadBrowsePaths(db)).sort()).toEqual([
+      "/artists/the-weavers",
+      "/cultures/irish/traditional",
+      "/genres/folk",
+      "/modes/dorian",
+      "/people/john-newton",
+      "/scripture/psalms",
+      "/shows/cinderella-1950",
+      "/texts/amazing-grace",
+      "/tunes/new-britain",
+    ]);
   });
 });

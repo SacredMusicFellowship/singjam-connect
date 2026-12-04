@@ -14,7 +14,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-vi.mock("@/lib/supabase/bearer", () => ({
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()),
   supabaseFromBearer: mockSupabaseFromBearer,
 }));
 

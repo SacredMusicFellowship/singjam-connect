@@ -22,6 +22,7 @@ vi.mock("@/lib/notifications", () => ({
 }));
 
 // The RSVP rules themselves are covered in lib/jamRsvp.test.ts.
+vi.mock("@/lib/resend", () => ({ resend: { emails: { send: vi.fn() } }, FROM_ADDRESS: "test@example.com" }));
 vi.mock("@/lib/jamRsvp", () => ({ rsvpToJam: mockRsvpToJam, RSVP_JAM_COLUMNS: "id" }));
 
 import { POST } from "./route";

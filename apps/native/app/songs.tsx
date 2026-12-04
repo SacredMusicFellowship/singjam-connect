@@ -5,8 +5,10 @@ import {
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { searchBrowseEntities, searchCountLabel, songMatchesFilters, songSortOptions, type SongSortBy, type BrowseEntityRow, type CardIdentity, type SongFilterState, type ProductionCredit, type RecordingArtistCredit } from '@singjam/core';
+import { keepSettingsTogether, parseRecordingLink, searchBrowseEntities, searchCountLabel, splitTitleArtist, songMatchesFilters, songSortOptions, type SongSortBy, type BrowseEntityRow, type CardIdentity, type SongFilterState, type ProductionCredit, type RecordingArtistCredit } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
+
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 import { readCache, writeCache } from '@/lib/cache';
 import ContentContainer from '@/components/ContentContainer';
 import SubmitMissingSong from '@/components/SubmitMissingSong';
@@ -79,9 +81,11 @@ function emptyFilters(): Filters {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function applySort(songs: SongMeta[], sortBy: SortBy): SongMeta[] {
-  if (sortBy === 'title_asc') return [...songs].sort((a, b) => a.title.localeCompare(b.title));
-  if (sortBy === 'title_desc') return [...songs].sort((a, b) => b.title.localeCompare(a.title));
-  return [...songs].sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+  const list = [...songs];
+  if (sortBy === 'title_asc') list.sort((a, b) => a.title.localeCompare(b.title));
+  else if (sortBy === 'title_desc') list.sort((a, b) => b.title.localeCompare(a.title));
+  else list.sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+  return keepSettingsTogether(list, (s) => s.card_identity?.text_slug);
 }
 
 // browse_songs and search_songs return the same column names, so one mapper
@@ -199,10 +203,48 @@ export default function SongLibraryScreen() {
     init().catch(() => setCatalogLoading(false));
   }, []);
 
+  // A pasted YouTube or Spotify link is searched by the title it names; "Title -
+  // Artist" or "Title by Artist" by its title once the whole query finds nothing
+  // ("Stand by Me" stays whole). Both fill the add form, as on web /search.
+  const link = useMemo(() => parseRecordingLink(query.trim()), [query]);
+  const [linked, setLinked] = useState<{ url: string; title: string | null; artist: string | null } | null>(null);
+  useEffect(() => {
+    if (!link) return;
+    let live = true;
+    fetch(`${WEB_URL}/api/songs/by-link?${new URLSearchParams({ link: link.url })}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((j) => { if (live) setLinked({ url: link.url, title: j?.title ?? null, artist: j?.artist ?? null }); });
+    return () => { live = false; };
+  }, [link?.url]);
+  const linkInfo = link && linked?.url === link.url ? linked : null;
+  const split = useMemo(() => (link ? null : splitTitleArtist(query)), [query, link]);
+  const [splitFor, setSplitFor] = useState<string | null>(null);
+  const usingSplit = !!split && splitFor === query;
+  const searchQ = (link ? linkInfo?.title ?? '' : usingSplit ? split!.title : query).trim();
+  const [resultQuery, setResultQuery] = useState('');
+  const foundNothing = !searchLoading && !!searchQ && resultQuery === searchQ && searchResults.length === 0 && entityRows.length === 0;
+  useEffect(() => {
+    if (foundNothing && split && !usingSplit) setSplitFor(query);
+  }, [foundNothing, split, usingSplit, query]);
+  const [suggestions, setSuggestions] = useState<{ for: string; titles: string[] } | null>(null);
+  useEffect(() => {
+    if (!foundNothing || (split && !usingSplit)) return;
+    let live = true;
+    supabase.rpc('similar_song_titles', { q: searchQ }).then(({ data }) => {
+      if (live) setSuggestions({ for: searchQ, titles: ((data ?? []) as { title: string }[]).map((r) => r.title) });
+    });
+    return () => { live = false; };
+  }, [foundNothing, searchQ, usingSplit]);
+  const didYouMean = foundNothing && suggestions?.for === searchQ ? suggestions.titles : [];
+  const prefill = link
+    ? { title: linkInfo?.title ?? '', artist: linkInfo?.artist ?? '', versionUrl: link.url }
+    : usingSplit ? { title: split!.title, artist: split!.artist, versionUrl: '' } : { title: query.trim(), artist: '', versionUrl: '' };
+
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    const q = query.trim();
-    if (!q) { setSearchResults([]); setEntityRows([]); setSearchTotal(0); setSearchLoading(false); return; }
+    const q = searchQ;
+    if (!q) { setSearchResults([]); setEntityRows([]); setSearchTotal(0); setSearchLoading(!!link && !linkInfo); setResultQuery(''); return; }
     setSearchLoading(true);
     setSubmitOpen(false);
     timer.current = setTimeout(async () => {
@@ -213,9 +255,10 @@ export default function SongLibraryScreen() {
       setSearchResults(((data ?? []) as any[]).map(toSongMeta));
       setSearchTotal(Number((data as any[] | null)?.[0]?.total_count ?? 0));
       setEntityRows(rows);
+      setResultQuery(q);
       setSearchLoading(false);
     }, 250);
-  }, [query, showAllFor]);
+  }, [searchQ, showAllFor]);
 
   // Derive each filter dimension's options from songs passing the OTHER active
   // filters, so choosing one facet narrows the rest (cascading, like web).
@@ -346,7 +389,9 @@ export default function SongLibraryScreen() {
       )}
       {submitOpen ? (
         <SubmitMissingSong
-          defaultTitle={query.trim()}
+          defaultTitle={prefill.title}
+          defaultArtist={prefill.artist}
+          defaultVersionUrl={prefill.versionUrl}
           onCreated={(songId) => router.push(`/song/${songId}` as any)}
         />
       ) : (
@@ -412,6 +457,20 @@ export default function SongLibraryScreen() {
                         ? 'No results match the active filters.'
                         : 'No songs found.'}
                   </Text>
+                  {searching && searchResults.length === 0 && didYouMean.length > 0 && (
+                    <View className="mt-2 flex-row flex-wrap items-center">
+                      <Text className="text-sm text-zinc-600">Did you mean </Text>
+                      {didYouMean.map((t, i) => (
+                        <View key={t} className="flex-row">
+                          {i > 0 && <Text className="text-sm text-zinc-600">{i === didYouMean.length - 1 ? ' or ' : ', '}</Text>}
+                          <TouchableOpacity onPress={() => setQuery(t)}>
+                            <Text className="text-sm font-medium text-zinc-900 underline">{t}</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ))}
+                      <Text className="text-sm text-zinc-600">?</Text>
+                    </View>
+                  )}
                   {activeFilterCount > 0 && (
                     <TouchableOpacity onPress={() => setFilters(emptyFilters())} className="mt-3">
                       <Text className="text-amber-600 font-medium text-sm">Clear filters</Text>

@@ -1,3 +1,6 @@
+import { NotificationSettingsSkeleton } from "@/components/NotificationSettings";
+import { ConnectedAppsSkeleton } from "@/components/ConnectedApps";
+
 export default function AccountLoading() {
   return (
     <div className="space-y-4">
@@ -18,6 +21,8 @@ export default function AccountLoading() {
             </div>
           ))}
         </div>
+        <NotificationSettingsSkeleton />
+        <ConnectedAppsSkeleton />
       </div>
     </div>
   );

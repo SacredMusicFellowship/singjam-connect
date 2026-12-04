@@ -39,7 +39,8 @@ function fakeDb(tables: Record<string, any[]>) {
     from(table: string) {
       let rows = tables[table] ?? [];
       const q: any = {
-        select: () => q, order: () => q, eq: () => q, not: () => q,
+        select: () => q, order: () => q, not: () => q,
+        eq: (col: string, v: unknown) => { rows = rows.filter((r) => !(col in r) || r[col] === v); return q; },
         in: (col: string, vals: unknown[]) => { rows = rows.filter((r) => vals.includes(r[col])); return q; },
         range: async () => ({ data: rows, error: null }),
         maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
@@ -91,27 +92,79 @@ describe("loadBrowseEntity facts", () => {
   });
 });
 
+describe("loadBrowseEntity artists", () => {
+  const db = fakeDb({
+    artists: [
+      { id: "duo", name: "Tobin Ashe & Lene Varga", slug: "tobin-ashe-lene-varga", member_of: [],
+        members: [{ position: 1, member: { name: "Lene Varga", slug: "lene-varga" } }, { position: 0, member: { name: "Tobin Ashe", slug: "tobin-ashe" } }] },
+      { id: "lene", name: "Lene Varga", slug: "lene-varga", members: [], member_of: [{ group: { id: "duo", name: "Tobin Ashe & Lene Varga", slug: "tobin-ashe-lene-varga" } }] },
+    ],
+    song_recording_artists: [
+      { song_id: "solo", artist_id: "lene", year: 1975 },
+      { song_id: "duet", artist_id: "duo", year: 1983 },
+    ],
+  });
+
+  it("lists a duo's artists and its songs", async () => {
+    const e = await loadBrowseEntity(db, "artist", "tobin-ashe-lene-varga");
+    expect(e?.facts).toEqual([{ label: "Artists", groups: [[
+      { text: "Tobin Ashe", link: { kind: "artist", key: "tobin-ashe" } }, { text: "Lene Varga", link: { kind: "artist", key: "lene-varga" } },
+    ]] }]);
+    expect(e?.songIds).toEqual(["duet"]);
+  });
+
+  it("lists an artist's own songs and the songs of the duos they're in", async () => {
+    const e = await loadBrowseEntity(db, "artist", "lene-varga");
+    expect(e?.songIds).toEqual(["solo", "duet"]);
+    expect(e?.roles.get("solo")).toBe("Recorded 1975");
+    expect(e?.roles.get("duet")).toBe("Tobin Ashe & Lene Varga · 1983");
+    expect(e?.facts).toEqual([{ label: "Also in", groups: [[{ text: "Tobin Ashe & Lene Varga", link: { kind: "artist", key: "tobin-ashe-lene-varga" } }]] }]);
+  });
+});
+
 describe("loadBrowseEntity scripture", () => {
   const db = fakeDb({
     text_sources: [
       { id: "1", text_id: "watts", corpus: "tanakh", book: "Psalms", chapter_start: 90, verse_start: null, relation: "metrical" },
       { id: "2", text_id: "hinei", corpus: "tanakh", book: "Psalms", chapter_start: 133, verse_start: 1, relation: "quoted" },
     ],
-    songs: [{ id: "s1", text_id: "watts", tune_id: "st-anne" }, { id: "s2", text_id: "hinei", tune_id: null }],
+    song_sources: [
+      { id: "3", song_id: "s3", corpus: "tanakh", book: "Psalms", chapter_start: 90, verse_start: 12, relation: "quoted" },
+      { id: "4", song_id: "s4", corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, relation: "quoted" },
+      { id: "5", song_id: "s5", corpus: "apocrypha", book: "Sirach", chapter_start: 44, verse_start: 1, relation: "quoted" },
+    ],
+    songs: [
+      { id: "s1", text_id: "watts", tune_id: "st-anne" }, { id: "s2", text_id: "hinei", tune_id: null },
+      { id: "s3", text_id: "watts", tune_id: "st-anne" }, { id: "s4", text_id: null, tune_id: null }, { id: "s5", text_id: null, tune_id: null },
+    ],
   });
   it("lists a chapter's settings with a link to read it", async () => {
     const e = await loadBrowseEntity(db, "scripture", "psalms/90");
     expect(e?.name).toBe("Psalm 90");
-    expect(e?.songIds).toEqual(["s1"]);
+    expect(e?.songIds).toEqual(["s1", "s3"]);
     expect(e?.roles.get("s1")).toBe("After Psalm 90");
+    // A song's own quotation of the psalm leads over its text's metrical version.
+    expect(e?.roles.get("s3")).toBe("Psalm 90:12");
     expect(e?.readUrl?.href).toBe("https://www.sefaria.org/Psalms.90?lang=bi");
     expect(e?.parents).toEqual([{ name: "Psalms", slug: "psalms", type: "scripture" }]);
   });
   it("lists a book's chapters and leaves the passage off cards that already show it", async () => {
     const e = await loadBrowseEntity(db, "scripture", "psalms");
-    expect(e?.children.map((c) => c.slug)).toEqual(["psalms/90", "psalms/133"]);
+    expect(e?.children.map((c) => c.slug)).toEqual(["psalms/90", "psalms/121", "psalms/133"]);
+    expect(e?.songIds).toEqual(["s1", "s2", "s3", "s4"]);
     expect(e?.roles.has("s2")).toBe(false);
+    expect(e?.roles.has("s4")).toBe(false);
     expect(await loadBrowseEntity(db, "scripture", "masnavi")).toBeNull();
+  });
+  it("gives a chapter's English numbers in its title where they differ", async () => {
+    expect((await loadBrowseEntity(db, "scripture", "joel/3"))?.name).toBe("Joel 3 (English 2:28–32)");
+    expect((await loadBrowseEntity(db, "scripture", "malachi/3"))?.name).toBe("Malachi 3 (English 3–4)");
+    expect((await loadBrowseEntity(db, "scripture", "psalms/90"))?.name).toBe("Psalm 90");
+  });
+  it("opens a book of the Apocrypha", async () => {
+    const e = await loadBrowseEntity(db, "scripture", "sirach");
+    expect(e?.subtitle).toBe("Apocrypha");
+    expect(e?.songIds).toEqual(["s5"]);
   });
 });
 

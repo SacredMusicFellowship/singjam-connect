@@ -4,7 +4,7 @@ import { songSavePayload, type SongForm } from "./songSavePayload";
 const people = [{ id: "trad", name: "Traditional" }, { id: "p1", name: "John Lennon" }];
 const artists = [{ id: "a1", name: "The Beatles" }];
 const form = (over: Partial<SongForm> = {}): SongForm => ({
-  title: "  Twist and Shout ", displayArtist: "", firstLine: "", hook: "", notes: "", geniusUrl: "", chordChartUrl: "",
+  title: "  Twist and Shout ", displayArtist: "", firstLine: "", hook: "", notes: "", geniusUrl: "", chordChartUrl: "", scoreUrl: "", translationUrl: "",
   year: "", yearWritten: "1961", tonalities: ["Major"], meters: [], vibe: null,
   knownByRecording: null, genres: [], themes: [], languages: [], cultures: [], forms: [], occasions: [], communities: [], composers: [], lyricists: [],
   pendingComposerNames: [], pendingLyricistNames: [], composerTraditionalCulture: "Irish", lyricistTraditionalCulture: "Scottish",
@@ -32,6 +32,13 @@ describe("songSavePayload", () => {
     expect(build({}).fields).not.toHaveProperty("card_line");
   });
 
+  it("sends the song's own scripture, an empty list to clear it, and leaves it alone when absent", () => {
+    expect(build()).not.toHaveProperty("sources");
+    expect(build({ sources: [] }).sources).toEqual([]);
+    expect(build({ sources: [{ corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, verse_end: 2, relation: "quoted" }] }).sources).toEqual([
+      { corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, chapter_end: null, verse_end: 2, citation: null, relation: "quoted" },
+    ]);
+  });
   it("sends where the notes came from only when given", () => {
     expect(build({ notesSource: "wikipedia" }).fields).toMatchObject({ notes_source: "wikipedia" });
     expect(build({}).fields).not.toHaveProperty("notes_source");

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { formatScriptureRef, formatSourceRef, sortSources, psalmToGreekNumbering, scriptureBookFromSlug, scriptureKey, scriptureReadUrl } from "./scripture";
+import {
+  APOCRYPHA_BOOKS, BOOK_CHAPTERS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, formatScriptureRef, formatSourceRef, sortSources, psalmToGreekNumbering,
+  scriptureBookFromSlug, scriptureCorpus, scriptureKey, scriptureReadUrl, scriptureSearchText, songSourceRefs,
+} from "./scripture";
 
 describe("formatScriptureRef", () => {
   it("formats single verses, ranges and whole chapters", () => {
@@ -62,5 +65,48 @@ describe("sortSources", () => {
       { book: "Proverbs", chapter_start: 3, verse_start: 17, relation: "quoted" },
     ];
     expect(sortSources(refs).map(formatScriptureRef)).toEqual(["Proverbs 3:17", "Proverbs 3:18", "Lamentations 5:21", "Psalm 90", "1 Chronicles 17:16"]);
+  });
+});
+
+describe("the whole Bible", () => {
+  const total = (books: string[]) => books.reduce((n, b) => n + BOOK_CHAPTERS[b], 0);
+
+  it("counts every book's chapters, in Hebrew numbering for the Hebrew Bible", () => {
+    expect(Object.keys(BOOK_CHAPTERS).sort()).toEqual([...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS, ...APOCRYPHA_BOOKS].sort());
+    expect(total(TANAKH_BOOKS)).toBe(929);
+    expect(total(NEW_TESTAMENT_BOOKS)).toBe(260);
+    expect(BOOK_CHAPTERS.Joel).toBe(4);
+    expect(BOOK_CHAPTERS.Malachi).toBe(3);
+    expect(BOOK_CHAPTERS.Psalms).toBe(150);
+  });
+
+  it("knows which part of the Bible a book is in", () => {
+    expect(scriptureCorpus("Psalms")).toBe("tanakh");
+    expect(scriptureCorpus("Luke")).toBe("new_testament");
+    expect(scriptureCorpus("Sirach")).toBe("apocrypha");
+    expect(scriptureCorpus("Masnavi")).toBeNull();
+    expect(scriptureBookFromSlug("wisdom-of-solomon")).toBe("Wisdom of Solomon");
+  });
+});
+
+describe("songSourceRefs", () => {
+  it("lists a song's own references with its words', quoted first, the song's own first on a tie", () => {
+    const own = [{ book: "Luke", chapter_start: 1, verse_start: 46, relation: "paraphrase", from: "song" }];
+    const text = [
+      { book: "Luke", chapter_start: 1, verse_start: 46, relation: "paraphrase", from: "text" },
+      { book: "Psalms", chapter_start: 90, verse_start: null, relation: "quoted", from: "text" },
+    ];
+    expect(songSourceRefs(own, text).map((r) => `${r.book} ${r.from}`)).toEqual(["Psalms text", "Luke song", "Luke text"]);
+    const isaiah = [{ book: "Isaiah", chapter_start: 40, verse_start: 31, relation: "metrical", from: "song" }];
+    const psalm = [{ book: "Psalms", chapter_start: 90, verse_start: null, relation: "metrical", from: "text" }];
+    expect(songSourceRefs(isaiah, psalm).map((r) => r.book)).toEqual(["Isaiah", "Psalms"]);
+    expect(songSourceRefs(null, undefined)).toEqual([]);
+  });
+});
+
+describe("scriptureSearchText", () => {
+  it("lets a reference be found as Psalm or Psalms, with or without the chapter", () => {
+    const text = scriptureSearchText([{ book: "Psalms", chapter_start: 121, verse_start: null }]).toLowerCase();
+    for (const q of ["psalm", "psalms", "psalm 121", "psalms 121"]) expect(text).toContain(q);
   });
 });

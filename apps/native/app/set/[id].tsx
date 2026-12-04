@@ -16,7 +16,6 @@ import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRow
 import SubmitMissingSong from '@/components/SubmitMissingSong';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
-import UgBackTip from '@/components/UgBackTip';
 import { ensureLeadVoice } from '@/lib/leadVoice';
 import SongRowTitle, { type SongRowCard } from '@/components/SongRowTitle';
 import SetSongRow, { type Participant, type SetSong } from '@/components/SetSongRow';
@@ -597,7 +596,7 @@ export default function SetDetailScreen() {
   // on the local `id` instead of trusting payload.old.
   useEffect(() => {
     if (!id) return;
-    const bySong = 'id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, card, song_productions(productions(name)), chord_chart_url, tonality)';
+    const bySong = 'id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, card, song_productions(productions(name)), chord_chart_url, score_url, tonality)';
     const sortByPosition = (rows: SetSong[]) => [...rows].sort((a, b) => a.position - b.position);
 
     const channel = supabase
@@ -721,7 +720,7 @@ export default function SetDetailScreen() {
         .single(),
       supabase
         .from('set_songs')
-        .select('id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, song_productions(productions(name)), chord_chart_url, tonality)')
+        .select('id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, song_productions(productions(name)), chord_chart_url, score_url, tonality)')
         .eq('set_id', id)
         .order('position', { ascending: true }),
       user
@@ -1235,7 +1234,6 @@ export default function SetDetailScreen() {
           </View>
         )}
 
-        {songs.some((s) => s.songs.chord_chart_url) && <UgBackTip />}
 
         {songs.length === 0 ? (
           <View className="flex-1 items-center justify-center py-20 px-8">

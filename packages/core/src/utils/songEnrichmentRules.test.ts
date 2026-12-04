@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decideEnrichment, verifiedFirstLine, withoutMisfitForms, type EnrichmentSources, type ModelAnswer } from "./songEnrichmentRules";
+import { decideEnrichment, fallbackGenres, isAdLib, verifiedFirstLine, withoutMisfitForms, type EnrichmentSources, type ModelAnswer } from "./songEnrichmentRules";
 
 const base = (over: Partial<EnrichmentSources> = {}): EnrichmentSources => ({
   gpt: null, claude: null, musicbrainz: null, spotifyReleaseYear: null, lyrics: null, ...over,
@@ -35,6 +35,17 @@ describe("decideEnrichment — year written and songwriters", () => {
   it("otherwise needs both models to name the same writers", () => {
     expect(decideEnrichment(base({ gpt: { composers: hi(["A", "B"]) }, claude: { composers: hi(["B", "A"]) } })).composers).toEqual(["A", "B"]);
     expect(decideEnrichment(base({ gpt: { composers: hi(["A"]) }, claude: { composers: hi(["C"]) } })).composers).toBeUndefined();
+  });  it("keeps the writers typed when adding only once a source credits them, in the source's spelling", () => {
+    const mb = { recordingYear: null, composers: ["Mara Quill"], lyricists: ["Tobin Reed"] };
+    const d = decideEnrichment(base({ musicbrainz: mb, writersHint: ["mara quill"] }));
+    expect(d.composers).toEqual(["Mara Quill"]);
+    expect(d.lyricists).toEqual(["Tobin Reed"]);
+    expect(decideEnrichment(base({ nli: { composers: ["Ada Fenn"] }, writersHint: ["Ada Fenn"] })).composers).toEqual(["Ada Fenn"]);
+  });
+  it("never saves typed writers no source names: the sources' writers win", () => {
+    expect(decideEnrichment(base({ writersHint: ["Mara Quill"] })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ musicbrainz: { recordingYear: null, composers: ["Ada Fenn"], lyricists: [] }, writersHint: ["Mara Quill"] })).composers).toEqual(["Ada Fenn"]);
+    expect(decideEnrichment(base({ gpt: { composers: hi(["A"]) }, claude: { composers: hi(["A"]) }, writersHint: ["Mara Quill"] })).composers).toEqual(["A"]);
   });
 });
 
@@ -50,6 +61,14 @@ describe("decideEnrichment — tags and musical fields", () => {
     expect(d.themes).toBeUndefined();
   });
 
+  it("drops a parent beside its child before the cap, so the child's place isn't lost", () => {
+    const d = decideEnrichment(base({
+      gpt: { genres: hi(["R&B", "Soul", "Motown"]), communities: hi(["Christian", "Evangelical"]) },
+      claude: { genres: hi(["Soul", "R&B"]), communities: hi(["Christian", "Evangelical"]) },
+    }));
+    expect(d.genres).toEqual(["Soul", "Motown"]);
+    expect(d.communities).toEqual(["Evangelical"]);
+  });
   it("caps genres and themes at 3 from the approved lists, shared picks first", () => {
     const d = decideEnrichment(base({ gpt: { genres: hi(["Rock", "Pop", "Soul", "Funk"]), themes: hi(["Love", "Made Up Theme"]) }, claude: { genres: hi(["Soul"]), themes: hi(["Love"]) } }));
     expect(d.genres).toEqual(["Soul", "Rock", "Pop"]);
@@ -93,14 +112,6 @@ describe("decideEnrichment — lyrics", () => {
     expect(decideEnrichment(base({ gpt: { first_line: hi("Gosto muito de te ver") }, claude: { first_line: hi("Gosto muito de você") } })).first_line).toBeUndefined();
     expect(decideEnrichment(base({ gpt: { first_line: hi("Have you seen the ghost of John?") }, claude: { first_line: hi("Have you seen the ghost of John") } })).first_line).toBe("Have you seen the ghost of John?");
   });
-  it("falls back to the lyrics' own first line, unless it's only vocables", () => {
-    const firstLine = (top: string) => decideEnrichment(base({ lyrics: `${top}\nAnd the land is dark` })).first_line;
-    expect(firstLine("When the night has come, my love")).toBe("When the night has come, my love");
-    expect(firstLine("Ooh, mm-hmm, la la la, whoa oh yeah")).toBeUndefined();
-    expect(firstLine("Mmmm hmmm, ahmm, nanana, hey hey")).toBeUndefined();
-    expect(firstLine("Oh yeah, ohh yeah, oh oh oh oh")).toBe("Oh yeah, ohh yeah, oh oh oh oh");
-    expect(firstLine("Mmh mmh mmh mmh mmh mmh mmh")).toBe("Mmh mmh mmh mmh mmh mmh mmh");
-  });
   it("finishes quickly on a long run of vocable-like letters", () => {
     for (const top of ["m" + "mm".repeat(50_000), "h" + "mahm".repeat(50_000), "a" + "hmm".repeat(50_000), "mm".repeat(50_000) + "x"]) {
       const start = performance.now();
@@ -130,6 +141,54 @@ describe("decideEnrichment — a recording artist who wrote the song", () => {
   });
 });
 
+describe("decideEnrichment — traditional songs", () => {
+  it("takes Traditional when both models are fairly sure of it", () => {
+    const d = decideEnrichment(base({ gpt: { composers: med(["Traditional"]) }, claude: { composers: hi(["Traditional"]) } }));
+    expect(d.composers).toEqual(["Traditional"]);
+    expect(d.lyricists).toEqual(["Traditional"]);
+  });
+  it("keeps the words blank when a model names who wrote them", () => {
+    const d = decideEnrichment(base({ gpt: { composers: hi(["Traditional"]), lyricists: med(["Rory Cooney"]) }, claude: { composers: med(["Traditional"]) } }));
+    expect(d.composers).toEqual(["Traditional"]);
+    expect(d.lyricists).toBeUndefined();
+  });
+  it("still needs both models, each at least fairly sure, and nobody else named", () => {
+    expect(decideEnrichment(base({ gpt: { composers: hi(["Traditional"]) }, claude: { composers: { v: ["Traditional"], c: "low" as const } } })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ gpt: { composers: hi(["Traditional"]) }, claude: null })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ gpt: { composers: med(["Traditional"]) }, claude: { composers: med(["Traditional", "Abraham Zevi Idelsohn"]) } })).composers).toBeUndefined();
+  });
+});
+
+describe("decideEnrichment — MusicBrainz's writers on their own", () => {
+  const mb = (composers: string[], lyricists: string[] = []) => ({ recordingYear: null, composers, lyricists });
+  it("takes them when no model knows the writers", () => {
+    const d = decideEnrichment(base({ musicbrainz: mb(["Joe Dart", "Cory Wong"]) }));
+    expect(d.composers).toEqual(["Joe Dart", "Cory Wong"]);
+    expect(d.lyricists).toBeUndefined();
+  });
+  it("takes its lyricists only when it names them", () => {
+    const d = decideEnrichment(base({ claude: { composers: { v: ["Someone Else"], c: "low" as const } }, musicbrainz: mb(["Jack Stratton"], ["Jack Stratton"]) }));
+    expect(d.composers).toEqual(["Jack Stratton"]);
+    expect(d.lyricists).toEqual(["Jack Stratton"]);
+  });
+  it("takes them when a fairly sure model names one of them", () => {
+    expect(decideEnrichment(base({ gpt: { composers: med(["Cory Wong"]) }, musicbrainz: mb(["Marti Fischer", "Cory Wong"]) })).composers).toEqual(["Marti Fischer", "Cory Wong"]);
+  });
+  it("leaves them out when a fairly sure model names someone else or calls it Traditional", () => {
+    expect(decideEnrichment(base({ gpt: { composers: med(["Alan Price"]) }, musicbrainz: mb(["Eric Burdon"]) })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ claude: { composers: med(["Traditional"]) }, musicbrainz: mb(["Alan Price"]) })).composers).toBeUndefined();
+    expect(decideEnrichment(base({ musicbrainz: mb(["Traditional"]) })).composers).toBeUndefined();
+  });
+});
+
+describe("decideEnrichment — forms enrichment never picks", () => {
+  it("leaves Ballad out even when both models name it", () => {
+    const d = decideEnrichment(base({ gpt: { forms: hi(["Ballad", "Drinking song"]) }, claude: { forms: hi(["Ballad", "Drinking song"]) } }));
+    expect(d.forms).toEqual(["Drinking song"]);
+    expect(decideEnrichment(base({ gpt: { forms: hi(["Ballad"]) }, claude: { forms: hi(["Ballad"]) } })).forms).toBeUndefined();
+  });
+});
+
 describe("withoutMisfitForms", () => {
   it("drops Hymn and Worship song from spirituals only", () => {
     expect(withoutMisfitForms(["Hymn", "Worship song", "Call and response"], ["Spiritual"])).toEqual(["Call and response"]);
@@ -150,5 +209,68 @@ describe("verifiedFirstLine", () => {
     expect(verifiedFirstLine(answer, [{ url: "x", cited_text: "Ezekiel saw de wheel" }])).toBeNull();
     expect(verifiedFirstLine({ first_line: "Chorus: Ezekiel saw the wheel" }, [{ url: "x", cited_text: "Chorus: Ezekiel saw the wheel" }])).toBeNull();
     expect(verifiedFirstLine({ first_line: "Ezekiel" }, [{ url: "x", cited_text: "Ezekiel" }])).toBeNull();
+  });
+});
+
+describe("decideEnrichment — composers the National Library of Israel credits", () => {
+  const disagree = { gpt: { composers: hi(["Nurit Hirsh"]) }, claude: { composers: hi(["Debbie Friedman"]) } };
+
+  it("takes the model's composer the library credits on the song, in Hebrew", () => {
+    expect(decideEnrichment(base({ ...disagree, nli: { composers: ["נורית הירש"] } })).composers).toEqual(["Nurit Hirsh"]);
+  });
+
+  it("counts a model only fairly sure of it once the library agrees", () => {
+    expect(decideEnrichment(base({ gpt: { composers: med(["Flory Jagoda"]) }, claude: null, nli: { composers: ["Flory Jagoda"] } })).composers)
+      .toEqual(["Flory Jagoda"]);
+  });
+
+  it("names no composer when the models disagree and the library credits neither", () => {
+    expect(decideEnrichment(base(disagree)).composers).toBeUndefined();
+    expect(decideEnrichment(base({ ...disagree, nli: { composers: ["Shlomo Carlebach"] } })).composers).toBeUndefined();
+  });
+});
+
+describe("isAdLib", () => {
+  it("knows a line of sounds sung without words", () => {
+    expect(isAdLib("Huh, yeah, woo, hey, huh")).toBe(true);
+    expect(isAdLib("Ooh-ooh, uh-huh, mmm-hmm")).toBe(true);
+    expect(isAdLib("Whoa-oh-oh (for the longest-)")).toBe(true);
+    expect(isAdLib("Hoo-ooh-ooh-ooh-hoo, hoo-ooh-ooh-ooh-hoo")).toBe(true);
+    expect(isAdLib("Oh, what a beautiful morning")).toBe(false);
+    expect(isAdLib("Hey Jude, don't make it bad")).toBe(false);
+  });
+});
+
+describe("decideEnrichment — a first line from lyrics alone", () => {
+  const lyrics = (opening: string) => `${opening}\nClock strikes upon the hour and the sun begins to fade\nStill enough time to figure out`;
+
+  it("skips an opening ad-lib for the first sung line", () => {
+    expect(decideEnrichment(base({ lyrics: lyrics("Huh, yeah, woo, hey, huh") })).first_line)
+      .toBe("Clock strikes upon the hour and the sun begins to fade");
+    expect(decideEnrichment(base({ lyrics: lyrics("Whoa-oh-oh (for the longest-)") })).first_line)
+      .toBe("Clock strikes upon the hour and the sun begins to fade");
+  });
+
+  it("still takes a model's line confirmed after the ad-lib", () => {
+    expect(decideEnrichment(base({ lyrics: lyrics("Ooh-ooh, uh-huh, mmm-hmm"), gpt: { first_line: hi("Clock strikes upon the hour") } })).first_line)
+      .toBe("Clock strikes upon the hour");
+  });
+});
+
+describe("decideEnrichment — a low-confidence composer the library credits", () => {
+  it("counts once the National Library of Israel credits the same person", () => {
+    const low = { gpt: { composers: hi(["Traditional"]) }, claude: { composers: { v: ["Israel Goldfarb"], c: "low" as const } } };
+    expect(decideEnrichment(base({ ...low, nli: { composers: ["Israel Goldfarb"] } })).composers).toEqual(["Israel Goldfarb"]);
+    expect(decideEnrichment(base(low)).composers).toBeUndefined();
+  });
+});
+
+describe("fallbackGenres", () => {
+  it("gives a faith community's song with no agreed genre the umbrella Sacred", () => {
+    expect(fallbackGenres([], ["Jewish"])).toEqual(["Sacred"]);
+  });
+  it("keeps a decided genre, and gives none without a confirmed community", () => {
+    expect(fallbackGenres(["Contemporary Jewish"], ["Jewish"])).toEqual(["Contemporary Jewish"]);
+    expect(fallbackGenres([], [])).toEqual([]);
   });
 });

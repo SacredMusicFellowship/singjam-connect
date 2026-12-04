@@ -1,4 +1,4 @@
-import type { CardLine } from "@singjam/core";
+import { scriptureCorpus, type CardLine } from "@singjam/core";
 type Named = { id: string; name: string };
 type Recording = { id: string; year: number | null; youtube_url: string | null; spotify_url?: string | null };
 type PendingRecording = { name: string; year: number | null; spotify_url: string | null };
@@ -13,6 +13,8 @@ export type SongForm = {
   notesSource?: "wikipedia" | "ai";
   geniusUrl: string;
   chordChartUrl: string;
+  scoreUrl: string;
+  translationUrl: string;
   year: string;
   yearWritten: string;
   tonalities: string[];
@@ -29,6 +31,8 @@ export type SongForm = {
   forms: string[];
   occasions: string[];
   communities: string[];
+  modes?: string[];
+  rhythms?: string[];
   composers: Iterable<string>;
   lyricists: Iterable<string>;
   pendingComposerNames: string[];
@@ -41,6 +45,13 @@ export type SongForm = {
   pendingProductionNames: string[];
   productionYears: Record<string, string>;
   hadRecordingArtists: boolean;
+  // Scripture the song sets itself (song_sources, migration 260); left alone when absent.
+  sources?: SongSource[];
+};
+
+type SongSource = {
+  corpus?: string | null; book: string | null; chapter_start: number | null; verse_start: number | null;
+  chapter_end?: number | null; verse_end?: number | null; citation?: string | null; relation?: string | null;
 };
 
 function parseYear(v: string | undefined): number | null {
@@ -75,6 +86,8 @@ export function songSavePayload(form: SongForm, lookups: { people: Named[]; arti
       notes: form.notes,
       genius_url: form.geniusUrl,
       chord_chart_url: form.chordChartUrl,
+      score_url: form.scoreUrl,
+      translation_url: form.translationUrl,
       year: parseYear(form.year),
       year_written: parseYear(form.yearWritten),
       tonality: form.tonalities.join(", "),
@@ -94,6 +107,8 @@ export function songSavePayload(form: SongForm, lookups: { people: Named[]; arti
       form: form.forms,
       occasion: form.occasions,
       community: form.communities,
+      ...(form.modes ? { mode: form.modes } : {}),
+      ...(form.rhythms ? { rhythm: form.rhythms } : {}),
     },
     composer_ids: composerIds,
     composer_names: form.pendingComposerNames.map(personName),
@@ -119,5 +134,11 @@ export function songSavePayload(form: SongForm, lookups: { people: Named[]; arti
       ...[...form.productions].map((id) => ({ id, year: parseYear(form.productionYears[id]) })),
       ...form.pendingProductionNames.map((name) => ({ id: null, name, year: parseYear(form.productionYears[`new:${name}`]) })),
     ],
+    ...(form.sources ? {
+      sources: form.sources.map((r) => ({
+        corpus: r.corpus ?? (r.book ? scriptureCorpus(r.book) : null) ?? "other", book: r.book, chapter_start: r.chapter_start, verse_start: r.verse_start,
+        chapter_end: r.chapter_end ?? null, verse_end: r.verse_end ?? null, citation: r.citation ?? null, relation: r.relation ?? "quoted",
+      })),
+    } : {}),
   };
 }

@@ -80,12 +80,23 @@ jobs:
           if [ -z "$changed" ] || [ "$code" -gt 0 ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
 
   e2e:
-    name: Local Supabase, RLS and Playwright
+    # The suite is split across four runners that each start their own Supabase and dev server,
+    # so a PR waits for a quarter of the tests instead of all of them.
+    name: Local Supabase, RLS and Playwright (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
+      # Supabase's ports (54320–54329, supabase/config.toml) sit inside Linux's range for outgoing
+      # connections' local ports, so a download in an earlier step could hold one when the database
+      # starts ("failed to bind host port 0.0.0.0:54322: address already in use"). Reserve them first.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -111,6 +122,7 @@ jobs:
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
 
       - name: RLS tests
+        if: matrix.shard == 1
         run: npm run test:rls
 
       - name: Cache Playwright browsers
@@ -119,18 +131,62 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: npx playwright install chromium webkit
         working-directory: apps/web
+      # The browsers' system libraries come from the runner's Ubuntu mirror, which sometimes slows to
+      # minutes per package (#534, #538, #543: a whole shard spent here without running a test). The
+      # downloaded packages are cached between runs, so apt downloads only what changed since; once
+      # warm, the mirror is used only for its package lists, which are quick. Each attempt still gets
+      # 6 minutes, and timeout runs as root so a timed-out attempt stops apt-get too, not only npx:
+      # otherwise apt-get keeps the package lock and every later attempt fails on it (#534).
+      - name: Name the system library packages cache
+        id: apt-cache
+        run: echo "prefix=apt-debs-$(. /etc/os-release && echo "$ID-$VERSION_ID")-$(dpkg --print-architecture)-" >> "$GITHUB_OUTPUT"
+      - name: Restore the browsers' system library packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: ${{ steps.apt-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          restore-keys: ${{ steps.apt-cache.outputs.prefix }}
+      - name: Install the browsers' system libraries
+        id: apt-install
+        working-directory: apps/web
+        run: |
+          echo 'Acquire::http::Timeout "30"; Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/99-ci-retries
+          echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99-ci-keep-debs
+          sudo rm -f /etc/apt/apt.conf.d/docker-clean
+          mkdir -p ~/apt-debs
+          sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+          ls ~/apt-debs | sort > /tmp/apt-debs-before
+          installed=0
+          for attempt in 1 2 3; do
+            if sudo env "PATH=$PATH" timeout --kill-after=20s 6m npx playwright install-deps chromium webkit; then installed=1; break; fi
+            echo "::warning::Attempt $attempt to install the browsers' system libraries failed or timed out"
+            sudo dpkg --configure -a || true
+          done
+          # Keep what was downloaded, even after a failed attempt, so the next run starts further along.
+          # autoclean drops versions the mirror no longer has, so the cache doesn't grow forever.
+          sudo apt-get autoclean -qq || true
+          rm -f ~/apt-debs/*.deb
+          cp /var/cache/apt/archives/*.deb ~/apt-debs/ 2>/dev/null || true
+          if ls ~/apt-debs | sort | cmp -s - /tmp/apt-debs-before; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          [ "$installed" = 1 ]
+      - name: Save the browsers' system library packages
+        if: ${{ !cancelled() && steps.apt-install.outputs.changed == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: ${{ steps.apt-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
 
       - name: Playwright
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/4
         working-directory: apps/web
 
       - name: Upload the Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             apps/web/e2e/.report
             apps/web/e2e/.results

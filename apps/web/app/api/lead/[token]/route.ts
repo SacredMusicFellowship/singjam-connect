@@ -20,7 +20,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   }
 
   if (action === "withdraw") {
-    await removeJamLeader(admin, leader, { notifyHost: true });
+    await removeJamLeader(admin, leader, { removedBy: "self" });
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });

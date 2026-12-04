@@ -39,6 +39,7 @@ describe("seed against the migrated schema", () => {
       ["public.profiles", scenario.profiles.length],
       ["public.songs", scenario.songs.length],
       ["public.song_composers", scenario.songComposers.length],
+      ["public.song_lyricists", scenario.songLyricists.length],
       ["public.song_tags", scenario.songTags.length],
       ["public.user_songs", scenario.userSongs.length],
       ["public.jams", scenario.jams.length],
@@ -61,6 +62,11 @@ describe("seed against the migrated schema", () => {
     const { rows } = await db.query<{ id: string; slug: string }>("select id, slug from public.songs");
     const stored = new Map(rows.map((r) => [r.id, r.slug]));
     for (const song of scenario.songs) expect(stored.get(song.id)).toBe(song.slug);
+  });
+
+  it("spells the Turkish dotless ı as i in slugs (migration 258)", async () => {
+    const { rows } = await db.query<{ slug: string }>(`select public.tag_slug('Niyazi Mısri') as slug`);
+    expect(rows[0].slug).toBe("niyazi-misri");
   });
 
   it("tags every song and jam with tags from the vocabulary", async () => {

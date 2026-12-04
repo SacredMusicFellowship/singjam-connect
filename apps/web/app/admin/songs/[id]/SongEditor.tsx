@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import CatalogLinkField from "@/components/catalog/CatalogLinkField";
+import ScriptureSourceForm from "@/components/catalog/ScriptureSourceForm";
 import { createText, createTune } from "@/components/catalog/catalogWrites";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { songSavePayload } from "@/lib/songSavePayload";
-import { closestArtist, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef } from "@singjam/core";
+import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef, formatSourceRef, scriptureSearchText, songSourceRefs, sortSources } from "@singjam/core";
 import {
   DndContext,
   PointerSensor,
@@ -75,7 +76,8 @@ type Song = {
   notes_source: "wikipedia" | "ai" | null;
   genius_url: string | null;
   chord_chart_url: string | null;
-  youtube_url: string | null;
+  score_url: string | null;
+  translation_url: string | null;
   year: number | null;
   year_written: number | null;
   tonality: string | null;
@@ -93,6 +95,7 @@ type Song = {
   song_recording_artists: { artist_id: string; year: number | null; position: number | null; youtube_url: string | null; spotify_url: string | null }[];
   song_alternate_titles: AltTitle[];
   song_productions: { production_id: string }[];
+  song_sources?: SourceRef[];
   enrichment_proposal?: Proposal | null;
 };
 
@@ -116,7 +119,9 @@ type Props = {
   allForms: Lookup[];
   allOccasions: Lookup[];
   allCommunities: Lookup[];
-  allTexts: { id: string; title: string; slug: string }[];
+  allModes: Lookup[];
+  allRhythms: Lookup[];
+  allTexts: { id: string; title: string; slug: string; text_sources?: SourceRef[] }[];
   allTunes: { id: string; slug: string; tune_label: string }[];
   allPeople: Lookup[];
   allArtists: Lookup[];
@@ -124,6 +129,15 @@ type Props = {
   basePath: string;
   isAdmin: boolean;
 };
+
+function webHref(raw: string): string | null {
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 function toSet(ids: string[]) {
   return new Set(ids);
@@ -138,6 +152,8 @@ export default function SongEditor({
   allForms,
   allOccasions,
   allCommunities,
+  allModes,
+  allRhythms,
   allTexts: initialTexts,
   allTunes: initialTunes,
   allPeople,
@@ -163,6 +179,11 @@ export default function SongEditor({
     : song?.notes_source && notes === (song.notes ?? "") ? song.notes_source : null;
   const [geniusUrl, setGeniusUrl] = useState(song?.genius_url ?? "");
   const [chordChartUrl, setChordChartUrl] = useState(song?.chord_chart_url ?? "");
+  const [scoreUrl, setScoreUrl] = useState(song?.score_url ?? "");
+  const [translationUrl, setTranslationUrl] = useState(song?.translation_url ?? "");
+  // Preview links only for web addresses, never a typed javascript: link.
+  const scoreHref = webHref(scoreUrl);
+  const translationHref = webHref(translationUrl);
   const [year, setYear] = useState(song?.year?.toString() ?? "");
   const [yearWritten, setYearWritten] = useState(song?.year_written?.toString() ?? "");
   const [tonalities, setTonalities] = useState<string[]>(() =>
@@ -180,16 +201,11 @@ export default function SongEditor({
   const [tuneId, setTuneId] = useState<string>(song?.tune_id ?? "");
   const [allTexts, setAllTexts] = useState(initialTexts);
   const [allTunes, setAllTunes] = useState(initialTunes);
-  // The text's first quoted source, which a card without a named tune shows.
-  const [textSource, setTextSource] = useState<SourceRef | null>(null);
-  useEffect(() => {
-    if (!textId) { setTextSource(null); return; }
-    let live = true;
-    supabase.from("text_sources").select("corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation")
-      .eq("text_id", textId).neq("relation", "inspired").order("id")
-      .then(({ data }) => { if (live) setTextSource(((data ?? []) as SourceRef[])[0] ?? null); });
-    return () => { live = false; };
-  }, [textId, supabase]);
+  // Scripture the song sets itself (migration 260), and the scripture its text sets.
+  const [sources, setSources] = useState<SourceRef[]>(song?.song_sources ?? []);
+  const textSources = allTexts.find((t) => t.id === textId)?.text_sources ?? [];
+  // The source a card without a named tune shows: the song's own or its text's.
+  const cardSource = songSourceRefs(sources, textSources).find((r) => r.relation !== "inspired") ?? null;
 
   const initialComposerIds = song?.song_composers.map((x) => x.person_id) ?? [];
   const initialLyricistIds = song?.song_lyricists.map((x) => x.person_id) ?? [];
@@ -232,6 +248,8 @@ export default function SongEditor({
   const [forms, setForms] = useState<string[]>(() => songTagNames(song?.song_tags, "form", "general"));
   const [occasions, setOccasions] = useState<string[]>(() => songTagNames(song?.song_tags, "occasion", "general"));
   const [communities, setCommunities] = useState<string[]>(() => songTagNames(song?.song_tags, "community", "general"));
+  const [maqams, setMaqams] = useState<string[]>(() => songTagNames(song?.song_tags, "mode", "general").slice(0, 1));
+  const [usuls, setUsuls] = useState<string[]>(() => songTagNames(song?.song_tags, "rhythm", "general").slice(0, 1));
 
   // Alternate titles
   const [altTitles, setAltTitles] = useState<AltTitle[]>(song?.song_alternate_titles ?? []);
@@ -315,7 +333,7 @@ export default function SongEditor({
     recordingArtists: recordingArtists.map((r, i) => ({ name: allArtists.find((a) => a.id === r.id)?.name ?? "", year: r.year, position: i })).filter((r) => r.name),
     identity: {
       tune: allTunes.find((t) => t.id === tuneId)?.tune_label ?? null,
-      source: textSource,
+      source: cardSource,
       first_line: firstLine || null,
       hook: hook || null,
       // Where a traditional song comes from, as last saved (song_origins, migration 233).
@@ -334,10 +352,10 @@ export default function SongEditor({
   });
 
   const formSnapshot = JSON.stringify([
-    title, displayArtist, firstLine, hook, notes, geniusUrl, chordChartUrl, year, yearWritten, tonalities, meters, vibe,
+    title, displayArtist, firstLine, hook, notes, geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, tonalities, meters, vibe,
     [...composers], [...lyricists], pendingComposerNames, pendingLyricistNames, recordingArtists, pendingRecordingArtists,
     isFromProduction, [...productions], pendingProductionNames, productionYears, genres, themes, cultures, languages,
-    forms, occasions, communities, composerTraditionalCulture, lyricistTraditionalCulture, cardLine, textId, tuneId,
+    forms, occasions, communities, maqams, usuls, composerTraditionalCulture, lyricistTraditionalCulture, cardLine, textId, tuneId, sources,
   ]);
   const [savedSnapshot, setSavedSnapshot] = useState(formSnapshot);
 
@@ -538,7 +556,7 @@ export default function SongEditor({
       const tune = aiSuggestions.tune;
       if (accept("tune") && tune) {
         const found = allTunes.find((t) => same(t.tune_label, tune.name))
-          ?? await createTune({ name: tune.name, composers: tune.composers }, allPeople);
+          ?? await createTune({ name: tune.name, composers: tune.composers, arrangers: tune.arrangers }, allPeople);
         if (!allTunes.some((t) => t.id === found.id)) setAllTunes((prev) => [...prev, found]);
         setTuneId(found.id);
       }
@@ -588,6 +606,14 @@ export default function SongEditor({
       setError("Title is required.");
       return;
     }
+    if (scoreUrl.trim() && !isScoreUrl(scoreUrl)) {
+      setError("Score links need to be a Dil Beyti, Hymnary, IMSLP, CPDL or MuseScore page, or a PDF.");
+      return;
+    }
+    if (translationUrl.trim() && !/^https?:\/\/\S+$/i.test(translationUrl.trim())) {
+      setError("The translation link needs to be a web address starting with https://.");
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -609,11 +635,12 @@ export default function SongEditor({
         p: songSavePayload(
           {
             title, displayArtist, firstLine, hook, notes, notesSource: appliedNotes && notes === appliedNotes.text ? appliedNotes.source : undefined,
-            geniusUrl, chordChartUrl, year, yearWritten, tonalities, meters, vibe, knownByRecording, cardLine, textId, tuneId,
-            genres, themes, languages, cultures, forms, occasions, communities, composers, lyricists, pendingComposerNames, pendingLyricistNames,
+            geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, tonalities, meters, vibe, knownByRecording, cardLine, textId, tuneId,
+            genres, themes, languages, cultures, forms, occasions, communities, modes: maqams, rhythms: usuls, composers, lyricists, pendingComposerNames, pendingLyricistNames,
             composerTraditionalCulture, lyricistTraditionalCulture, recordingArtists, pendingRecordingArtists,
             productions, pendingProductionNames, productionYears,
             hadRecordingArtists: (song?.song_recording_artists.length ?? 0) > 0,
+            sources,
           },
           { people: allPeople, artists: allArtists },
         ),
@@ -691,7 +718,7 @@ export default function SongEditor({
 
       {suggesting && (
         <div role="status" className="rounded-xl border border-violet-200 bg-violet-50 px-5 py-4 text-sm text-violet-800">
-          Checking GPT, Claude, MusicBrainz, LRCLIB, Wikipedia and Genius — usually about 20 seconds. You can keep editing meanwhile.
+          Checking GPT, Claude, MusicBrainz, LRCLIB, Wikipedia, Wikidata and Genius — usually about 20 seconds. You can keep editing meanwhile.
         </div>
       )}
 
@@ -868,7 +895,20 @@ export default function SongEditor({
           onYoutubeUrlChange={(id, url) => setRecordingArtists((prev) => prev.map((e) => e.id === id ? { ...e, youtube_url: url } : e))}
           onSpotifyUrlChange={(id, url) => setRecordingArtists((prev) => prev.map((e) => e.id === id ? { ...e, spotify_url: url } : e))}
           onReorder={setRecordingArtists}
-          onAddNew={(name) => { if (!pendingRecordingArtists.find((r) => r.name === name)) setPendingRecordingArtists((prev) => [...prev, { name, year: null, spotify_url: null }]); }}
+          onAddNew={async (typed) => {
+            // Stored as we already spell them, else Spotify's spelling, else tidied.
+            const res = await fetch("/api/artists/resolve", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: typed }),
+            }).catch(() => null);
+            const { id, name }: { id: string | null; name: string } = res?.ok ? await res.json() : { id: null, name: typed };
+            if (id && allArtists.some((a) => a.id === id)) {
+              setRecordingArtists((prev) => prev.some((e) => e.id === id) ? prev : [...prev, { id, year: null, youtube_url: null }]);
+              return;
+            }
+            setPendingRecordingArtists((prev) => prev.some((r) => r.name.toLowerCase() === name.toLowerCase()) ? prev : [...prev, { name, year: null, spotify_url: null }]);
+          }}
           pendingItems={pendingRecordingArtists}
           onRemovePending={(name) => setPendingRecordingArtists((prev) => prev.filter((r) => r.name !== name))}
         />
@@ -926,6 +966,9 @@ export default function SongEditor({
         <div className="grid gap-4 sm:grid-cols-2">
           <TagPillsField label="Tonality" value={tonalities} onChange={setTonalities} suggestions={TONALITY_OPTIONS} allowNew placeholder="Search tonality…" />
           <TagPillsField label="Meter" value={meters} onChange={setMeters} suggestions={METER_OPTIONS} placeholder="Search meter…" />
+          {/* One of each per song (Asana 1220646543286091): picking another replaces it. */}
+          <TagPillsField label="Maqam" value={maqams} onChange={(v) => setMaqams(v.slice(-1))} suggestions={allModes.map((m) => m.name)} placeholder="Search maqams, ragas, modes…" />
+          <TagPillsField label="Usul" value={usuls} onChange={(v) => setUsuls(v.slice(-1))} suggestions={allRhythms.map((r) => r.name)} placeholder="Search usuls and rhythms…" />
         </div>
 
         <div>
@@ -986,6 +1029,30 @@ export default function SongEditor({
             )}
           </div>
         </Field>
+        <Field label="Score URL">
+          <div className="flex gap-2">
+            <input value={scoreUrl} onChange={(e) => setScoreUrl(e.target.value)}
+              className="input flex-1" placeholder="https://dilbeyti.com/… · hymnary.org · imslp.org · a PDF" />
+            {scoreHref && (
+              <a href={scoreHref} target="_blank" rel="noopener noreferrer"
+                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600 shrink-0">
+                ↗
+              </a>
+            )}
+          </div>
+        </Field>
+        <Field label="Translation URL">
+          <div className="flex gap-2">
+            <input value={translationUrl} onChange={(e) => setTranslationUrl(e.target.value)}
+              className="input flex-1" placeholder="A translation of the words elsewhere" />
+            {translationHref && (
+              <a href={translationHref} target="_blank" rel="noopener noreferrer"
+                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600 shrink-0">
+                ↗
+              </a>
+            )}
+          </div>
+        </Field>
         <Field label="First line">
           <input value={firstLine} onChange={(e) => setFirstLine(e.target.value)}
             className="input" placeholder="First sung line of the song" />
@@ -1009,6 +1076,29 @@ export default function SongEditor({
         <TagPillsField label="Occasions" value={occasions} onChange={setOccasions} suggestions={allOccasions.map((o) => o.name)} allowNew placeholder="Search occasions…" />
         <TagPillsField label="Communities" value={communities} onChange={setCommunities} suggestions={allCommunities.map((c) => c.name)} allowNew placeholder="Search communities…" />
       </section>
+      {/* Scripture */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-slate-700">Scripture</h2>
+        <p className="text-xs text-slate-500">Passages this song sets. Scripture its text sets is added on the text, so every tune of those words shares it.</p>
+        {sources.length > 0 && (
+          <ul className="space-y-1">
+            {sortSources(sources).map((r, i) => (
+              <li key={i} className="flex items-center gap-2 text-sm text-slate-700">
+                {formatSourceRef(r)}
+                <span className="text-slate-400">{r.relation}</span>
+                <button type="button" aria-label={`Remove ${formatSourceRef(r)}`} onClick={() => setSources((prev) => prev.filter((x) => x !== r))} className="text-slate-400 hover:text-red-600">✕</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ScriptureSourceForm onAdd={(r) => setSources((prev) => [...prev, r])} />
+        {textSources.length > 0 && (
+          <p className="text-xs text-slate-500">
+            From its text: {sortSources(textSources).map(formatSourceRef).join(" · ")}
+          </p>
+        )}
+      </section>
+
       {/* Text & tune */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
         <h2 className="text-sm font-semibold text-slate-700">Text &amp; tune</h2>
@@ -1017,7 +1107,11 @@ export default function SongEditor({
           <CatalogLinkField
             kind="text"
             songTitle={title}
-            options={allTexts.map((t) => ({ id: t.id, name: t.title, slug: t.slug }))}
+            options={allTexts.map((t) => ({
+              id: t.id, name: t.title, slug: t.slug,
+              keywords: scriptureSearchText(t.text_sources ?? []),
+              hint: sortSources(t.text_sources ?? []).map(formatSourceRef).filter(Boolean).join(" · ") || undefined,
+            }))}
             value={textId}
             savedValue={song?.text_id ?? ""}
             onChange={setTextId}
@@ -1257,7 +1351,7 @@ function SortableArtistRow({
             onClick={() => onPasteSpotifySave(e.id, pasteSpotifyValue.trim())}
             className="shrink-0 rounded border border-green-400 bg-white px-2 py-1 text-xs text-green-700 hover:bg-green-50 disabled:opacity-40"
           >
-            Save
+            Use
           </button>
         </div>
       )}

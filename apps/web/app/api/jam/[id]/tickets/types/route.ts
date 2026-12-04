@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseFromBearer } from "@/lib/supabase/bearer";
+import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { canManageJam } from "@/lib/jamAuthz";
 
@@ -12,7 +12,7 @@ async function getUser(req: Request) {
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) user = (await supabaseFromBearer(bearer).auth.getUser()).data.user ?? null;
   }
   return user;

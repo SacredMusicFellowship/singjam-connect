@@ -31,7 +31,8 @@ export function knownByRecording(byline: string | null | undefined, displayArtis
 // and `link` the page it opens. People, artists and tags are linked by name
 // (each is unique; see loadBrowseEntity), tunes and texts by slug.
 // `suffix` is plain text after the link, such as a recording's year.
-export type CardCredit = { lead?: string; text: string; suffix?: string; link: { kind: BrowseKind; key: string; traditional?: boolean } | null };
+// `sep` replaces the list's separator before it (" · " between a maqam and its usul).
+export type CardCredit = { lead?: string; text: string; suffix?: string; sep?: string; link: { kind: BrowseKind; key: string; traditional?: boolean } | null };
 
 // What tells a song apart when it isn't known by a recording (migrations 211-212).
 export type CardIdentity = {
@@ -45,7 +46,25 @@ export type CardIdentity = {
   origin?: string | null;
   origin_kind?: string | null;
   origin_key?: string | null;
+  maqam?: string | null;
+  maqam_family?: string | null;
+  usul?: string | null;
+  usul_family?: string | null;
+  poets?: string[] | null;
+  words?: string[] | null;
+  music?: string[] | null;
 } | null | undefined;
+
+// "Maqam: Hicaz · Usul: Sofyan" (migration 256). A family named in the singular
+// leads its value ("Raga: Yaman"); one named in the plural doesn't ("Tone 8").
+// `omitMaqam` leaves the maqam out where it already shows beside a set's key.
+export function songModeCredits(identity: CardIdentity, omitMaqam = false): CardCredit[] {
+  const lead = (family: string | null | undefined) => (family && !family.endsWith("s") ? `${family}: ` : undefined);
+  const out: CardCredit[] = [];
+  if (identity?.maqam && !omitMaqam) out.push({ lead: lead(identity.maqam_family), text: identity.maqam, link: { kind: "mode", key: identity.maqam } });
+  if (identity?.usul) out.push({ lead: lead(identity.usul_family), text: identity.usul, sep: " · ", link: { kind: "rhythm", key: identity.usul } });
+  return out;
+}
 
 // Where a traditional song comes from (song_origins, migration 233): the text
 // after "Traditional · " and the community or culture page it opens.
@@ -122,17 +141,23 @@ export function songCardCredits(o: {
   cultures: string[];
   recordingArtists: { name: string; year: number | null; position?: number | null }[] | null | undefined;
   identity?: CardIdentity;
+  omitMaqam?: boolean;
 }): { writers: CardCredit[]; line: CardCredit[] } {
   const named = o.composers.filter((c) => c.toLowerCase() !== "traditional");
   const traditional = named.length < o.composers.length && !o.identity?.tune;
   const origin = songOrigin({ text: o.identity?.origin, kind: o.identity?.origin_kind, key: o.identity?.origin_key }) ?? cultureOrigin(o.cultures[0]);
-  const writers: CardCredit[] = [
-    ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
-    ...named.map((name): CardCredit => {
-      const w = name.trim().split(" ");
-      return { text: w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : name, link: { kind: "person", key: name } };
-    }),
-  ];
+  // song_cards sends poets for a song in a maqam or an ilahi, credited alone by the full name they're known by.
+  const poets = o.identity?.poets ?? [];
+  const words = o.identity?.words ?? [];
+  const music = o.identity?.music ?? [];
+  const writers: CardCredit[] = poets.length
+    ? poets.map((name): CardCredit => ({ text: name, link: { kind: "person", key: name } }))
+    : words.length && music.length && !sameNames(words, music)
+      ? [...labelled("Words: ", words, ""), ...labelled("Music: ", music, " · ")]
+      : [
+          ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
+          ...named.map(shortCredit),
+        ];
   const recordings = (): CardCredit[] => o.recordingArtists?.length
     ? sortRecordingsByYear(o.recordingArtists).map((a): CardCredit => ({ text: a.name, ...(a.year ? { suffix: ` (${a.year})` } : {}), link: { kind: "artist", key: a.name } }))
     : o.displayArtist?.trim() ? [{ text: o.displayArtist.trim(), link: null }] : [];
@@ -153,10 +178,28 @@ export function songCardCredits(o: {
     case "hook": return { writers, line: one(hookCredit(o.identity)) };
     case "none": return { writers, line: [] };
   }
+  if (o.identity?.maqam || o.identity?.usul) return { writers, line: songModeCredits(o.identity, o.omitMaqam) };
   if (!(o.knownByRecording ?? knownByRecording(o.byline, o.displayArtist))) {
     return { writers, line: one(songCardIdentity(o.identity, o.title)) };
   }
   return { writers, line: recordings() };
+}
+
+// "C. Wesley", or "Trad." for Traditional.
+function shortCredit(name: string): CardCredit {
+  if (name.toLowerCase() === "traditional") return traditionalCredit("Trad.", null);
+  const w = name.trim().split(" ");
+  return { text: w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : name, link: { kind: "person", key: name } };
+}
+
+// A tune's writers apart from its words' (song_cards sends both for a song with a named tune):
+// "Words: C. Wesley · Music: R. Prichard", so the tune's composer doesn't read as a co-author of the text.
+function labelled(lead: string, names: string[], sep: string): CardCredit[] {
+  return names.map((name, i) => ({ ...shortCredit(name), ...(i === 0 ? { lead, ...(sep ? { sep } : {}) } : {}) }));
+}
+
+function sameNames(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((n) => b.includes(n));
 }
 
 // A compact row's text (My songs, a set's Add songs lists): the card's credits
@@ -165,7 +208,7 @@ export function songCardCredits(o: {
 // italicise the show titles ("from *Hamilton* · Lin-Manuel Miranda").
 export function songRowText(o: Parameters<typeof songCardCredits>[0] & { productions?: string[] | null }): { writers: string; line: string; shows: string[]; credits: string } {
   const card = songCardCredits(o);
-  const text = (list: CardCredit[]) => list.map((c) => `${c.lead ?? ""}${c.text}`).join(", ");
+  const text = (list: CardCredit[]) => list.map((c, i) => `${i > 0 ? c.sep ?? ", " : ""}${c.lead ?? ""}${c.text}`).join("");
   const shows = (o.productions ?? []).filter(Boolean);
   const credits = text(card.line);
   return { writers: text(card.writers), line: shows.length ? `from ${shows.join(", ")}${credits ? ` · ${credits}` : ""}` : credits, shows, credits };
@@ -182,7 +225,7 @@ export type SongCardData = {
 };
 
 // songRowText from a song's card data: what every compact list and set row shows.
-export function cardRowText(o: { title: string; displayArtist: string | null; productions?: string[] | null; card: SongCardData }) {
+export function cardRowText(o: { title: string; displayArtist: string | null; productions?: string[] | null; card: SongCardData; omitMaqam?: boolean }) {
   return songRowText({
     title: o.title,
     byline: o.card.byline,
@@ -192,6 +235,7 @@ export function cardRowText(o: { title: string; displayArtist: string | null; pr
     recordingArtists: o.card.recording_artists,
     identity: o.card.card_identity,
     productions: o.productions,
+    omitMaqam: o.omitMaqam,
   });
 }
 

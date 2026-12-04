@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { formatScriptureRef, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS } from "@singjam/core";
+import { formatSourceRef } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { CreditsEditor, Section, TagsEditor, useCatalogSave, YearPrecisionField, type Credit, type Person } from "@/components/catalog/CatalogBits";
 import { personIdFor, syncTags } from "@/components/catalog/catalogWrites";
+import ScriptureSourceForm from "@/components/catalog/ScriptureSourceForm";
 
 type Source = { id: string; corpus: string; book: string | null; chapter_start: number | null; verse_start: number | null; chapter_end: number | null; verse_end: number | null; citation: string | null; relation: string };
 export type TextEditorProps = {
@@ -27,7 +28,6 @@ export default function TextEditor(props: TextEditorProps) {
   const db = supabaseBrowser();
   const [details, setDetails] = useState({ title: text.title, first_line: text.first_line ?? "", kind: text.kind ?? "", year: text.year?.toString() ?? "", year_precision: text.year_precision ?? "exact", notes: text.notes ?? "" });
   const [newTitle, setNewTitle] = useState({ title: "", kind: "transliteration" });
-  const [src, setSrc] = useState({ corpus: "tanakh", book: "", chapter_start: "", verse_start: "", chapter_end: "", verse_end: "", citation: "", relation: "quoted" });
   const { status, run } = useCatalogSave();
 
   return (
@@ -104,48 +104,12 @@ export default function TextEditor(props: TextEditorProps) {
           {props.sources.length === 0 && <li className="text-sm text-slate-400">None yet</li>}
           {props.sources.map((s) => (
             <li key={s.id} className="flex items-center gap-2 text-sm text-slate-700">
-              {formatScriptureRef(s)} <span className="text-slate-400">{s.relation}</span>
+              {formatSourceRef({ ...s, relation: "quoted" })} <span className="text-slate-400">{s.relation}</span>
               <button type="button" aria-label="Remove source" onClick={() => run(() => db.from("text_sources").delete().eq("id", s.id))} className="text-slate-400 hover:text-red-600">✕</button>
             </li>
           ))}
         </ul>
-        <form
-          className="grid gap-2 sm:grid-cols-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const isScripture = ["tanakh", "new_testament", "apocrypha"].includes(src.corpus);
-            if (isScripture ? !src.book.trim() : !src.citation.trim()) return;
-            run(() => db.from("text_sources").insert({
-              text_id: text.id, corpus: src.corpus, relation: src.relation,
-              book: isScripture ? src.book.trim() : null,
-              chapter_start: isScripture ? n(src.chapter_start) : null, verse_start: isScripture ? n(src.verse_start) : null,
-              chapter_end: isScripture ? n(src.chapter_end) : null, verse_end: isScripture ? n(src.verse_end) : null,
-              citation: isScripture ? null : src.citation.trim(),
-            }));
-          }}
-        >
-          <select value={src.corpus} onChange={(e) => setSrc({ ...src, corpus: e.target.value })} className="input sm:col-span-2">
-            <option value="tanakh">Hebrew Bible</option><option value="new_testament">New Testament</option><option value="apocrypha">Apocrypha</option>
-            <option value="quran">Quran</option><option value="liturgy">Liturgy</option><option value="other">Other</option>
-          </select>
-          {["tanakh", "new_testament", "apocrypha"].includes(src.corpus) ? (
-            <>
-              <input list="bible-books" value={src.book} onChange={(e) => setSrc({ ...src, book: e.target.value })} placeholder="Book" className="input sm:col-span-2" />
-              <datalist id="bible-books">{[...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS].map((b) => <option key={b} value={b} />)}</datalist>
-              <input value={src.chapter_start} onChange={(e) => setSrc({ ...src, chapter_start: e.target.value })} placeholder="Chapter" inputMode="numeric" className="input" />
-              <input value={src.verse_start} onChange={(e) => setSrc({ ...src, verse_start: e.target.value })} placeholder="Verse" inputMode="numeric" className="input" />
-              <input value={src.chapter_end} onChange={(e) => setSrc({ ...src, chapter_end: e.target.value })} placeholder="to chapter" inputMode="numeric" className="input sm:col-start-3" />
-              <input value={src.verse_end} onChange={(e) => setSrc({ ...src, verse_end: e.target.value })} placeholder="to verse" inputMode="numeric" className="input" />
-            </>
-          ) : (
-            <input value={src.citation} onChange={(e) => setSrc({ ...src, citation: e.target.value })} placeholder="Citation, e.g. Masnavi I.1 or Kabbalat Shabbat" className="input sm:col-span-4" />
-          )}
-          <select value={src.relation} onChange={(e) => setSrc({ ...src, relation: e.target.value })} className="input sm:col-span-2">
-            <option>quoted</option><option>paraphrase</option><option>metrical</option><option>inspired</option>
-          </select>
-          <button type="submit" className="rounded-full border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50 sm:col-span-1">Add</button>
-        </form>
-        <p className="text-xs text-slate-400">Psalms use Hebrew numbering (Psalm 23, not 22).</p>
+        <ScriptureSourceForm onAdd={(source) => run(() => db.from("text_sources").insert({ text_id: text.id, ...source }))} />
       </Section>
 
       <Section title="Songs with this text">

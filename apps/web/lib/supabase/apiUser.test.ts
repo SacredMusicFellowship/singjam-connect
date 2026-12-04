@@ -10,7 +10,8 @@ vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue({ auth: { getUser: mockCookieGetUser } }),
 }));
 
-vi.mock("@/lib/supabase/bearer", () => ({
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()),
   supabaseFromBearer: mockSupabaseFromBearer,
 }));
 
@@ -53,5 +54,14 @@ describe("resolveApiUser", () => {
     mockBearerGetUser.mockResolvedValue({ data: { user: null } });
     const user = await resolveApiUser(reqWith({ Authorization: "Bearer bad" }));
     expect(user).toBeNull();
+  });
+
+  it("ignores a token Supabase issued to an OAuth client, so a connector can't use the app's routes", async () => {
+    mockCookieGetUser.mockResolvedValue({ data: { user: null } });
+    mockBearerGetUser.mockResolvedValue({ data: { user: { id: "bearer-user" } } });
+    const claims = Buffer.from(JSON.stringify({ sub: "bearer-user", client_id: "chatgpt" })).toString("base64url");
+    const user = await resolveApiUser(reqWith({ Authorization: `Bearer h.${claims}.s` }));
+    expect(user).toBeNull();
+    expect(mockSupabaseFromBearer).not.toHaveBeenCalled();
   });
 });

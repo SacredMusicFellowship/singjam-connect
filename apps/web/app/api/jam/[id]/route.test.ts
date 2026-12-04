@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { mockGetUser, mockBearerGetUser, mockEmailSend, mockFrom, mockGetUserById, mockCanEdit, mockNotify, mockJamUpdate, mockJamDelete } = vi.hoisted(() => ({
+const { mockGetUser, mockBearerGetUser, mockEmailSend, mockFrom, mockGetUserById, mockCanEdit, mockNotify, mockJamUpdate, mockJamDelete, mockGuestBuyers } = vi.hoisted(() => ({
   mockBearerGetUser: vi.fn(),
   mockJamDelete: vi.fn(),
   mockJamUpdate: vi.fn(),
@@ -10,13 +10,15 @@ const { mockGetUser, mockBearerGetUser, mockEmailSend, mockFrom, mockGetUserById
   mockFrom: vi.fn(),
   mockGetUserById: vi.fn(),
   mockNotify: vi.fn().mockResolvedValue(undefined),
+  mockGuestBuyers: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue({ auth: { getUser: mockGetUser } }),
 }));
 
-vi.mock("@/lib/supabase/bearer", () => ({
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()),
   supabaseFromBearer: vi.fn(() => ({ auth: { getUser: mockBearerGetUser } })),
 }));
 
@@ -34,6 +36,7 @@ vi.mock("@supabase/supabase-js", () => ({
 
 vi.mock("@/lib/jamAuthz", () => ({ canEditJamById: mockCanEdit }));
 vi.mock("@/lib/notifications", () => ({ createNotification: mockNotify }));
+vi.mock("@/lib/jamGuestBuyers", () => ({ guestTicketBuyers: mockGuestBuyers }));
 
 import { PUT, DELETE } from "./route";
 
@@ -77,6 +80,7 @@ function put(overrides: Record<string, unknown>, headers: Record<string, string>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockGuestBuyers.mockResolvedValue(new Map());
   mockCanEdit.mockResolvedValue(true);
   mockGetUser.mockResolvedValue({ data: { user: { id: "host-id" } } });
   mockGetUserById.mockResolvedValue({ data: { user: { email: "alice@example.com" } } });
@@ -142,6 +146,12 @@ describe("PUT /api/jam/[id]", () => {
     expect(mockEmailSend).toHaveBeenCalledTimes(1);
   });
 
+  it("also emails guest ticket buyers, who have no RSVP", async () => {
+    mockGuestBuyers.mockResolvedValue(new Map([["guest@example.com", "Gina"]]));
+    await put({ starts_at: "2026-10-04T22:00:00.000Z" });
+    expect(mockEmailSend.mock.calls.flatMap((c) => [c[0]].flat()).map((e: any) => e.to)).toEqual(["alice@example.com", "guest@example.com"]);
+  });
+
   it("accepts a native request authenticated with a bearer token", async () => {
     mockGetUser.mockResolvedValue({ data: { user: null } });
     mockBearerGetUser.mockResolvedValue({ data: { user: { id: "host-id" } } });
@@ -192,6 +202,25 @@ describe("edit rights", () => {
     const res = await DELETE(new Request("http://localhost/api/jam/jam-1", { method: "DELETE" }), { params });
     expect(res.status).toBe(200);
     expect(mockJamDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells pending invitees and guest ticket buyers it was cancelled, once each", async () => {
+    mockGuestBuyers.mockResolvedValue(new Map([["guest@example.com", "Gina"], ["friend@example.com", null]]));
+    mockGetUserById.mockImplementation(async (id: string) => ({ data: { user: { email: `${id}@example.com` } } }));
+    mockFrom.mockImplementation((table: string) => {
+      if (table === "jams") return chain({ data: storedJam }, mockJamUpdate, mockJamDelete);
+      if (table === "jam_rsvps") return chain({ data: [{ user_id: "attendee-1" }] });
+      if (table === "jam_invites") return chain({ data: [{ invited_user_id: "invitee-1", invitee_email: null }, { invited_user_id: null, invitee_email: "Friend@Example.com" }] });
+      if (table === "profiles") return chain({ data: [] });
+      return chain({ data: [] });
+    });
+
+    const res = await DELETE(new Request("http://localhost/api/jam/jam-1", { method: "DELETE" }), { params });
+
+    expect(res.status).toBe(200);
+    expect(mockNotify.mock.calls.map((c) => c[0].userId).sort()).toEqual(["attendee-1", "invitee-1"]);
+    const sent = mockEmailSend.mock.calls[0][0].map((e: any) => e.to).sort();
+    expect(sent).toEqual(["attendee-1@example.com", "friend@example.com", "guest@example.com", "host-id@example.com", "invitee-1@example.com"]);
   });
 
   it("does not tell attendees an event was cancelled when the delete fails", async () => {

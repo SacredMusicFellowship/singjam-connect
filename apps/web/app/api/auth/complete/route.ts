@@ -5,6 +5,7 @@ import { syncContact } from "@/lib/activecampaign";
 import { claimGuestTickets } from "@/lib/ticketClaim";
 import { claimEmailInvites } from "@/lib/claimEmailInvites";
 import { jamPathById } from "@/lib/shortRef";
+import { appBearer } from "@/lib/supabase/bearer";
 
 // Called after immediate-session signup (email confirmation disabled) to
 // create the profile and link any invite token, mirroring the callback route.
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) user = (await supabaseAdmin().auth.getUser(bearer)).data.user ?? null;
   }
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

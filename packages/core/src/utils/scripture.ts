@@ -1,4 +1,7 @@
-// Scripture references on texts (text_sources, migration 208) are stored in
+import { chapterCount, englishEquivalent } from "./versification";
+
+// Scripture references on texts and songs (text_sources, migration 208;
+// song_sources, migration 260) are stored in
 // Hebrew (Masoretic) numbering. Greek/Latin numbering — the Septuagint and the
 // Vulgate, still used in Orthodox and some Catholic books — numbers most psalms
 // one lower: Hebrew 9–10 are one psalm (9), 114–115 are one (113), 116 and 147
@@ -50,11 +53,42 @@ export const NEW_TESTAMENT_BOOKS = [
   "Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation",
 ];
 
+export const APOCRYPHA_BOOKS = ["Tobit", "Judith", "Wisdom of Solomon", "Sirach", "Baruch", "1 Maccabees", "2 Maccabees"];
+
+// Chapters in each book, in the numbering references are stored in: Hebrew for
+// the Hebrew Bible (Joel has 4, Malachi 3; English Bibles have 3 and 4).
+// Baruch counts the Letter of Jeremiah as its chapter 6.
+export const BOOK_CHAPTERS: Record<string, number> = Object.fromEntries(
+  [...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS, ...APOCRYPHA_BOOKS].map((b) => [b, chapterCount(b, "hebrew")]),
+);
+
+// Which part of the Bible a book is in, as text_sources.corpus stores it.
+export function scriptureCorpus(book: string): "tanakh" | "new_testament" | "apocrypha" | null {
+  if (TANAKH_BOOKS.includes(book)) return "tanakh";
+  if (NEW_TESTAMENT_BOOKS.includes(book)) return "new_testament";
+  if (APOCRYPHA_BOOKS.includes(book)) return "apocrypha";
+  return null;
+}
+
 // A text's source as stored (text_sources): where the words come from and how
 // they use it. `corpus` is null for sources entered before it was read.
 export type SourceRef = ScriptureRef & { corpus?: string | null; relation?: string | null };
 
-const BOOKS = [...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS];
+const BOOKS = [...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS, ...APOCRYPHA_BOOKS];
+const RELATION_ORDER = ["quoted", "metrical", "paraphrase", "inspired"];
+
+// A song's scripture: its own references and those of the words it sets
+// (song_sources and text_sources, migration 260), in the order views list them;
+// on a tie the song's own comes first.
+export function songSourceRefs<A extends SourceRef, B extends SourceRef>(own: A[] | null | undefined, fromText: B[] | null | undefined): (A | B)[] {
+  const rank = (r: SourceRef) => RELATION_ORDER.indexOf(r.relation ?? "quoted");
+  return [...sortSources<A | B>(own ?? []), ...sortSources<A | B>(fromText ?? [])].sort((a, b) => rank(a) - rank(b));
+}
+
+// The words a reference can be searched by: "Psalms 90", "Psalm 90", "Psalm 90:1".
+export function scriptureSearchText(refs: SourceRef[]): string {
+  return refs.flatMap((r) => [formatScriptureRef(r), r.book ?? "", r.book && r.chapter_start ? `${r.book} ${r.chapter_start}` : ""]).filter(Boolean).join(" ");
+}
 export const scriptureBookSlug = (book: string) => book.toLowerCase().replace(/\s+/g, "-");
 export function scriptureBookFromSlug(slug: string): string | null {
   return BOOKS.find((b) => scriptureBookSlug(b) === slug.toLowerCase()) ?? null;
@@ -65,7 +99,8 @@ export function scriptureBookFromSlug(slug: string): string | null {
 // ("after Psalm 90"), and inspiration is only "inspired by" (never shown as the
 // source on a song or card).
 export function formatSourceRef(r: SourceRef): string {
-  const ref = formatScriptureRef(r);
+  const english = englishEquivalent(r);
+  const ref = english ? `${formatScriptureRef(r)} (English ${english})` : formatScriptureRef(r);
   if (!ref || !r.book) return ref;
   if (r.relation === "paraphrase" || r.relation === "metrical") return `after ${ref}`;
   if (r.relation === "inspired") return `inspired by ${ref}`;
@@ -104,7 +139,7 @@ export function scriptureReadUrl(r: SourceRef): { href: string; site: string } |
 // A text's sources in the order every view lists them: quoted, then metrical and
 // paraphrase, then inspiration; scripture in canonical order, then citations.
 export function sortSources<T extends SourceRef>(refs: T[]): T[] {
-  const rank = (r: SourceRef) => ["quoted", "metrical", "paraphrase", "inspired"].indexOf(r.relation ?? "quoted");
+  const rank = (r: SourceRef) => RELATION_ORDER.indexOf(r.relation ?? "quoted");
   const book = (r: SourceRef) => (r.book && BOOKS.includes(r.book) ? BOOKS.indexOf(r.book) : BOOKS.length);
   return [...refs].sort((a, b) =>
     rank(a) - rank(b) || book(a) - book(b) || (a.chapter_start ?? 0) - (b.chapter_start ?? 0) || (a.verse_start ?? 0) - (b.verse_start ?? 0)

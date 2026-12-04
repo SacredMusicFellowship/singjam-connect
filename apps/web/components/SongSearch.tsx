@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import SubmitSongForm from "@/components/SubmitSongForm";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useSongCardActions } from "@/hooks/useSongCardActions";
-import { matchedAlternateTitles, loadSongFilterMeta, searchCountLabel } from "@singjam/core";
+import { keepSettingsTogether, matchedAlternateTitles, loadSongFilterMeta, parseRecordingLink, searchCountLabel, splitTitleArtist } from "@singjam/core";
 import { useSongSearch } from "@/hooks/useSongSearch";
 import { useBrowseSongs, type BrowseFilters } from "@/hooks/useBrowseSongs";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
@@ -19,6 +19,7 @@ import SongCardSkeleton from "@/components/SongCardSkeleton";
 import SearchInput from "@/components/SearchInput";
 import FiltersButton from "@/components/FiltersButton";
 import HideMySongsToggle from "@/components/HideMySongsToggle";
+import { useUrlParam } from "@/hooks/useUrlParam";
 
 type FilterMeta = {
   song_id: string;
@@ -49,7 +50,8 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
 
   const [q, setQ] = useState(() => searchParams.get("q") ?? initialQuery);
   const [status, setStatus] = useState<string | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [panel, setPanel] = useUrlParam("filters");
+  const filtersOpen = panel === "open";
   const [hideMySongs, setHideMySongs] = useState(() => searchParams.get("mine") === "hide");
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -60,8 +62,47 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
   });
 
   // "Show all" loads every match for the current query; a new query starts at 50 again.
-  const [showAllFor, setShowAllFor] = useState<string | null>(null);
-  const { results, total: searchTotal, entityRows, loading, error: searchError } = useSongSearch(q, { limit: showAllFor === q ? 2000 : 50, debounceMs: 200, entities: true });
+  const [showAll, setShowAll] = useUrlParam("all");
+
+  // A pasted YouTube or Spotify link is searched by the title it names; "Title -
+  // Artist" or "Title by Artist" is searched by its title once the whole query
+  // finds nothing ("Stand by Me" stays whole). Both fill the add form.
+  const link = useMemo(() => parseRecordingLink(q.trim()), [q]);
+  const [linked, setLinked] = useState<{ url: string; title: string | null; artist: string | null } | null>(null);
+  useEffect(() => {
+    if (!link) return;
+    let live = true;
+    fetch(`/api/songs/by-link?${new URLSearchParams({ link: link.url })}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((j) => { if (live) setLinked({ url: link.url, title: j?.title ?? null, artist: j?.artist ?? null }); });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link?.url]);
+  const linkInfo = link && linked?.url === link.url ? linked : null;
+  const split = useMemo(() => (link ? null : splitTitleArtist(q)), [q, link]);
+  const [splitFor, setSplitFor] = useState<string | null>(null);
+  const usingSplit = !!split && splitFor === q;
+  const searchQ = link ? linkInfo?.title ?? "" : usingSplit ? split!.title : q;
+  const { results, total: searchTotal, entityRows, loading, error: searchError, resultQuery } = useSongSearch(searchQ, { limit: showAll ? 2000 : 50, debounceMs: 200, entities: true });
+  const foundNothing = !loading && !!searchQ.trim() && resultQuery === searchQ.trim() && results.length === 0 && entityRows.length === 0;
+  useEffect(() => {
+    if (foundNothing && split && !usingSplit) setSplitFor(q);
+  }, [foundNothing, split, usingSplit, q]);
+  const [suggestions, setSuggestions] = useState<{ for: string; titles: string[] } | null>(null);
+  useEffect(() => {
+    if (!foundNothing || (split && !usingSplit)) return;
+    let live = true;
+    supabase.rpc("similar_song_titles", { q: searchQ }).then(({ data }) => {
+      if (live) setSuggestions({ for: searchQ, titles: ((data ?? []) as { title: string }[]).map((r) => r.title) });
+    });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foundNothing, searchQ, usingSplit]);
+  const didYouMean = foundNothing && suggestions?.for === searchQ ? suggestions.titles : [];
+  const prefill = link
+    ? { title: linkInfo?.title ?? "", artist: linkInfo?.artist ?? "", versionUrl: link.url }
+    : usingSplit ? { title: split!.title, artist: split!.artist, versionUrl: "" } : { title: q.trim(), artist: "", versionUrl: "" };
 
   const hierarchy = useTagHierarchy();
   const filters = useSongFilters(filterMeta, "popularity", hierarchy);
@@ -120,9 +161,11 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
   }, [results, activeFilterCount, matchesFilters, hideMySongs, repertoire]);
 
   const sortedSearch = useMemo(() => {
-    if (sortBy === "title_asc") return [...filteredResults].sort((a, b) => a.title.localeCompare(b.title));
-    if (sortBy === "title_desc") return [...filteredResults].sort((a, b) => b.title.localeCompare(a.title));
-    return [...filteredResults].sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+    const list = [...filteredResults];
+    if (sortBy === "title_asc") list.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sortBy === "title_desc") list.sort((a, b) => b.title.localeCompare(a.title));
+    else list.sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+    return keepSettingsTogether(list, (r) => r.card_identity?.text_slug);
   }, [filteredResults, sortBy]);
 
   // Infinite scroll observer
@@ -171,8 +214,8 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
     >
       <SearchInput
         value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onClear={() => setQ("")}
+        onChange={(e) => { setQ(e.target.value); setShowAll(null); }}
+        onClear={() => { setQ(""); setShowAll(null); }}
         placeholder="Search by title, first line, recording artist, or composer"
       />
       {(loading || q.trim()) && (
@@ -190,7 +233,7 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
         <div className="flex flex-col gap-2 px-1">
           <div className="flex items-center gap-2">
             <SortDropdown value={sortBy} onChange={setSortBy} align="left" />
-            <FiltersButton count={activeFilterCount} onClick={() => setFiltersOpen((o) => !o)} />
+            <FiltersButton count={activeFilterCount} onClick={() => setPanel(filtersOpen ? null : "open")} />
             {currentUser && repertoire.size > 0 && (
               <HideMySongsToggle checked={hideMySongs} onChange={setHideMySongs} />
             )}
@@ -237,13 +280,25 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
             ))}
             {!loading && sortedSearch.length === 0 ? (
               <div className="rounded-2xl border border-zinc-200 p-5 text-sm text-zinc-600">
-                {results.length > 0 ? "No results match the active filters." : "No songs found."}
+                {link && !linkInfo ? "Looking up that link…" : results.length > 0 ? "No results match the active filters." : "No songs found."}
+                {results.length === 0 && didYouMean.length > 0 && (
+                  <p className="mt-2">
+                    Did you mean{" "}
+                    {didYouMean.map((t, i) => (
+                      <span key={t}>
+                        {i > 0 && (i === didYouMean.length - 1 ? " or " : ", ")}
+                        <button type="button" onClick={() => { setQ(t); setShowAll(null); }} className="font-medium text-zinc-900 underline underline-offset-2">{t}</button>
+                      </span>
+                    ))}
+                    ?
+                  </p>
+                )}
               </div>
             ) : null}
             {results.length < searchTotal && (
               <button
                 type="button"
-                onClick={() => setShowAllFor(q)}
+                onClick={() => setShowAll("1")}
                 disabled={loading}
                 className="rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:border-zinc-300 disabled:opacity-60"
               >
@@ -301,7 +356,7 @@ export default function SongSearch({ initialQuery = "" }: { initialQuery?: strin
         )}
       </div>
 
-      {currentUser && <SubmitSongForm />}
+      {currentUser && <SubmitSongForm defaultTitle={prefill.title} defaultArtist={prefill.artist} defaultVersionUrl={prefill.versionUrl} />}
     </div>
   );
 }

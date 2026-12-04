@@ -9,13 +9,25 @@ import {
   matchesWikipediaArticle,
   parseCsvRecords,
   verifiedFirstLine,
+  nliComposers,
+  sefariaCandidates,
+  sefariaFacts,
+  verseEnglishHoldsWords,
+  verseHoldsWords,
+  wikidataFacts,
+  WIKIDATA_SONG_TYPES,
+  type SefariaFacts,
+  type SefariaText,
+  type WikidataFacts,
+  type WikidataItem,
   type HymnaryText,
   type ModelAnswer,
   type WikipediaFacts, type SongAddHints } from "@singjam/core";
 import { askClaudeJson, type ModelUsage } from "@/lib/enrichmentModels";
 
 // The outside sources enrichment consults besides the two models: MusicBrainz,
-// LRCLIB lyrics, Wikipedia, Genius, Hymnary.org and a web search for first lines.
+// LRCLIB lyrics, Wikipedia, Wikidata, Sefaria, the National Library of Israel,
+// Genius, Hymnary.org and a web search for first lines.
 
 export const USER_AGENT = "SingJam/1.0 ( https://singjam.org )";
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -37,6 +49,8 @@ export type SongContext = {
   addHints?: SongAddHints | null;
   // Credited to Traditional: the recording artist is one version, not the song.
   traditional?: boolean;
+  // Tag names the song already has (any type).
+  tags?: string[];
 };
 
 export async function musicbrainz(path: string) {
@@ -76,9 +90,13 @@ export async function lookUpMusicBrainz(title: string, artist: string) {
     if (!work) continue;
     const credits = await musicbrainz(`work/${work.id}?fmt=json&inc=artist-rels`);
     for (const rel of credits?.relations ?? []) {
-      if (!rel.artist) continue;
-      if (rel.type === "composer" || rel.type === "writer") composers.add(rel.artist.name);
-      if (rel.type === "lyricist" || rel.type === "writer") lyricists.add(rel.artist.name);
+      // A band credited as a whole ("Eve 6") isn't a writer we can name, and
+      // MusicBrainz spells its special artists in brackets ("[traditional]").
+      if (!rel.artist || rel.artist.type === "Group") continue;
+      const name = rel.artist.name === "[traditional]" ? "Traditional" : rel.artist.name;
+      if (name.startsWith("[")) continue;
+      if (rel.type === "composer" || rel.type === "writer") composers.add(name);
+      if (rel.type === "lyricist" || rel.type === "writer") lyricists.add(name);
     }
     break;
   }
@@ -188,6 +206,121 @@ export async function lookUpGenius(song: GeniusSong): Promise<string | null> {
     if (confirmsGeniusSong(song, details)) return r.url;
   }
   return null;
+}
+
+// ---- Wikidata (CC0: writers, dates, languages and genres of songs it has) ----
+
+async function wikidata(params: Record<string, string>): Promise<any | null> {
+  const res = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: "json", ...params })}`, {
+    headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Wikidata ${res.status}`);
+  return res.json();
+}
+
+// Items titled like the song, read with their writers', languages' and genres'
+// names; wikidataFacts keeps the ones that are this song.
+export async function lookUpWikidata(title: string, artists: string[]): Promise<WikidataFacts | null> {
+  const ids: string[] = ((await wikidata({ action: "wbsearchentities", search: title, language: "en", type: "item", limit: "10" })).search ?? []).map((h: any) => h.id);
+  if (!ids.length) return null;
+  const entities = Object.values((await wikidata({ action: "wbgetentities", ids: ids.join("|"), props: "labels|aliases|claims", languages: "en|mul" })).entities ?? {}) as any[];
+  const refs = (e: any, p: string): string[] => (e.claims?.[p] ?? []).map((c: any) => c.mainsnak?.datavalue?.value?.id).filter(Boolean);
+  const years = (e: any, p: string): number[] =>
+    (e.claims?.[p] ?? []).map((c: any) => parseInt((c.mainsnak?.datavalue?.value?.time ?? "").slice(1, 5))).filter((y: number) => y > 0);
+  const songs = entities.filter((e) => refs(e, "P31").some((t) => WIKIDATA_SONG_TYPES.includes(t)));
+  const PROPS = ["P175", "P86", "P676", "P407", "P136"];
+  const wanted = [...new Set(songs.flatMap((e) => PROPS.flatMap((p) => refs(e, p))))];
+  const names: Record<string, string> = {};
+  for (let i = 0; i < wanted.length; i += 50) {
+    const found = (await wikidata({ action: "wbgetentities", ids: wanted.slice(i, i + 50).join("|"), props: "labels", languages: "en|mul" })).entities ?? {};
+    for (const [id, e] of Object.entries<any>(found)) names[id] = e.labels?.en?.value ?? e.labels?.mul?.value ?? id;
+  }
+  const named = (e: any, p: string) => refs(e, p).map((id) => names[id] ?? id);
+  const items: WikidataItem[] = songs.map((e) => ({
+    id: e.id,
+    names: [e.labels?.en?.value, e.labels?.mul?.value, ...(e.aliases?.en ?? []).map((a: any) => a.value)].filter(Boolean),
+    types: refs(e, "P31"),
+    performers: named(e, "P175"),
+    composers: named(e, "P86"),
+    lyricists: named(e, "P676"),
+    inception: years(e, "P571"),
+    published: years(e, "P577"),
+    languages: named(e, "P407"),
+    genres: named(e, "P136"),
+  }));
+  return wikidataFacts(items, { title, artists });
+}
+
+// ---- Sefaria (the siddur and piyutim: Hebrew titles and where a prayer is said) ----
+
+async function sefaria(path: string): Promise<any> {
+  const res = await fetch(`https://www.sefaria.org/api/${path}`, {
+    headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Sefaria ${res.status}`);
+  return res.json();
+}
+
+// The prayer or piyut named like the song, read from up to three of Sefaria's
+// places for it; sefariaFacts keeps the liturgy ones.
+export async function lookUpSefaria(titles: string[]): Promise<SefariaFacts | null> {
+  const refs: string[] = [];
+  for (const title of titles.slice(0, 3)) {
+    const found = await sefaria(`name/${encodeURIComponent(title)}?limit=15`);
+    for (const c of found.completion_objects ?? []) if (c.type === "ref" && typeof c.title === "string") refs.push(c.title);
+  }
+  const texts: SefariaText[] = [];
+  for (const ref of sefariaCandidates(titles, refs).slice(0, 3)) {
+    const t = await sefaria(`v3/texts/${encodeURIComponent(ref.replace(/ /g, "_"))}?version=hebrew`).catch(() => null);
+    if (t?.ref && t.heRef) texts.push({ ref: t.ref, heRef: t.heRef, categories: t.categories ?? [] });
+  }
+  return sefariaFacts(texts);
+}
+
+// Whether Sefaria's Hebrew of a passage ("Psalms 133:1") holds the song's words.
+export async function sefariaVerseHolds(ref: string, words: string[]): Promise<boolean> {
+  const t = await sefaria(`v3/texts/${encodeURIComponent(ref.replace(/ /g, "_"))}?version=hebrew`).catch(() => null);
+  const text = (t?.versions ?? []).find((v: any) => v.language === "he")?.text;
+  const hebrew = [text].flat(Infinity).filter((x): x is string => typeof x === "string").join(" ");
+  return !!hebrew && verseHoldsWords(hebrew, words);
+}
+
+// Whether one of Sefaria's English translations of a passage holds a song's English words.
+export async function sefariaEnglishHolds(ref: string, lines: string[]): Promise<boolean> {
+  const t = await sefaria(`v3/texts/${encodeURIComponent(ref.replace(/ /g, "_"))}?version=english%7Call`).catch(() => null);
+  const translations = (t?.versions ?? [])
+    .filter((v: any) => v.language === "en")
+    .map((v: any) => [v.text].flat(Infinity).filter((x): x is string => typeof x === "string").join(" "));
+  return verseEnglishHoldsWords(translations, lines);
+}
+
+// ---- The National Library of Israel (composers of Jewish and Israeli songs) ----
+
+// Records of the song found with each composer a model names; nliComposers keeps
+// the composers credited on the ones that are the song. Nothing without a key.
+export async function lookUpNli(title: string, candidates: string[]): Promise<{ composers: string[] } | null> {
+  const key = process.env.NLI_API_KEY;
+  if (!key || !candidates.length) return null;
+  const records = [];
+  for (const name of candidates.slice(0, 3)) {
+    const query = `any,contains,${title} ${name.split(" ").pop()}`;
+    const url = `https://api.nli.org.il/openlibrary/search?${new URLSearchParams({ api_key: key, query, output_format: "json" })}`;
+    // The API often answers a search with a passing 502; asking again usually works.
+    let res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
+    for (let retry = 0; retry < 2 && res.status >= 500; retry++) {
+      await sleep(1_000);
+      res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
+    }
+    if (!res.ok) throw new Error(`NLI ${res.status}`);
+    const DC = "http://purl.org/dc/elements/1.1/";
+    const values = (item: any, k: string): string[] => (item[DC + k] ?? []).map((x: any) => x["@value"]).filter((v: unknown) => typeof v === "string");
+    for (const item of (await res.json()) as any[])
+      records.push({ title: values(item, "title")[0] ?? "", people: [...values(item, "creator"), ...values(item, "contributor")] });
+  }
+  const composers = nliComposers(records, title);
+  return composers.length ? { composers } : null;
 }
 
 // ---- Hymnary.org (hymnals' texts and tunes; its CSV search export) ----

@@ -3,7 +3,7 @@ import { View, Text, FlatList, TextInput, TouchableOpacity, RefreshControl, Aler
 import type { GestureResponderEvent } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { createRefetchGate, mergeSuggestionsById, songMatchesFilters, countActiveFilters, sortRepertoireSearchResults, songSortOptions, type SongSortBy, type UserSong, type SongFilterState, type CardIdentity, type RecordingArtistCredit } from '@singjam/core';
+import { createRefetchGate, keepSettingsTogether, mergeSuggestionsById, songMatchesFilters, countActiveFilters, sortRepertoireSearchResults, songSortOptions, type SongSortBy, type UserSong, type SongFilterState, type CardIdentity, type RecordingArtistCredit } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { ensureLeadVoice } from '@/lib/leadVoice';
 import { readCache, writeCache } from '@/lib/cache';
@@ -30,6 +30,7 @@ type RichUserSong = UserSong & {
   card_identity?: CardIdentity;
   recording_artists?: RecordingArtistCredit[] | null;
   chord_chart_url?: string | null;
+  score_url?: string | null;
   genres: string[];
   languages: string[];
   themes: string[];
@@ -113,6 +114,7 @@ async function fetchRichUserSongs(): Promise<RichUserSong[]> {
     year: row.year ?? null,
     popularity: Number(row.popularity ?? 0),
     chord_chart_url: row.chord_chart_url ?? null,
+    score_url: row.score_url ?? null,
   }));
 }
 
@@ -235,9 +237,9 @@ export default function RepertoireScreen() {
 
     result = result.filter(s => songMatchesFilters(s, expandedFilters));
 
-    if (sortBy === 'title_desc') return [...result].sort((a, b) => b.title.localeCompare(a.title));
-    if (sortBy === 'popularity') return [...result].sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
-    return result;
+    if (sortBy === 'title_desc') result = [...result].sort((a, b) => b.title.localeCompare(a.title));
+    else if (sortBy === 'popularity') result = [...result].sort((a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title));
+    return keepSettingsTogether(result, (s) => s.card_identity?.text_slug);
   }, [songs, confidenceFilter, expandedFilters, sortBy]);
 
   const existingIds = useMemo(() => new Set(songs.map(s => s.song_id)), [songs]);
@@ -718,6 +720,7 @@ export default function RepertoireScreen() {
         visible={!!keyPickerSongId}
         title="My key"
         current={songs.find(s => s.song_id === keyPickerSongId)?.key_note ?? null}
+        tonality={songs.find(s => s.song_id === keyPickerSongId)?.tonality}
         onClose={() => setKeyPickerSongId(null)}
         onSelect={(key) => { if (keyPickerSongId) handleKeyChange(keyPickerSongId, key); }}
       />

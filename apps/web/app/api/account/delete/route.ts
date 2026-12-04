@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { deleteContact } from "@/lib/activecampaign";
+import { appBearer } from "@/lib/supabase/bearer";
 
 export async function DELETE(req: NextRequest) {
   try {
@@ -9,7 +10,7 @@ export async function DELETE(req: NextRequest) {
     const supabase = await supabaseServer();
     let user = (await supabase.auth.getUser()).data.user ?? null;
     if (!user) {
-      const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+      const bearer = appBearer(req);
       if (bearer) user = (await admin.auth.getUser(bearer)).data.user ?? null;
     }
 

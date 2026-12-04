@@ -18,7 +18,7 @@ export async function generateMetadata({
   const supabase = supabaseAnon();
   const songId = await resolveSongId(supabase, slug).catch(() => null);
   const { data } = songId
-    ? await supabase.from("songs").select("title, display_artist, byline, first_line").eq("id", songId).single()
+    ? await supabase.from("songs").select("slug, title, display_artist, byline, first_line").eq("id", songId).single()
     : { data: null };
   if (!data) return { title: "Song" };
   const title = data.title;
@@ -34,6 +34,7 @@ export async function generateMetadata({
   return {
     title: artist ? `${title} | ${artist}` : title,
     description,
+    alternates: { canonical: `/songs/${(data as any).slug}` },
     openGraph: { title: artist ? `${title} | ${artist}` : title, description },
   };
 }

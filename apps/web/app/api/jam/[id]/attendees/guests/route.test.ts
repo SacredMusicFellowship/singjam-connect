@@ -40,9 +40,14 @@ const member = (order: string, userId: string) => ({
   ticket_orders: { status: "paid", buyer_name: null, buyer_email: "member@example.com" },
 });
 
+let guestLeaders: { role: string; email: string | null; order_id: string | null }[] = [];
+
 beforeEach(() => {
   vi.clearAllMocks();
-  mockAdminFrom.mockReturnValue(chain({ data: { id: JAM } })); // jam exists
+  guestLeaders = [];
+  mockAdminFrom.mockImplementation((table: string) =>
+    table === "jam_leaders" ? chain({ data: guestLeaders }) : chain({ data: { id: JAM } }) // jam exists
+  );
 });
 
 describe("GET /api/jam/[id]/attendees/guests", () => {
@@ -169,6 +174,36 @@ describe("GET /api/jam/[id]/attendees/guests", () => {
     expect(body).not.toMatch(/member@example\.com/i);
     expect(body).not.toMatch(/email/i);
     expect(body).not.toMatch(/qr_token/i);
+  });
+
+  it("badges a guest Community Weaver on their free ticket", async () => {
+    // Added by email before they had an account: no user_id, so no RSVP row
+    // to hang the badge on. Without the role they showed as plain "Going".
+    guestLeaders = [{ role: "weaver", email: "sky@example.com", order_id: "o1" }];
+    mockFetchAllRows.mockResolvedValue([guest("o1", "Sky Guest", "sky@example.com"), guest("o2", "Ada", "ada@example.com")]);
+    const res = await GET(req, { params });
+    expect((await res.json()).guests).toEqual([
+      { name: "Sky Guest", extra: 0, role: "weaver" },
+      { name: "Ada", extra: 0 },
+    ]);
+  });
+
+  it("badges a guest leader who came in on a ticket they bought", async () => {
+    guestLeaders = [{ role: "leader", email: "lead@example.com", order_id: null }];
+    mockFetchAllRows.mockResolvedValue([guest("o9", "Lead Guest", "LEAD@example.com")]);
+    const res = await GET(req, { params });
+    expect((await res.json()).guests).toEqual([{ name: "Lead Guest", extra: 0, role: "leader" }]);
+  });
+
+  it("asks only for guest leaders listed publicly", async () => {
+    const leaderChain = chain({ data: [] });
+    mockAdminFrom.mockImplementation((table: string) =>
+      table === "jam_leaders" ? leaderChain : chain({ data: { id: JAM } })
+    );
+    mockFetchAllRows.mockResolvedValue([]);
+    await GET(req, { params });
+    expect(leaderChain.is).toHaveBeenCalledWith("user_id", null);
+    expect(leaderChain.eq).toHaveBeenCalledWith("show_publicly", true);
   });
 
   it("404s for a jam that doesn't exist", async () => {
