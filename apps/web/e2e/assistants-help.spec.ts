@@ -9,5 +9,5 @@ test("the assistants help page explains how to connect, what to ask and what an 
 
   await page.getByRole("link", { name: "Privacy Policy" }).first().click();
   await expect(page).toHaveURL(/\/privacy#connected-apps$/);
-  await expect(page.getByRole("heading", { name: "7. AI assistants you connect (ChatGPT, Claude)" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "6. AI assistants you connect (ChatGPT, Claude)" })).toBeInViewport();
 });

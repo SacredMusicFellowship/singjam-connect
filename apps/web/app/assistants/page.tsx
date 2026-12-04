@@ -38,6 +38,7 @@ export default function AssistantsPage() {
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-zinc-900">Connect</h2>
+        <p>SingJam is waiting to be listed in the Claude and ChatGPT directories. Until then, add it by its address:</p>
         <h3 className="font-medium text-zinc-900">Claude</h3>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Open Settings › Connectors and choose Add custom connector.</li>
