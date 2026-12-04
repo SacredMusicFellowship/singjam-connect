@@ -30,7 +30,7 @@ async function jamApiFetch(path: string, method: 'POST' | 'DELETE', body?: objec
   });
 }
 
-type GuestAttendee = { name: string; extra: number };
+type GuestAttendee = { name: string; extra: number; role?: JamLeadRole };
 
 // Music leaders and Community Weavers on an official event, served by the web
 // API: jam_leaders is service_role-only because each row carries the email and token.
@@ -302,6 +302,11 @@ function GuestAvatar({ guest }: { guest: GuestAttendee }) {
       <Text className="text-zinc-500 text-xs text-center" numberOfLines={1}>
         {guest.extra > 0 ? `${guest.name} +${guest.extra}` : guest.name}
       </Text>
+      {guest.role ? (
+        <Text className="text-amber-700 text-xs font-medium text-center" numberOfLines={2}>
+          {JAM_LEAD_ROLE_LABEL[guest.role]}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -674,7 +679,7 @@ export default function JamDetailScreen() {
       ...guestAttendees.map((g, i) => ({ kind: 'guest' as const, g, key: `guest-${i}` })),
     ],
     e => e.kind === 'guest'
-      ? { role: 'going', name: e.g.name }
+      ? { role: e.g.role ?? 'going', name: e.g.name }
       : {
           role: attendeeRole({ host: e.a.user_id === shownHostId, cohost: cohostIds.has(e.a.user_id), leader: leadRoleOf(e.a.user_id) === 'leader', weaver: leadRoleOf(e.a.user_id) === 'weaver' }),
           name: [e.a.display_name, e.a.last_name].filter(Boolean).join(' ') || e.a.username || '',

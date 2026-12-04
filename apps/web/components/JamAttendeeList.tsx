@@ -8,7 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { JAM_LEAD_ROLE_LABEL, attendeeRole, attendeeSummaryParts, sortAttendees, type JamLeadRole } from "@singjam/core";
 import { SINGING_LABEL, voiceBadgeClass } from "@/lib/singingVoice";
 
-type GuestAttendee = { name: string; extra: number };
+type GuestAttendee = { name: string; extra: number; role?: JamLeadRole };
 /** Tickets an account holder bought beyond their own seat. */
 type MemberExtra = { user_id: string; extra: number };
 
@@ -251,7 +251,7 @@ export default function JamAttendeeList({
     ],
     (e) =>
       e.kind === "guest"
-        ? { role: "going", name: e.guest.name }
+        ? { role: e.guest.role ?? "going", name: e.guest.name }
         : {
             role: e.kind === "host" ? "host" : attendeeRole({ cohost: cohostIds.has(e.userId), leader: leadRole(e.userId) === "leader", weaver: leadRole(e.userId) === "weaver" }),
             name: displayName(profileMap.get(e.userId)),
@@ -292,9 +292,15 @@ export default function JamAttendeeList({
                       <span className="ml-1.5 text-xs font-normal text-zinc-400">+{e.guest.extra}</span>
                     )}
                   </p>
-                  <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700">
-                    Going
-                  </span>
+                  {e.guest.role ? (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                      {JAM_LEAD_ROLE_LABEL[e.guest.role]}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700">
+                      Going
+                    </span>
+                  )}
                 </div>
               </li>
             );
