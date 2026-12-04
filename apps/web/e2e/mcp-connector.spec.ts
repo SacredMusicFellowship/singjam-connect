@@ -38,10 +38,14 @@ test("an assistant reads the member's repertoire, next jam and its set through t
 
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
-    "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams", "remove_from_repertoire", "respond_to_jam_invite",
-    "rsvp_to_jam", "save_to_repertoire", "search_songs", "set_song_notes", "suggest_songs", "upcoming_public_jams", "who_knows_songs_for_jam",
+    "add_songs_to_set", "create_set", "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams", "remove_from_repertoire",
+    "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "search_songs", "set_song_notes", "suggest_songs",
+    "upcoming_public_jams", "who_knows_songs_for_jam",
   ]);
-  const writers = ["remove_from_repertoire", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "set_song_notes"];
+  const writers = [
+    "add_songs_to_set", "create_set", "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam",
+    "save_to_repertoire", "set_song_notes",
+  ];
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
 
   const repertoire = await call(client, "my_repertoire");
@@ -168,6 +172,55 @@ test("an assistant changes the member's repertoire, notes, RSVPs and invite answ
   } finally {
     await client.close();
     await admin.from("jams").delete().in("id", [freeJam.id, invitedJam.id, ticketed.id]);
+  }
+});
+
+test("an assistant makes a set, fills and reorders it, and can't edit sets or jams that aren't the member's", async ({ page, freshMember }) => {
+  const { data: songs } = await admin.from("songs").select("id, title").order("title").order("id").range(4, 5);
+  const [a, b] = songs!;
+  const { count: songsBefore } = await admin.from("songs").select("id", { count: "exact", head: true });
+  const { host } = buildScenario().refs.members;
+  const ownJam = await createJam(freshMember.id, "Connector Own Jam");
+  const othersJam = await createJam(host.profile.id, "Connector Someone Else's Jam");
+  const { data: viewerSet } = await admin.from("sets").insert({ name: "Connector Viewer Set", owner_user_id: host.profile.id }).select("id").single();
+  await admin.from("set_collaborators").insert({ set_id: viewerSet!.id, user_id: freshMember.id, invited_by: host.profile.id, status: "accepted", role: "viewer" });
+  const setSongs = (setId: string) => admin.from("set_songs").select("song_id, position").eq("set_id", setId).order("position");
+
+  const { token } = await connectApp(page, "Test Assistant");
+  const client = await mcpClient(token);
+
+  try {
+    const created = await call(client, "create_set", { name: "  Connector Made Set  " });
+    expect(created).toMatchObject({ name: "Connector Made Set", set_id: expect.any(String) });
+    const setId = created.set_id;
+
+    const filled = await call(client, "add_songs_to_set", { set_id: setId, song_ids: [a.id, b.id, "00000000-0000-4000-8000-000000000000", a.id] });
+    expect(filled.added.map((s: { song_id: string }) => s.song_id)).toEqual([a.id, b.id]);
+    expect(filled.not_found).toHaveLength(1);
+    expect((await call(client, "add_songs_to_set", { set_id: setId, song_ids: [a.id] })).already_in_set).toEqual([{ song_id: a.id, title: a.title }]);
+
+    expect((await call(client, "reorder_set", { set_id: setId, song_ids: [b.id] })).order).toEqual([b.id, a.id]);
+    expect((await setSongs(setId)).data!.map((r) => r.song_id)).toEqual([b.id, a.id]);
+
+    expect(await call(client, "remove_song_from_set", { set_id: setId, song_id: b.id })).toMatchObject({ removed: b.id });
+    expect((await setSongs(setId)).data!.map((r) => r.song_id)).toEqual([a.id]);
+
+    expect((await call(client, "add_songs_to_set", { set_id: viewerSet!.id, song_ids: [a.id] })).error).toContain("only view");
+    expect((await setSongs(viewerSet!.id)).data).toEqual([]);
+
+    expect((await call(client, "create_set", { name: "Not mine", jam_id: othersJam.id })).error).toBeTruthy();
+    expect((await admin.from("sets").select("id").eq("jam_id", othersJam.id)).data).toEqual([]);
+
+    const jamSet = await call(client, "create_set", { name: "Connector Jam Set", jam_id: ownJam.id });
+    expect((await admin.from("sets").select("id").eq("jam_id", ownJam.id).single()).data!.id).toBe(jamSet.set_id);
+    expect((await call(client, "create_set", { name: "Second", jam_id: ownJam.id })).error).toContain("already has");
+
+    const { count: songsAfter } = await admin.from("songs").select("id", { count: "exact", head: true });
+    expect(songsAfter).toBe(songsBefore);
+  } finally {
+    await client.close();
+    await admin.from("sets").delete().eq("id", viewerSet!.id);
+    await admin.from("jams").delete().eq("id", othersJam.id);
   }
 });
 

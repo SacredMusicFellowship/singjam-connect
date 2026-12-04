@@ -219,12 +219,12 @@ describe("POST /api/sets", () => {
   });
 
   it("creates a set for a bearer caller", async () => {
-    const chain = insertChain({ data: { id: "s-new" }, error: null });
-    const bearerClient = {
+    const chain = insertChain({ data: { id: "s-new", short_code: "abc" }, error: null });
+    mockSupabaseFromBearer.mockReturnValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "native-user" } } }) },
-      from: vi.fn(() => chain),
-    };
-    mockSupabaseFromBearer.mockReturnValue(bearerClient);
+      from: vi.fn(),
+    });
+    mockAdminFrom.mockReturnValue(chain);
 
     const res = await POST(postReq({ name: "  Friday night  ", description: "" }, { Authorization: "Bearer native-token" }));
     const json = await res.json();
