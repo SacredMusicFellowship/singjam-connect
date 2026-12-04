@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { MAX_SONGS_PER_CALL, myJamInvites, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes } from "./writeTools";
+import { addSongsToSet, createSetFor, MAX_SONGS_PER_CALL, myJamInvites, removeSongFromSet, reorderSet, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes } from "./writeTools";
 import { getSet, getSong, myRepertoire, mySets, myUpcomingJams, searchSongs, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -21,7 +21,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       instructions:
         "SingJam is where singers and musicians keep the songs they know and find people to jam with. " +
         "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, a song's details, and songs to learn next, and to search the song library. " +
-        "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, and answer jam invites. " +
+        "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, answer jam invites, and make and edit sets. " +
         "Only songs already on SingJam can be added: find them with search_songs first. You can't add new songs to SingJam; point the member to the site for that. " +
         "Confirm with the member before removing songs or saying they're not going. " +
         "SingJam doesn't store lyrics: link to a song's page instead of quoting words.",
@@ -213,6 +213,59 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       annotations: changes,
     },
     async ({ jam_id, accept }) => asResult(await respondToJamInvite(admin, userId, jam_id, accept)),
+  );
+
+  server.registerTool(
+    "create_set",
+    {
+      title: "Create a set",
+      description:
+        "Creates a new, empty set owned by the member. Give a jam_id to make it that jam's set list: only for a jam the member runs, and a jam has one set list. " +
+        "Then add songs with add_songs_to_set.",
+      inputSchema: {
+        name: z.string().trim().min(1).max(120).describe("The set's name"),
+        description: z.string().max(1000).optional(),
+        jam_id: z.string().uuid().optional().describe("A jam_id from my_upcoming_jams, to make this the jam's set list"),
+      },
+      annotations: { ...changes, idempotentHint: false },
+    },
+    async (input) => asResult(await createSetFor(admin, userId, input, siteUrl)),
+  );
+
+  server.registerTool(
+    "add_songs_to_set",
+    {
+      title: "Add songs to a set",
+      description: `Adds songs that are already on SingJam to the end of a set the member owns or can edit. Up to ${MAX_SONGS_PER_CALL} songs a call; songs already in the set are skipped. This can't create new songs.`,
+      inputSchema: {
+        set_id: z.string().uuid().describe("A set_id from my_sets, my_upcoming_jams or create_set"),
+        song_ids: z.array(songId).min(1).max(MAX_SONGS_PER_CALL),
+      },
+      annotations: changes,
+    },
+    async ({ set_id, song_ids }) => asResult(await addSongsToSet(db, admin, userId, set_id, song_ids, siteUrl)),
+  );
+
+  server.registerTool(
+    "remove_song_from_set",
+    {
+      title: "Remove a song from a set",
+      description: "Removes one song from a set. Owners and co-owners can remove any song; editors only the songs they added. Confirm with the member first.",
+      inputSchema: { set_id: z.string().uuid(), song_id: songId },
+      annotations: removes,
+    },
+    async ({ set_id, song_id }) => asResult(await removeSongFromSet(admin, userId, set_id, song_id)),
+  );
+
+  server.registerTool(
+    "reorder_set",
+    {
+      title: "Reorder a set",
+      description: "Puts a set's songs in a new order: list the song_ids in the order wanted. Songs left out keep their order after the ones listed. Owners and co-owners only.",
+      inputSchema: { set_id: z.string().uuid(), song_ids: z.array(songId).min(1).max(500) },
+      annotations: changes,
+    },
+    async ({ set_id, song_ids }) => asResult(await reorderSet(admin, userId, set_id, song_ids)),
   );
 
   return server;

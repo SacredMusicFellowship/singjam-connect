@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isMusicalKey, jamPath, PERSONAL_SONG_NOTES_MAX } from "@singjam/core";
+import { canContributeToSet, canManageSet, canRemoveSetSong, fetchAllRows, isMusicalKey, jamPath, PERSONAL_SONG_NOTES_MAX, setPath } from "@singjam/core";
 import { answerJamInvite, joinJam, leaveJam } from "@/lib/jamAnswers";
+import { createSet } from "@/lib/setCreate";
+import { triggerFirstLineSearches } from "@/lib/triggerSongEnrichment";
 
 // What the connector may change. Connector tokens can't write to the database at all
 // (migration 274), so each change is made here with the admin client, for the signed-in
@@ -151,4 +153,94 @@ export async function respondToJamInvite(admin: Db, userId: string, jamId: strin
   const result = await answerJamInvite(admin, jamId, userId, accept ? "accepted" : "declined");
   if ("error" in result) return { error: result.httpStatus === 404 ? "The member has no invite to that jam." : result.error };
   return { answer: accept ? "accepted" : "declined", ...(accept ? { status: result.rsvpStatus === "waitlist" ? "waitlist" : "going" } : {}) };
+}
+
+async function setRole(admin: Db, setId: string, userId: string) {
+  const [setRes, collabRes] = await Promise.all([
+    admin.from("sets").select("id, short_code, name, owner_user_id").eq("id", setId).maybeSingle(),
+    admin.from("set_collaborators").select("role").eq("set_id", setId).eq("user_id", userId).eq("status", "accepted").maybeSingle(),
+  ]);
+  if (setRes.error) fail("load the set", setRes.error);
+  if (!setRes.data) return null;
+  const isOwner = setRes.data.owner_user_id === userId;
+  const role = (collabRes.data?.role as string | undefined) ?? null;
+  if (!isOwner && !role) return null;
+  return { set: setRes.data, isOwner, role };
+}
+
+const NO_SET = "No set with that id that the member can open. Use my_sets to find one.";
+
+export async function createSetFor(admin: Db, userId: string, input: { name: string; description?: string; jam_id?: string }, siteUrl: string) {
+  const result = await createSet(admin, userId, { name: input.name, description: input.description, jamId: input.jam_id });
+  if ("error" in result) return { error: result.error };
+  return { set_id: result.id, name: input.name.trim(), url: `${siteUrl}${setPath(result)}` };
+}
+
+export async function addSongsToSet(db: Db, admin: Db, userId: string, setId: string, songIds: string[], siteUrl: string) {
+  const access = await setRole(admin, setId, userId);
+  if (!access) return { error: NO_SET };
+  if (!access.isOwner && !canContributeToSet(access.role)) return { error: "The member can only view this set, not add to it." };
+
+  const unique = [...new Set(songIds)];
+  const titles = await existingSongs(db, unique);
+  const known = unique.filter((id) => titles.has(id));
+  let added: string[] = [];
+  if (known.length) {
+    const { data: maxRow, error: maxError } = await admin
+      .from("set_songs").select("position").eq("set_id", setId).order("position", { ascending: false }).limit(1).maybeSingle();
+    if (maxError) fail("read the set", maxError);
+    const start = maxRow ? maxRow.position + 1 : 0;
+    // Songs already in the set are skipped (unique set_id, song_id).
+    const { data, error } = await admin
+      .from("set_songs")
+      .upsert(known.map((song_id, i) => ({ set_id: setId, song_id, position: start + i, added_by_user_id: userId })), { onConflict: "set_id,song_id", ignoreDuplicates: true })
+      .select("song_id");
+    if (error) fail("add to the set", error);
+    added = (data ?? []).map((r) => r.song_id as string);
+    // As on the site: each song is searched at most once ever (firstLineSearch.ts).
+    await triggerFirstLineSearches(admin, added);
+  }
+  return {
+    set: access.set.name,
+    added: added.map((id) => ({ song_id: id, title: titles.get(id) })),
+    already_in_set: known.filter((id) => !added.includes(id)).map((id) => ({ song_id: id, title: titles.get(id) })),
+    not_found: unique.filter((id) => !titles.has(id)).map((id) => ({ song_id: id, note: notOnSingJam(siteUrl) })),
+    url: `${siteUrl}${setPath(access.set)}`,
+  };
+}
+
+export async function removeSongFromSet(admin: Db, userId: string, setId: string, songId: string) {
+  const access = await setRole(admin, setId, userId);
+  if (!access) return { error: NO_SET };
+  const { data: row, error } = await admin.from("set_songs").select("id, added_by_user_id").eq("set_id", setId).eq("song_id", songId).maybeSingle();
+  if (error) fail("read the set", error);
+  if (!row) return { error: "That song isn't in the set." };
+  if (!canRemoveSetSong(access.isOwner, access.role, row.added_by_user_id, userId)) {
+    return { error: "Only the set's owner and co-owners can remove songs other people added." };
+  }
+  const { error: deleteError } = await admin.from("set_songs").delete().eq("id", row.id);
+  if (deleteError) fail("remove the song", deleteError);
+  return { removed: songId, set: access.set.name };
+}
+
+export async function reorderSet(admin: Db, userId: string, setId: string, songIds: string[]) {
+  const access = await setRole(admin, setId, userId);
+  if (!access) return { error: NO_SET };
+  if (!canManageSet(access.isOwner, access.role)) return { error: "Only the set's owner and co-owners can reorder it." };
+
+  const rows = await fetchAllRows<{ id: string; song_id: string }>((from, to) =>
+    admin.from("set_songs").select("id, song_id").eq("set_id", setId).order("position").order("id").range(from, to),
+  );
+  const bySong = new Map(rows.map((r) => [r.song_id, r.id]));
+  const listed = [...new Set(songIds)];
+  const unknown = listed.filter((id) => !bySong.has(id));
+  if (unknown.length) return { error: "Some of those songs aren't in the set.", not_in_set: unknown };
+  // Songs left out keep their order, after the ones listed.
+  const order = [...listed, ...rows.map((r) => r.song_id).filter((id) => !listed.includes(id))];
+  const { error } = await admin.rpc("reorder_set_songs", {
+    p_set_id: setId,
+    p_order: order.map((songId, position) => ({ id: bySong.get(songId), position })),
+  });
+  if (error) fail("reorder the set", error);
+  return { set: access.set.name, order: order };
 }

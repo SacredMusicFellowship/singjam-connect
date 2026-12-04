@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveApiClient } from "@/lib/supabase/apiUser";
 import { fetchAllRows } from "@singjam/core";
+import { createSet } from "@/lib/setCreate";
 
 const PUBLIC_PAGE = 20;
 const PUBLIC_SET_FIELDS = "id, short_code, name, description, owner_user_id, profiles(display_name, last_name, username)";
@@ -137,44 +138,11 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { db: supabase, user } = await resolveApiClient(req);
+  const { user } = await resolveApiClient(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { name, description, jamId } = await req.json();
-  if (!name?.trim()) return NextResponse.json({ error: "Name is required" }, { status: 400 });
-
-  const { data, error } = await supabase
-    .from("sets")
-    .insert({ name: name.trim(), description: description?.trim() || null, owner_user_id: user.id, jam_id: jamId ?? null })
-    .select("id, short_code")
-    .single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  const setId = (data as any).id;
-
-  if (jamId) {
-    const admin = supabaseAdmin();
-    const [jamRes, rsvpRes] = await Promise.all([
-      admin.from("jams").select("host_user_id").eq("id", jamId).single(),
-      admin.from("jam_rsvps").select("user_id").eq("jam_id", jamId).eq("status", "attending"),
-    ]);
-
-    const attendeeIds = new Set<string>(((rsvpRes.data ?? []) as any[]).map((r: any) => r.user_id));
-    if ((jamRes.data as any)?.host_user_id) attendeeIds.add((jamRes.data as any).host_user_id);
-    attendeeIds.delete(user.id);
-
-    if (attendeeIds.size > 0) {
-      await admin.from("set_collaborators").insert(
-        [...attendeeIds].map((uid) => ({
-          set_id: setId,
-          user_id: uid,
-          invited_by: user.id,
-          status: "accepted",
-        }))
-      );
-    }
-  }
-
-  return NextResponse.json({ id: setId, short_code: (data as any).short_code });
+  const result = await createSet(supabaseAdmin(), user.id, { name, description, jamId });
+  if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.httpStatus });
+  return NextResponse.json(result);
 }
