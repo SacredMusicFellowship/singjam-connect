@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-zinc-900">3. Who can see your information</h2>
         <ul className="list-disc space-y-1 pl-5">
-          <li><strong>Anyone, including people who aren&apos;t signed in:</strong> public jams, and your name, username and photo where you appear on one, as its host or as someone going.</li>
+          <li><strong>Anyone, including people who aren&apos;t signed in:</strong> public jams, and your name, username and photo where you appear on one as its host or as someone going. The list of who&apos;s going also shows your singing voice and instruments.</li>
           <li><strong>Signed-in members:</strong> your profile (name, username, photo, neighborhood, singing voice, instruments and favorite genres) and your repertoire.</li>
           <li><strong>Only people going to or invited to a jam:</strong> its exact address. A private jam is shown only to the people invited.</li>
           <li><strong>The people you share a set with:</strong> that set.</li>
