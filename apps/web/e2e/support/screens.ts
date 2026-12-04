@@ -12,6 +12,7 @@ const writer = scenario.people.find((p) => p.id === scenario.songComposers.find(
 export const SCREENS: Screen[] = [
   { name: "home-visitor", url: "/", as: "visitor" },
   { name: "sign-in", url: "/auth", as: "visitor" },
+  { name: "assistants", url: "/assistants", as: "visitor" },
   { name: "unsubscribe", url: unsubscribeLink(refs.members.member.profile.id, "jams"), as: "visitor" },
   { name: "home", url: "/", as: "member" },
   { name: "jams", url: "/jams", as: "member" },
