@@ -53,6 +53,7 @@ export async function myUpcomingJams(db: Db, userId: string, siteUrl: string) {
     jams: jams.map((j) => {
       const set = sets.data?.find((s) => s.jam_id === j.id);
       return {
+        jam_id: j.id,
         name: j.name,
         your_role: role.get(j.id),
         starts_at: j.starts_at,
@@ -136,6 +137,30 @@ export async function searchSongs(db: Db, query: string, limit: number, siteUrl:
       vibe: s.vibe,
       tonality: s.tonality,
       url: `${siteUrl}/songs/${s.slug ?? s.song_id}`,
+    })),
+  };
+}
+
+export async function whoKnowsSongsForJam(db: Db, jamId: string, limit: number, siteUrl: string) {
+  const { data, error } = await db.rpc("jam_song_knowers", { jam_id_param: jamId, limit_n: limit });
+  if (error) fail("who knows which songs", error);
+  type Row = {
+    song_id: string; slug: string | null; title: string; display_artist: string | null; knowers: number;
+    leaders: string[]; supporters: string[]; you_know: boolean; you_lead: boolean; in_set: boolean;
+  };
+  const rows = (data ?? []) as Row[];
+  if (!rows.length) return { songs: [], note: "No songs found: either nobody going has songs in their repertoire yet, or this isn't a jam you can see." };
+  return {
+    songs: rows.map((r) => ({
+      title: r.title,
+      by: r.display_artist,
+      people_who_know_it: r.knowers,
+      can_lead: r.leaders,
+      can_support: r.supporters,
+      you_know_it: r.you_know,
+      you_lead_it: r.you_lead,
+      already_in_set: r.in_set,
+      url: `${siteUrl}/songs/${r.slug ?? r.song_id}`,
     })),
   };
 }

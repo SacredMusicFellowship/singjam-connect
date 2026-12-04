@@ -87,6 +87,25 @@ describe("jams: a private jam is hidden from strangers", () => {
   });
 });
 
+describe("jam_song_knowers: who knows which songs follows the same rule as the jam", () => {
+  it("answers the host of a private jam", async () => {
+    const { data, error } = await asHost.rpc("jam_song_knowers", { jam_id_param: privateUpcoming.id });
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThan(0);
+  });
+
+  it("tells a member with no invite nothing about a private jam", async () => {
+    const { data, error } = await asNewcomer.rpc("jam_song_knowers", { jam_id_param: privateUpcoming.id });
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+
+  it("refuses signed-out visitors", async () => {
+    const { error } = await anonClient().rpc("jam_song_knowers", { jam_id_param: communityUpcoming.id });
+    expect(error).not.toBeNull();
+  });
+});
+
 describe("notification_preferences: a member sees and changes only their own switches", () => {
   const prefs = (client: SupabaseClient, userId: string) =>
     client.from("notification_preferences").select("user_id, jams_email").eq("user_id", userId);

@@ -37,7 +37,7 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   const client = await mcpClient(token);
 
   const { tools } = await client.listTools();
-  expect(tools.map((t) => t.name).sort()).toEqual(["get_set", "my_repertoire", "my_upcoming_jams", "search_songs"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["get_set", "my_repertoire", "my_upcoming_jams", "search_songs", "who_knows_songs_for_jam"]);
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
 
   const repertoire = await call(client, "my_repertoire");
@@ -49,6 +49,11 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   expect(jams).toHaveLength(1);
   expect(jams[0]).toMatchObject({ name: "Connector Test Jam", your_role: "host", set: { set_id: set!.id, name: "Connector Test Set" } });
   expect(jams[0].url).toMatch(/^http:\/\/localhost:3100\/jam\//);
+
+  const knowers = await call(client, "who_knows_songs_for_jam", { jam_id: jams[0].jam_id });
+  expect(knowers.songs).toEqual([expect.objectContaining({ title: first.title, people_who_know_it: 1, you_know_it: true, you_lead_it: true, already_in_set: false })]);
+  const unknownJam = await call(client, "who_knows_songs_for_jam", { jam_id: "00000000-0000-4000-8000-000000000000" });
+  expect(unknownJam.songs).toEqual([]);
 
   const setResult = await call(client, "get_set", { set_id: set!.id });
   expect(setResult.songs).toEqual([expect.objectContaining({ title: second.title, key: "D" })]);
