@@ -16,6 +16,7 @@ import AddToSetPanel from "@/components/AddToSetPanel";
 import ChordChartSlot from "@/components/ChordChartSlot";
 import ReportChartButton from "@/components/ReportChartButton";
 import { resolveSongId } from "@/lib/resolveSongId";
+import { SONG_SELECT } from "@/lib/songSelect";
 
 function TagRow({ label, tags }: { label: string; tags: (string | { name: string; href: string | null })[] }) {
   return (
@@ -64,7 +65,12 @@ type SongData = {
   singingVoice: string | null;
   userSongConfidence: string | null;
   popularity: number;
+  // False while the page shows the server's copy and the viewer's own
+  // repertoire, role and sign-in state are still loading.
+  viewerLoaded: boolean;
 };
+
+export type InitialSong = { song: any; popularity: number; melodies: Melodies | null };
 
 type JammerEntry = { name: string; username: string };
 type SongUsers = {
@@ -112,25 +118,16 @@ function usePinToTopOnLoad(loaded: boolean) {
   }, [loaded]);
 }
 
-const SONG_SELECT = `
-          id, title, slug, display_artist, byline, byline_origin, first_line, hook, notes, genius_url, chord_chart_url, score_url, translation_url, card, year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
-          song_composers(people(name, slug)),
-          song_lyricists(people(name, slug)),
-          song_recording_artists(year, position, youtube_url, spotify_url, artists(name, slug)),
-          song_alternate_titles(title),
-          song_tags(context, tags(name, type, slug)),
-          song_productions(productions(name, year, slug)),
-          song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
-          texts(slug, year, year_precision, songs(count), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
-          tunes(name, slug, year, year_precision)
-        `;
-
-export default function SongPageContent() {
+export default function SongPageContent({ initial }: { initial: InitialSong | null }) {
   const params = useParams();
   const slug = params.slug as string;
   const router = useRouter();
   const pathname = usePathname();
-  const [data, setData] = useState<SongData | null>(null);
+  const [data, setData] = useState<SongData | null>(() =>
+    initial
+      ? { song: initial.song, isAdmin: false, isSongEditor: false, isLoggedIn: false, singingVoice: null, userSongConfidence: null, popularity: initial.popularity, viewerLoaded: false }
+      : null
+  );
   const [notFound, setNotFound] = useState(false);
   const [confidence, setConfidence] = useState<string | null>(null);
   const [myKey, setMyKey] = useState<string | null>(null);
@@ -142,7 +139,7 @@ export default function SongPageContent() {
   const [currentUserEntry, setCurrentUserEntry] = useState<JammerEntry | null>(null);
   const [userSets, setUserSets] = useState<{ id: string; name: string }[] | null>(null);
   const [songInSets, setSongInSets] = useState<Set<string>>(new Set());
-  const [melodies, setMelodies] = useState<Melodies | null>(null);
+  const [melodies, setMelodies] = useState<Melodies | null>(initial?.melodies ?? null);
   const melodiesFor = useRef<string | null>(null);
   const supabase = supabaseBrowser();
 
@@ -150,12 +147,6 @@ export default function SongPageContent() {
 
   useEffect(() => {
     (async () => {
-      setData(null);
-      setMelodies(null);
-      setSongUsers(null);
-      setSongUsersLoading(false);
-      setNotFound(false);
-
 
       const [{ data: { user } }, songRes] = await Promise.all([
         supabase.auth.getUser(),
@@ -208,6 +199,7 @@ export default function SongPageContent() {
         singingVoice: (profileRes.data as any)?.singing_voice ?? null,
         userSongConfidence: loadedConfidence,
         popularity: popularityJson.count ?? 0,
+        viewerLoaded: true,
       });
 
       if (isLoggedIn) {
@@ -320,7 +312,7 @@ export default function SongPageContent() {
     );
   }
 
-  const { song, isAdmin, isSongEditor, isLoggedIn, singingVoice, userSongConfidence, popularity } = data;
+  const { song, isAdmin, isSongEditor, isLoggedIn, singingVoice, userSongConfidence, popularity, viewerLoaded } = data;
 
   const composers = sortByLastName((song.song_composers as any[]).map((x: any) => x.people?.name).filter(Boolean));
   const lyricists = sortByLastName((song.song_lyricists as any[]).map((x: any) => x.people?.name).filter(Boolean));
@@ -424,6 +416,9 @@ export default function SongPageContent() {
           {altTitles.length > 0 && (
             <p className="mt-1 text-sm text-slate-400">aka: {altTitles.join(" · ")}</p>
           )}
+          {!viewerLoaded ? (
+            <div className="mt-3 h-10 w-32 animate-pulse rounded-xl bg-zinc-100" />
+          ) : (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <RepertoireButton songId={song.id} initialConfidence={confidence} singingVoice={singingVoice} onConfidenceChange={handleConfidenceChange} knownTune={knownTuneHint(melodies, confidence)}>
               {confidence && <MyKeySelect value={myKey} tonality={song.tonality} onChange={handleKeyChange} size="md" />}
@@ -459,6 +454,7 @@ export default function SongPageContent() {
               />
             )}
           </div>
+          )}
           {confidence && userId && <MySongNotes key={song.id} songId={song.id} userId={userId} className="mt-3" />}
           {song.chord_chart_url && isLoggedIn && (
             <div className="mt-2">
@@ -620,7 +616,12 @@ export default function SongPageContent() {
         </section>
       )}
 
-      {isLoggedIn ? (
+      {!viewerLoaded ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+          <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-100" />
+          <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-100" />
+        </div>
+      ) : isLoggedIn ? (
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Jammers</h2>
           {songUsersLoading ? (
@@ -657,6 +658,9 @@ export default function SongPageContent() {
         </div>
       )}
 
+      {!viewerLoaded ? (
+        <div className="h-10 w-32 animate-pulse rounded-xl bg-zinc-100" />
+      ) : (
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <RepertoireButton songId={song.id} initialConfidence={confidence} singingVoice={singingVoice} onConfidenceChange={handleConfidenceChange} knownTune={knownTuneHint(melodies, confidence)}>
@@ -698,6 +702,7 @@ export default function SongPageContent() {
           {confidence ? "← Back to repertoire" : "← Back to search"}
         </Link>
       </div>
+      )}
 
       {confidence && userId && (
         <div className="border-t border-slate-100 pt-4 text-center sm:text-left">

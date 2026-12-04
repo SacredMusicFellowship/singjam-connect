@@ -42,3 +42,14 @@ test("sign-in and personal pages ask search engines not to index them; public pa
     expect(res.headers()["x-robots-tag"], path).toBeUndefined();
   }
 });
+
+test("a song page's details are in the served HTML, for crawlers that don't run JavaScript", async ({ request }) => {
+  const res = await request.get("/songs/lanterns-over-the-harbor-iris-pemberley");
+  expect(res.status()).toBe(200);
+  const html = await res.text();
+  expect(html).toMatch(/<h1[^>]*>Lanterns Over the Harbor<\/h1>/);
+  expect(html).toContain("Iris Pemberley");
+  expect(html).toContain("We lit the lamps along the water");
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema.org","@type":"MusicComposition".*?)<\/script>/)![1]);
+  expect(ld).toMatchObject({ name: "Lanterns Over the Harbor", composer: [{ name: "Iris Pemberley" }] });
+});
