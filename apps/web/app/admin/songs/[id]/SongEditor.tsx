@@ -328,7 +328,8 @@ export default function SongEditor({
     title,
     byline: song?.byline,
     displayArtist: displayArtist || null,
-    composers: [...composers].map((id) => allPeople.find((p) => p.id === id)?.name).filter((n): n is string => !!n),
+    // Cards credit composers and lyricists together, by name (song_cards, migration 272).
+    composers: [...new Set([...composers, ...lyricists])].map((id) => allPeople.find((p) => p.id === id)?.name).filter((n): n is string => !!n).sort(),
     cultures,
     recordingArtists: recordingArtists.map((r, i) => ({ name: allArtists.find((a) => a.id === r.id)?.name ?? "", year: r.year, position: i })).filter((r) => r.name),
     identity: {
