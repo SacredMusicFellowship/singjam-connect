@@ -43,6 +43,12 @@ test.describe("Community Weavers", () => {
 
     const [mail] = await emailsTo(page, email);
     expect(mail.subject).toBe(`You're a Community Weaver at ${event.name}`);
+
+    // No account, so no RSVP row: the badge has to come with the guest entry.
+    await openPage(page, `/jam/${event.id}`);
+    const guestRow = page.locator("#whos-going li").filter({ hasText: "Wren Weaver" });
+    await expect(guestRow.getByText("Community Weaver", { exact: true })).toBeVisible();
+    await expect(guestRow.getByText("Going", { exact: true })).toHaveCount(0);
   });
 
   test("a member added as a Community Weaver is badged in Who's going and can step down", async ({ page, freshMember }) => {
