@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, Linking } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import type { OAuthGrant } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -50,7 +50,12 @@ export default function ConnectedApps() {
             <View className="h-3 w-24 bg-zinc-100 rounded" />
           </View>
         ) : grants.length === 0 ? (
-          <Text className="px-4 py-4 text-zinc-600">No apps are connected.</Text>
+          <Text className="px-4 py-4 text-zinc-600">
+            No apps are connected. You can connect ChatGPT or Claude to plan set lists and keep your songs up to date.{' '}
+            <Text className="text-amber-600 underline" onPress={() => Linking.openURL('https://singjam.org/assistants')}>
+              How it works
+            </Text>
+          </Text>
         ) : (
           grants.map((grant, i) => {
             const name = grant.client.name?.trim() || 'An app';

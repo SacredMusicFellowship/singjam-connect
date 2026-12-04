@@ -78,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <span>© {new Date().getFullYear()} SingJam · Music. Community. Love.</span>
             <div className="flex flex-wrap gap-4">
               <Link href="/blog" className="hover:text-slate-600">Inside SingJam</Link>
+              <Link href="/assistants" className="hover:text-slate-600">ChatGPT and Claude</Link>
               <Link href="/feedback" className="hover:text-slate-600">Report a bug</Link>
               <Link href="/privacy" className="hover:text-slate-600">Privacy Policy</Link>
               <Link href="/terms" className="hover:text-slate-600">Terms of Service</Link>

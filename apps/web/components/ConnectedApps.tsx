@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import type { OAuthGrant } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -59,7 +60,10 @@ export default function ConnectedApps() {
     <section id="connected-apps" className="scroll-mt-20 rounded-2xl border border-zinc-200 p-5 shadow-sm space-y-3">
       <h2 className="text-sm font-medium text-zinc-900">Connected apps</h2>
       {grants.length === 0 ? (
-        <p className="text-sm text-zinc-600">No apps are connected.</p>
+        <p className="text-sm text-zinc-600">
+          No apps are connected. You can connect ChatGPT or Claude to plan set lists and keep your songs up to date.{" "}
+          <Link href="/assistants" className="text-amber-600 underline">How it works</Link>
+        </p>
       ) : (
         <>
           <ul className="rounded-xl border border-zinc-200 divide-y divide-zinc-100">
