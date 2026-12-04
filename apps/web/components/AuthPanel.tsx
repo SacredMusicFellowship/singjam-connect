@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { SIGN_UP_NOTICE } from "@singjam/core";
 
 export default function AuthPanel({
   inviteToken,
@@ -345,6 +347,11 @@ export default function AuthPanel({
             {status}
           </div>
         )}
+
+        <p className="text-center text-xs text-zinc-500">
+          {SIGN_UP_NOTICE}{" "}
+          <Link href="/privacy" className="text-amber-600 underline">Privacy Policy</Link>
+        </p>
       </div>
     </div>
   );

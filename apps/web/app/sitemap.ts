@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/stripe";
 
 export const revalidate = 3600;
 
-const PAGES = ["/", "/search", "/jams", "/browse", "/people", "/artists", "/about", "/terms", "/privacy"];
+const PAGES = ["/", "/search", "/jams", "/browse", "/people", "/artists", "/about", "/assistants", "/terms", "/privacy"];
 
 // Blog posts live on inside.singjam.org. They can be listed here because that
 // host serves the same robots.txt, which names this sitemap.

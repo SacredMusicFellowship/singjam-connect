@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { View, Text, TextInput, type TextInputInstance, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Image, ScrollView } from 'react-native';
+import { View, Text, TextInput, type TextInputInstance, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Image, ScrollView, Linking } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from '@react-native-google-signin/google-signin';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { SIGN_UP_NOTICE } from '@singjam/core';
 
 type Mode = 'signin' | 'signup' | 'reset';
 
@@ -362,6 +363,13 @@ export default function SignInScreen() {
             )}
           </Text>
         </TouchableOpacity>
+
+        <Text className="text-center text-slate-500 text-xs mt-6">
+          {SIGN_UP_NOTICE}{' '}
+          <Text className="text-amber-600 underline" onPress={() => Linking.openURL('https://singjam.org/privacy')}>
+            Privacy Policy
+          </Text>
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
     </View>
