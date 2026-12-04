@@ -350,7 +350,7 @@ export default function AuthPanel({
 
         <p className="text-center text-xs text-zinc-500">
           {SIGN_UP_NOTICE}{" "}
-          <Link href="/privacy" className="text-amber-600 hover:underline">Privacy Policy</Link>
+          <Link href="/privacy" className="text-amber-600 underline">Privacy Policy</Link>
         </p>
       </div>
     </div>

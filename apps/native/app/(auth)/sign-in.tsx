@@ -366,7 +366,7 @@ export default function SignInScreen() {
 
         <Text className="text-center text-slate-500 text-xs mt-6">
           {SIGN_UP_NOTICE}{' '}
-          <Text className="text-amber-600" onPress={() => Linking.openURL('https://singjam.org/privacy')}>
+          <Text className="text-amber-600 underline" onPress={() => Linking.openURL('https://singjam.org/privacy')}>
             Privacy Policy
           </Text>
         </Text>
