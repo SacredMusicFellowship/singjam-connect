@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <div className="max-w-2xl mx-auto py-10 px-4 space-y-6 text-sm text-zinc-700">
       <h1 className="text-2xl font-semibold text-zinc-900">Privacy Policy</h1>
       <p className="text-zinc-500">Last updated: December 3, 2026</p>
-      <p>SingJam is run by Sacred Music Fellowship. This policy covers the SingJam website (singjam.org), the SingJam app for iPhone and Android, and AI assistants you connect to SingJam.</p>
+      <p>SingJam is run by <a href="https://sacredmusicfellowship.org" className="text-amber-600 underline" target="_blank" rel="noopener noreferrer">Sacred Music Fellowship</a>. This policy covers the SingJam website (singjam.org), the SingJam app for iPhone and Android, and AI assistants you connect to SingJam.</p>
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-zinc-900">1. What we collect</h2>
