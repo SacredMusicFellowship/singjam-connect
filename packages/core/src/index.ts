@@ -48,6 +48,7 @@ export * from './utils/jamEditRights';
 export * from './utils/jamImageCrops';
 export * from './utils/jamImageTypes';
 export * from './utils/jamPreviewText';
+export * from './utils/jamEventJsonLd';
 export * from './utils/jamTicketState';
 export * from './utils/pastJams';
 export * from './utils/notificationPreferences';
