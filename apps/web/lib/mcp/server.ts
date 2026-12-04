@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { getSet, myRepertoire, myUpcomingJams, searchSongs, whoKnowsSongsForJam } from "./tools";
+import { getSet, getSong, myRepertoire, mySets, myUpcomingJams, searchSongs, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
@@ -16,7 +16,7 @@ export function buildMcpServer(db: SupabaseClient, userId: string, siteUrl: stri
     {
       instructions:
         "SingJam is where singers and musicians keep the songs they know and find people to jam with. " +
-        "Use these tools to read the signed-in member's repertoire, their upcoming jams and those jams' sets, who going to a jam knows which songs, and to search the song library. " +
+        "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, a song's details, and songs to learn next, and to search the song library. " +
         "SingJam doesn't store lyrics: link to a song's page instead of quoting words.",
     },
   );
@@ -45,7 +45,7 @@ export function buildMcpServer(db: SupabaseClient, userId: string, siteUrl: stri
     "get_set",
     {
       title: "Get a set",
-      description: "The songs in a set, in order, with each song's key and notes. Use the set_id from my_upcoming_jams.",
+      description: "The songs in a set, in order, with each song's key and notes. Use a set_id from my_sets or my_upcoming_jams.",
       inputSchema: { set_id: z.string().uuid().describe("The set's id") },
       annotations: readOnly,
     },
@@ -66,6 +66,54 @@ export function buildMcpServer(db: SupabaseClient, userId: string, siteUrl: stri
       annotations: readOnly,
     },
     async ({ jam_id, limit }) => asResult(await whoKnowsSongsForJam(db, jam_id, limit, siteUrl)),
+  );
+
+  server.registerTool(
+    "my_sets",
+    {
+      title: "My sets",
+      description: "The sets the member owns or was invited to work on, newest first, with their role in each (owner, co-owner, editor or viewer) and the jam each is for.",
+      annotations: readOnly,
+    },
+    async () => asResult(await mySets(db, userId, siteUrl)),
+  );
+
+  server.registerTool(
+    "get_song",
+    {
+      title: "Get a song",
+      description:
+        "A song's details: credits, first line, year, tonality, meter, vibe, tags, notes, links to recordings and charts, how many members know it, and whether the member knows it, in what key, and their own notes. " +
+        "Pass a song_id from another tool, or the song's SingJam address.",
+      inputSchema: { song: z.string().trim().min(1).max(300).describe("The song's id, its slug, or its singjam.org/songs/ address") },
+      annotations: readOnly,
+    },
+    async ({ song }) => asResult(await getSong(db, userId, song, siteUrl)),
+  );
+
+  server.registerTool(
+    "upcoming_public_jams",
+    {
+      title: "Upcoming public jams and events",
+      description: "Official events and community jams anyone can join, soonest first, with how many are going, whether they're ticketed (and the lowest price), and the member's RSVP if they have one.",
+      inputSchema: { days: z.number().int().min(1).max(180).default(60).describe("How many days ahead to look") },
+      annotations: readOnly,
+    },
+    async ({ days }) => asResult(await upcomingPublicJams(db, userId, days, siteUrl)),
+  );
+
+  server.registerTool(
+    "suggest_songs",
+    {
+      title: "Songs to learn next",
+      description: "Songs the member doesn't know yet that fit what's in their repertoire and that many members know, best first.",
+      inputSchema: {
+        limit: z.number().int().min(1).max(50).default(20).describe("How many songs to return"),
+        offset: z.number().int().min(0).max(1000).default(0).describe("How many to skip, for the next page"),
+      },
+      annotations: readOnly,
+    },
+    async ({ limit, offset }) => asResult(await suggestSongs(db, userId, limit, offset, siteUrl)),
   );
 
   server.registerTool(

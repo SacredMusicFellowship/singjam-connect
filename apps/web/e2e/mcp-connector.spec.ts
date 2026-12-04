@@ -37,7 +37,9 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   const client = await mcpClient(token);
 
   const { tools } = await client.listTools();
-  expect(tools.map((t) => t.name).sort()).toEqual(["get_set", "my_repertoire", "my_upcoming_jams", "search_songs", "who_knows_songs_for_jam"]);
+  expect(tools.map((t) => t.name).sort()).toEqual([
+    "get_set", "get_song", "my_repertoire", "my_sets", "my_upcoming_jams", "search_songs", "suggest_songs", "upcoming_public_jams", "who_knows_songs_for_jam",
+  ]);
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
 
   const repertoire = await call(client, "my_repertoire");
@@ -62,6 +64,46 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   expect(found.songs.map((s: { title: string }) => s.title)).toContain(first.title);
 
   await client.close();
+});
+
+test("an assistant reads the member's sets, a song, public jams and suggestions through the connector", async ({ page, freshMember }) => {
+  const { data: songs } = await admin.from("songs").select("id, title, slug").order("title").order("id").limit(1);
+  const song = songs![0];
+  await admin.from("user_songs").insert({ user_id: freshMember.id, song_id: song.id, confidence: "support", key_note: "A" });
+  await admin.from("user_song_notes").insert({ user_id: freshMember.id, song_id: song.id, notes: "Capo 2" });
+  const jam = await createJam(freshMember.id, "Connector Public Jam");
+  const { data: own } = await admin.from("sets").insert({ name: "Connector Own Set", owner_user_id: freshMember.id, jam_id: jam.id }).select("id").single();
+  const { host } = buildScenario().refs.members;
+  const { data: shared } = await admin.from("sets").insert({ name: "Connector Shared Set", owner_user_id: host.profile.id }).select("id").single();
+  await admin.from("set_collaborators").insert({ set_id: shared!.id, user_id: freshMember.id, invited_by: host.profile.id, status: "accepted", role: "viewer" });
+
+  const { token } = await connectApp(page, "Test Assistant");
+  const client = await mcpClient(token);
+
+  try {
+    const { sets } = await call(client, "my_sets");
+    expect(sets).toEqual(expect.arrayContaining([
+      expect.objectContaining({ set_id: own!.id, your_role: "owner", jam: expect.objectContaining({ jam_id: jam.id }) }),
+      expect.objectContaining({ set_id: shared!.id, your_role: "viewer", owner: expect.any(String) }),
+    ]));
+    expect(sets).toHaveLength(2);
+
+    const bySlug = await call(client, "get_song", { song: `http://localhost:3100/songs/${song.slug}` });
+    expect(bySlug).toMatchObject({ song_id: song.id, title: song.title, in_your_repertoire: true, your_confidence: "support", your_key: "A", your_notes: "Capo 2" });
+    expect((await call(client, "get_song", { song: song.id })).title).toBe(song.title);
+    expect((await call(client, "get_song", { song: "no-such-song-anywhere" })).error).toBeTruthy();
+
+    const { jams } = await call(client, "upcoming_public_jams", { days: 30 });
+    expect(jams.find((j: { jam_id: string }) => j.jam_id === jam.id)).toMatchObject({ name: "Connector Public Jam", kind: "community jam", ticketed: false });
+    expect(jams.every((j: { kind: string }) => ["official event", "community jam"].includes(j.kind))).toBe(true);
+
+    const suggested = await call(client, "suggest_songs", { limit: 5 });
+    expect(suggested.songs.length).toBeGreaterThan(0);
+    expect(suggested.songs.map((s: { song_id: string }) => s.song_id)).not.toContain(song.id);
+  } finally {
+    await client.close();
+    await admin.from("sets").delete().eq("id", shared!.id);
+  }
 });
 
 test("a connector token used straight against Supabase only reads, and can't see invites or delete the account", async ({ page, freshMember }) => {

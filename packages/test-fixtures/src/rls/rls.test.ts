@@ -106,6 +106,25 @@ describe("jam_song_knowers: who knows which songs follows the same rule as the j
   });
 });
 
+describe("suggest_songs_for_user: a member gets only their own suggestions", () => {
+  it("answers for the signed-in member's own id", async () => {
+    const { data, error } = await asMember.rpc("suggest_songs_for_user", { p_user_id: member.profile.id, p_limit: 5 });
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThan(0);
+  });
+
+  it("returns nothing for someone else's id", async () => {
+    const { data, error } = await asNewcomer.rpc("suggest_songs_for_user", { p_user_id: member.profile.id, p_limit: 5 });
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+
+  it("refuses signed-out visitors", async () => {
+    const { error } = await anonClient().rpc("suggest_songs_for_user", { p_user_id: member.profile.id, p_limit: 5 });
+    expect(error).not.toBeNull();
+  });
+});
+
 describe("notification_preferences: a member sees and changes only their own switches", () => {
   const prefs = (client: SupabaseClient, userId: string) =>
     client.from("notification_preferences").select("user_id, jams_email").eq("user_id", userId);
