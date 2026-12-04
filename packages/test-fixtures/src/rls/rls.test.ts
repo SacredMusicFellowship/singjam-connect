@@ -147,3 +147,27 @@ describe("notification_preferences: a member sees and changes only their own swi
     expect((await asService.from("notification_preferences").select("user_id").eq("user_id", host.profile.id)).data).toEqual([]);
   });
 });
+
+describe("profiles: signed-out visitors see only what public jam pages show", () => {
+  it("lets a visitor read a member's name, photo, voice and instruments", async () => {
+    const { data, error } = await anonClient()
+      .from("profiles")
+      .select("id, display_name, last_name, username, avatar_url, singing_voice, instrument_levels")
+      .eq("id", member.profile.id);
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+  });
+
+  it("refuses a visitor the member's neighborhood and favorite genres", async () => {
+    for (const column of ["neighborhood", "favorite_genres", "created_at"]) {
+      const { error } = await anonClient().from("profiles").select(column).eq("id", member.profile.id);
+      expect(error, column).not.toBeNull();
+    }
+  });
+
+  it("still lets a signed-in member read them", async () => {
+    const { data, error } = await asNewcomer.from("profiles").select("neighborhood, favorite_genres").eq("id", member.profile.id);
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+  });
+});
