@@ -108,3 +108,4 @@ Every PR must include:
 - **Screenshots** — before/after visuals for any UI changes, taken with `npm run e2e:screenshots` and published with `npm run pr-assets:publish`, which prints links for the description. Fake data only. Never commit `pr-assets/` (it's gitignored)
 - **Verification steps** — how to manually test or confirm the change works
 - **Build check** — confirm `npm run build` passes locally before opening the PR
+- **Privacy policy** — if the change sends member data to a new outside service, adds a connector or integration, collects new data, shows data more publicly, keeps it longer or uses it for a new purpose, update `apps/web/app/privacy/page.tsx` (and its "Last updated" date) in the same PR and say so in the description
