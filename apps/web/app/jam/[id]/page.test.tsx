@@ -125,6 +125,22 @@ describe("event page", () => {
     expect(data.inviteList[0].username).toBe("bo");
   });
 
+  it("describes an official event to search engines, with its ticket price", async () => {
+    const when = { starts_at: "2026-12-14T22:00:00Z", full_address: "3101 Shattuck Ave., Berkeley, CA 94705", neighborhood: "Berkeley, CA" };
+    state.tables = {
+      jams: jam({ visibility: "official", host_user_id: "creator", ...when }),
+      ticket_types: { data: [{ price_cents: 1500, currency: "usd" }] },
+    };
+    const tree: any = await JamPage({ params: Promise.resolve({ id: "jam-1" }), searchParams: Promise.resolve({}) });
+    const ld = tree.props.children[2].props.data;
+    expect(ld).toMatchObject({ "@type": "Event", url: "https://singjam.org/jam/abc", offers: { price: "15.00" } });
+    expect(tree.props.children[1].props.data.hasTicketTiers).toBe(true);
+
+    state.tables = { jams: jam(when) };
+    const community: any = await JamPage({ params: Promise.resolve({ id: "jam-1" }), searchParams: Promise.resolve({}) });
+    expect(community.props.children[2]).toBeFalsy();
+  });
+
   it("gives a signed-in non-manager none of the manager data", async () => {
     state.user = { id: "guest" };
     state.tables = { jams: jam({}) };

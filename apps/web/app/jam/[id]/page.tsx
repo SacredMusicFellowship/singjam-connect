@@ -10,7 +10,9 @@ import { resolveJamId } from "@/lib/shortRef";
 import { describeLeaders, jamLeaderRows, publicLeaders } from "@/lib/jamLeaders";
 import JamView, { type InviteEntry } from "@/components/JamView";
 import ShortUrl from "@/components/ShortUrl";
-import { formatJamLongDate, formatJamTimeRange, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken } from "@singjam/core";
+import JsonLd from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/stripe";
+import { formatJamLongDate, formatJamTimeRange, jamEventJsonLd, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken } from "@singjam/core";
 import { type JamCardData } from "@/components/JamCard";
 
 // Private jams are unlisted, not access-controlled (migration 160): holding
@@ -108,7 +110,8 @@ export default async function JamPage({
     // reads that itself. The layout needs the answer on the server: the panel
     // renders nothing for an event selling through tickets_url, and the map
     // sits beside it only when there is something for it to sit beside.
-    admin.from("ticket_types").select("id", { count: "exact", head: true }).eq("jam_id", id),
+    // The prices also feed the Event structured data.
+    admin.from("ticket_types").select("price_cents, currency").eq("jam_id", id),
     supabase.rpc("jam_full_address", { jam_id_param: id }),
     jamPromise.then(async (j) => {
       if (!j) return 0;
@@ -174,6 +177,11 @@ export default async function JamPage({
   // its count is its own — not the capacity count, which leaves out the host.
   const messageRecipientCount = managed?.messageRecipientCount ?? 0;
 
+  const tiers = (tierRes.data ?? []) as { price_cents: number; currency: string }[];
+  // Only official events are indexed (see generateMetadata's robots), so only
+  // they describe themselves to search engines.
+  const eventLd = isOfficial ? jamEventJsonLd(jam, `${SITE_URL}/jam/${jam.short_code}`, tiers) : null;
+
   const jamCardData: JamCardData = {
     id: jam.id,
     name: jam.name,
@@ -219,7 +227,7 @@ export default async function JamPage({
         guestBuyerCount,
         pendingInvite,
         isOfficial,
-        hasTicketTiers: (tierRes.count ?? 0) > 0,
+        hasTicketTiers: tiers.length > 0,
         isHost,
         isCoHost,
         hasFullAccess,
@@ -237,6 +245,7 @@ export default async function JamPage({
         managedLeaders: canManage && isOfficial ? allLeaders : null,
       }}
     />
+    {eventLd && <JsonLd data={eventLd} />}
     </>
   );
 }

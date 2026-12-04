@@ -8,8 +8,31 @@ import MobileHeaderProfile from "@/components/MobileHeaderProfile";
 import ProfileProvider from "@/components/ProfileProvider";
 import UgReturnTip from "@/components/UgReturnTip";
 import { devGuardOn } from "@/lib/devSafety";
+import JsonLd from "@/components/JsonLd";
+import { SMF_ORGANIZATION } from "@singjam/core";
 
 const inter = Inter({ subsets: ["latin"] });
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";
+
+const siteLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      ...SMF_ORGANIZATION,
+      "@id": "https://sacredmusicfellowship.org/#organization",
+      sameAs: ["https://www.instagram.com/sacredmusic1", SITE_URL],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "SingJam",
+      url: SITE_URL,
+      description: "Find your people through shared music. Build your repertoire, discover musicians nearby, and get invited to jams in your community.",
+      publisher: { "@id": "https://sacredmusicfellowship.org/#organization" },
+    },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org"),
@@ -40,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href={process.env.NEXT_PUBLIC_SUPABASE_URL}
           crossOrigin="anonymous"
         />
+        <JsonLd data={siteLd} />
       </head>
       {/* overflow-anchor off: client-fetched pages grow after navigation's
           scroll reset, and browser scroll anchoring re-scrolls toward the
