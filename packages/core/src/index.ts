@@ -84,3 +84,4 @@ export * from './utils/genericThemes';
 export * from './utils/blogMarkdown';
 export * from './utils/blogPosts';
 export * from './utils/setListFilter';
+export * from './utils/connectedApps';
