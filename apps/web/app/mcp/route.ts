@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { connectorAccess, mayUseConnector } from "@/lib/mcp/access";
 import { resourceMetadataUrl, siteUrl } from "@/lib/mcp/metadata";
 import { buildMcpServer } from "@/lib/mcp/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { connectorBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ async function handle(req: Request) {
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  await buildMcpServer(db, data.user.id, siteUrl()).connect(transport);
+  await buildMcpServer(db, supabaseAdmin(), data.user.id, siteUrl()).connect(transport);
   return transport.handleRequest(req);
 }
 

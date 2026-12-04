@@ -1,22 +1,29 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { MAX_SONGS_PER_CALL, myJamInvites, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes } from "./writeTools";
 import { getSet, getSong, myRepertoire, mySets, myUpcomingJams, searchSongs, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const changes = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const removes = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
+const songId = z.string().uuid().describe("A song_id from search_songs, get_song or another tool");
 
 function asResult(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };
 }
 
 // One server per request: the connector is stateless, so each call carries the member's token.
-export function buildMcpServer(db: SupabaseClient, userId: string, siteUrl: string) {
+export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId: string, siteUrl: string) {
   const server = new McpServer(
     { name: "singjam", title: "SingJam", version: "0.1.0" },
     {
       instructions:
         "SingJam is where singers and musicians keep the songs they know and find people to jam with. " +
         "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, a song's details, and songs to learn next, and to search the song library. " +
+        "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, and answer jam invites. " +
+        "Only songs already on SingJam can be added: find them with search_songs first. You can't add new songs to SingJam; point the member to the site for that. " +
+        "Confirm with the member before removing songs or saying they're not going. " +
         "SingJam doesn't store lyrics: link to a song's page instead of quoting words.",
     },
   );
@@ -128,6 +135,84 @@ export function buildMcpServer(db: SupabaseClient, userId: string, siteUrl: stri
       annotations: readOnly,
     },
     async ({ query, limit }) => asResult(await searchSongs(db, query, limit, siteUrl)),
+  );
+
+  server.registerTool(
+    "save_to_repertoire",
+    {
+      title: "Add to or update my repertoire",
+      description:
+        `Adds songs that are already on SingJam to the member's repertoire, or changes how well they know them (lead, support or learn) and their key. Up to ${MAX_SONGS_PER_CALL} songs a call. ` +
+        "Find each song with search_songs first. This can't create new songs.",
+      inputSchema: {
+        songs: z.array(z.object({
+          song_id: songId,
+          confidence: z.enum(["lead", "support", "learn"]).describe("lead: can lead it; support: can sing or play along; learn: wants to learn it"),
+          key: z.string().nullable().optional().describe("The member's key, like G or Bb. Leave out to keep the saved one; null clears it"),
+        })).min(1).max(MAX_SONGS_PER_CALL),
+      },
+      annotations: changes,
+    },
+    async ({ songs }) => asResult(await saveToRepertoire(db, admin, userId, songs, siteUrl)),
+  );
+
+  server.registerTool(
+    "remove_from_repertoire",
+    {
+      title: "Remove from my repertoire",
+      description: `Removes songs from the member's repertoire, with their notes on them. Up to ${MAX_SONGS_PER_CALL} songs a call. Confirm with the member first.`,
+      inputSchema: { song_ids: z.array(songId).min(1).max(MAX_SONGS_PER_CALL) },
+      annotations: removes,
+    },
+    async ({ song_ids }) => asResult(await removeFromRepertoire(admin, userId, song_ids)),
+  );
+
+  server.registerTool(
+    "set_song_notes",
+    {
+      title: "Save my notes on a song",
+      description: "Replaces the member's private notes on a song in their repertoire. Only they see them. An empty text deletes the notes.",
+      inputSchema: { song_id: songId, notes: z.string().max(4000).describe("The whole note, up to 2000 characters") },
+      annotations: changes,
+    },
+    async ({ song_id, notes }) => asResult(await setSongNotes(db, admin, userId, song_id, notes)),
+  );
+
+  server.registerTool(
+    "rsvp_to_jam",
+    {
+      title: "RSVP to a jam",
+      description:
+        "Says the member is going to a jam, or no longer going. Works for free jams; for a ticketed event it returns the ticket page instead. " +
+        "The host is told, as when RSVPing on the site. Confirm with the member before saying they're not going.",
+      inputSchema: {
+        jam_id: z.string().uuid().describe("A jam_id from my_upcoming_jams, upcoming_public_jams or my_jam_invites"),
+        going: z.boolean().describe("true: going; false: not going any more"),
+      },
+      annotations: removes,
+    },
+    async ({ jam_id, going }) => asResult(await setJamRsvp(db, admin, userId, jam_id, going, siteUrl)),
+  );
+
+  server.registerTool(
+    "my_jam_invites",
+    {
+      title: "My jam invites",
+      description: "Invites to upcoming jams the member hasn't answered yet, newest first, with who invited them.",
+      annotations: readOnly,
+    },
+    async () => asResult(await myJamInvites(admin, userId, siteUrl)),
+  );
+
+  server.registerTool(
+    "respond_to_jam_invite",
+    {
+      title: "Answer a jam invite",
+      description: "Accepts or declines the member's invite to a jam. Accepting RSVPs them. Whoever invited them is told, as on the site.",
+      inputSchema: { jam_id: z.string().uuid().describe("A jam_id from my_jam_invites"), accept: z.boolean() },
+      annotations: changes,
+    },
+    async ({ jam_id, accept }) => asResult(await respondToJamInvite(admin, userId, jam_id, accept)),
   );
 
   return server;
