@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { canContributeToSet, canManageSet, canRemoveSetSong, fetchAllRows, isMusicalKey, jamPath, PERSONAL_SONG_NOTES_MAX, setPath } from "@singjam/core";
 import { answerJamInvite, joinJam, leaveJam } from "@/lib/jamAnswers";
 import { createSet } from "@/lib/setCreate";
+import { triggerFirstLineSearches } from "@/lib/triggerSongEnrichment";
 
 // What the connector may change. Connector tokens can't write to the database at all
 // (migration 274), so each change is made here with the admin client, for the signed-in
@@ -189,14 +190,15 @@ export async function addSongsToSet(db: Db, admin: Db, userId: string, setId: st
       .from("set_songs").select("position").eq("set_id", setId).order("position", { ascending: false }).limit(1).maybeSingle();
     if (maxError) fail("read the set", maxError);
     const start = maxRow ? maxRow.position + 1 : 0;
-    // Songs already in the set are skipped (unique set_id, song_id). The first-line web
-    // search the site starts here is left out: connectors never start paid lookups.
+    // Songs already in the set are skipped (unique set_id, song_id).
     const { data, error } = await admin
       .from("set_songs")
       .upsert(known.map((song_id, i) => ({ set_id: setId, song_id, position: start + i, added_by_user_id: userId })), { onConflict: "set_id,song_id", ignoreDuplicates: true })
       .select("song_id");
     if (error) fail("add to the set", error);
     added = (data ?? []).map((r) => r.song_id as string);
+    // As on the site: each song is searched at most once ever (firstLineSearch.ts).
+    await triggerFirstLineSearches(admin, added);
   }
   return {
     set: access.set.name,
