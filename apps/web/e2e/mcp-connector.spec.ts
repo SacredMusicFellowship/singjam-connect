@@ -5,7 +5,7 @@ import { E2E_PASSWORD, buildScenario } from "@singjam/test-fixtures";
 import { localSupabaseKeys } from "@singjam/test-fixtures/local-supabase";
 import { expect, test } from "./fixtures";
 import { connectApp } from "./support/connector";
-import { admin, createJam } from "./support/supabase";
+import { admin, createJam, createTicketedEvent } from "./support/supabase";
 
 const keys = localSupabaseKeys();
 const MCP_URL = "http://localhost:3100/mcp";
@@ -38,9 +38,11 @@ test("an assistant reads the member's repertoire, next jam and its set through t
 
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
-    "get_set", "get_song", "my_repertoire", "my_sets", "my_upcoming_jams", "search_songs", "suggest_songs", "upcoming_public_jams", "who_knows_songs_for_jam",
+    "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams", "remove_from_repertoire", "respond_to_jam_invite",
+    "rsvp_to_jam", "save_to_repertoire", "search_songs", "set_song_notes", "suggest_songs", "upcoming_public_jams", "who_knows_songs_for_jam",
   ]);
-  for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
+  const writers = ["remove_from_repertoire", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "set_song_notes"];
+  for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
 
   const repertoire = await call(client, "my_repertoire");
   expect(repertoire.count).toBe(2);
@@ -103,6 +105,69 @@ test("an assistant reads the member's sets, a song, public jams and suggestions 
   } finally {
     await client.close();
     await admin.from("sets").delete().eq("id", shared!.id);
+  }
+});
+
+test("an assistant changes the member's repertoire, notes, RSVPs and invite answers, but never adds a song", async ({ page, freshMember }) => {
+  const { data: songs } = await admin.from("songs").select("id, title").order("title").order("id").range(2, 3);
+  const [first, second] = songs!;
+  const { count: songsBefore } = await admin.from("songs").select("id", { count: "exact", head: true });
+  const { host } = buildScenario().refs.members;
+  const freeJam = await createJam(host.profile.id, "Connector Free Jam");
+  const invitedJam = await createJam(host.profile.id, "Connector Invite Answer Jam");
+  await admin.from("jam_invites").insert({ jam_id: invitedJam.id, invited_user_id: freshMember.id, invited_by: host.profile.id });
+  const ticketed = await createTicketedEvent(host.profile.id, "Connector Ticketed Event");
+  const mine = () => admin.from("user_songs").select("song_id, confidence, key_note").eq("user_id", freshMember.id).order("song_id");
+
+  const { token } = await connectApp(page, "Test Assistant");
+  const client = await mcpClient(token);
+
+  try {
+    const saved = await call(client, "save_to_repertoire", {
+      songs: [
+        { song_id: first.id, confidence: "lead", key: "G" },
+        { song_id: second.id, confidence: "learn" },
+        { song_id: "00000000-0000-4000-8000-000000000000", confidence: "lead" },
+      ],
+    });
+    expect(saved.saved).toHaveLength(2);
+    expect(saved.not_found).toEqual([expect.objectContaining({ song_id: "00000000-0000-4000-8000-000000000000" })]);
+    const badConfidence = await client.callTool({ name: "save_to_repertoire", arguments: { songs: [{ song_id: first.id, confidence: "expert" }] } });
+    expect(badConfidence.isError).toBe(true);
+
+    await call(client, "save_to_repertoire", { songs: [{ song_id: first.id, confidence: "support" }] });
+    expect((await mine()).data!.find((r) => r.song_id === first.id)).toMatchObject({ confidence: "support", key_note: "G" });
+    expect((await call(client, "save_to_repertoire", { songs: [{ song_id: first.id, confidence: "lead", key: "H" }] })).error).toBeTruthy();
+
+    await call(client, "set_song_notes", { song_id: first.id, notes: "  Capo 3, slow intro  " });
+    expect((await admin.from("user_song_notes").select("notes").eq("user_id", freshMember.id).eq("song_id", first.id).single()).data!.notes).toBe("Capo 3, slow intro");
+    expect((await call(client, "set_song_notes", { song_id: "00000000-0000-4000-8000-000000000000", notes: "x" })).error).toBeTruthy();
+    await call(client, "set_song_notes", { song_id: first.id, notes: "" });
+    expect((await admin.from("user_song_notes").select("notes").eq("user_id", freshMember.id)).data).toEqual([]);
+
+    const removed = await call(client, "remove_from_repertoire", { song_ids: [second.id] });
+    expect(removed.removed).toEqual([{ song_id: second.id, title: second.title }]);
+    expect((await mine()).data!.map((r) => r.song_id)).toEqual([first.id]);
+
+    expect(await call(client, "rsvp_to_jam", { jam_id: freeJam.id, going: true })).toMatchObject({ status: "going" });
+    expect((await admin.from("jam_rsvps").select("status").eq("jam_id", freeJam.id).eq("user_id", freshMember.id).single()).data!.status).toBe("attending");
+    expect(await call(client, "rsvp_to_jam", { jam_id: freeJam.id, going: false })).toMatchObject({ status: "not going" });
+    expect((await admin.from("jam_rsvps").select("status").eq("jam_id", freeJam.id).eq("user_id", freshMember.id).single()).data!.status).toBe("cancelled");
+
+    expect(await call(client, "rsvp_to_jam", { jam_id: ticketed.id, going: true })).toMatchObject({ needs_ticket: true });
+    expect((await admin.from("jam_rsvps").select("id").eq("jam_id", ticketed.id).eq("user_id", freshMember.id)).data).toEqual([]);
+
+    const { invites } = await call(client, "my_jam_invites");
+    expect(invites).toEqual([expect.objectContaining({ jam_id: invitedJam.id, name: "Connector Invite Answer Jam", invited_by: expect.any(String) })]);
+    expect(await call(client, "respond_to_jam_invite", { jam_id: invitedJam.id, accept: true })).toMatchObject({ answer: "accepted", status: "going" });
+    expect((await admin.from("jam_invites").select("status").eq("jam_id", invitedJam.id).eq("invited_user_id", freshMember.id).single()).data!.status).toBe("accepted");
+    expect((await call(client, "my_jam_invites")).invites).toEqual([]);
+
+    const { count: songsAfter } = await admin.from("songs").select("id", { count: "exact", head: true });
+    expect(songsAfter).toBe(songsBefore);
+  } finally {
+    await client.close();
+    await admin.from("jams").delete().in("id", [freeJam.id, invitedJam.id, ticketed.id]);
   }
 });
 

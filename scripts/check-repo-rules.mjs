@@ -91,7 +91,7 @@ const DIRECT_EMAIL_SENDERS = new Set([
   "apps/web/app/api/sets/[id]/invite/route.ts",
   "apps/web/app/api/jam/confirm/route.ts",
   "apps/web/app/api/jam/[id]/route.ts",
-  "apps/web/app/api/jam/[id]/rsvp/route.ts",
+  "apps/web/lib/jamAnswers.ts",
   "apps/web/app/api/jam/[id]/message/route.ts",
   "apps/web/app/api/jam/[id]/invite/route.ts",
   "apps/web/app/api/jam/[id]/invite/nudge/route.ts",
