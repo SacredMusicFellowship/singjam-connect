@@ -3,7 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import SetCard from "@/components/SetCard";
+import SearchInput from "@/components/SearchInput";
+import { SortDropdown } from "@/components/SortDropdown";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { useUrlParam } from "@/hooks/useUrlParam";
+import { filterAndSortSets, SET_LIST_ORDER_OPTIONS, type SetListOrder } from "@singjam/core";
 
 type SetItem = {
   id: string;
@@ -11,6 +15,7 @@ type SetItem = {
   description: string | null;
   owner_user_id: string;
   link_sharing?: "private" | "link" | "public";
+  jam_name?: string | null;
   ownerName?: string | null;
   ownerUsername?: string | null;
 };
@@ -27,6 +32,8 @@ type SetsData = {
   owned: SetItem[];
   collaborating: SetItem[];
   public: PublicSetItem[];
+  publicHasMore?: boolean;
+  publicNextOffset?: number;
   authenticated: boolean;
 };
 
@@ -44,6 +51,11 @@ export default function SetsContent() {
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [hasRepertoire, setHasRepertoire] = useState(true);
   const hydratedUidRef = useRef<string | null | undefined>(undefined);
+  const [queryParam, setQueryParam] = useUrlParam("q");
+  const [orderParam, setOrderParam] = useUrlParam("order");
+  const query = queryParam ?? "";
+  const order: SetListOrder = orderParam === "az" || orderParam === "za" ? orderParam : "newest";
+  const [loadingPublic, setLoadingPublic] = useState(false);
 
   // Show the cached sets lists immediately on return visits; the fetch below
   // still runs and silently replaces it. Layout effect so cached rows paint
@@ -97,6 +109,37 @@ export default function SetsContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A search or a name sort covers every public set, not only the pages loaded so far.
+  const needsAllPublic = !!data?.publicHasMore && (query.trim() !== "" || order !== "newest");
+  useEffect(() => {
+    if (needsAllPublic && !loadingPublic) loadPublic("all");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsAllPublic]);
+
+  async function loadPublic(mode: "more" | "all") {
+    if (!data) return;
+    setLoadingPublic(true);
+    try {
+      const url = mode === "all" ? "/api/sets?public=all" : `/api/sets?public=more&offset=${data.publicNextOffset ?? 0}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const page = (await res.json()) as Pick<SetsData, "public" | "publicHasMore" | "publicNextOffset">;
+      setData((d) => {
+        if (!d) return d;
+        const base = mode === "all" ? [] : d.public;
+        const seen = new Set(base.map((s) => s.id));
+        return {
+          ...d,
+          public: [...base, ...page.public.filter((s) => !seen.has(s.id))],
+          publicHasMore: page.publicHasMore,
+          publicNextOffset: page.publicNextOffset,
+        };
+      });
+    } finally {
+      setLoadingPublic(false);
+    }
+  }
+
   if (!data) {
     return (
       <div className="space-y-8">
@@ -119,9 +162,11 @@ export default function SetsContent() {
     );
   }
 
-  const publicSets = data.public ?? [];
-
-  const isEmpty = data.owned.length === 0 && data.collaborating.length === 0;
+  const owned = filterAndSortSets(data.owned, query, order);
+  const collaborating = filterAndSortSets(data.collaborating, query, order);
+  const publicSets = filterAndSortSets(data.public ?? [], query, order);
+  const hasAnySets = data.owned.length + data.collaborating.length + (data.public ?? []).length > 0;
+  const noMatches = query.trim() !== "" && !needsAllPublic && owned.length + collaborating.length + publicSets.length === 0;
 
   return (
     <div className="space-y-8">
@@ -129,6 +174,25 @@ export default function SetsContent() {
         <h1 className="text-xl font-semibold">Sets</h1>
         <p className="text-sm text-zinc-500">Build song lists for your jams and gigs.</p>
       </div>
+
+      {hasAnySets && (
+        <div className="space-y-3">
+          <SearchInput
+            value={query}
+            onChange={(e) => setQueryParam(e.target.value || null)}
+            onClear={() => setQueryParam(null)}
+            placeholder="Search sets by name, jam, or owner"
+            aria-label="Search sets"
+          />
+          <div className="flex items-center gap-2 px-1">
+            <SortDropdown value={order} onChange={(v) => setOrderParam(v === "newest" ? null : v)} options={SET_LIST_ORDER_OPTIONS} align="left" />
+          </div>
+        </div>
+      )}
+
+      {noMatches && (
+        <p className="px-1 text-sm text-zinc-500">No sets match &ldquo;{query.trim()}&rdquo;.</p>
+      )}
 
       {isSignedIn && !hasRepertoire && (
         <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
@@ -158,7 +222,7 @@ export default function SetsContent() {
               </svg>
               New set
             </Link>
-            {data.owned.map((set) => (
+            {owned.map((set) => (
               <SetCard
                 key={set.id}
                 set={set}
@@ -184,11 +248,11 @@ export default function SetsContent() {
         </section>
       )}
 
-      {data.collaborating.length > 0 && (
+      {collaborating.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Collaborating on</h2>
           <div className="grid grid-cols-1 gap-3">
-            {data.collaborating.map((set) => (
+            {collaborating.map((set) => (
               <SetCard
                 key={set.id}
                 set={set}
@@ -216,6 +280,16 @@ export default function SetsContent() {
                 canCopy={isSignedIn}
               />
             ))}
+            {data.publicHasMore && !needsAllPublic && (
+              <button
+                type="button"
+                onClick={() => loadPublic("more")}
+                disabled={loadingPublic}
+                className="rounded-full border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-600 hover:border-amber-300 hover:text-amber-600 disabled:opacity-60 transition-colors"
+              >
+                {loadingPublic ? "Loading…" : "Load more"}
+              </button>
+            )}
           </div>
         </section>
       )}

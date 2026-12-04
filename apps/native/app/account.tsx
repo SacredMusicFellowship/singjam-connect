@@ -7,6 +7,8 @@ import { Stack, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import SignInPrompt from '@/components/SignInPrompt';
+import NotificationSettings from '@/components/NotificationSettings';
+import ConnectedApps from '@/components/ConnectedApps';
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 
@@ -255,6 +257,10 @@ export default function AccountScreen() {
               </View>
             )}
           </View>
+
+          {session ? <NotificationSettings userId={session.user.id} /> : null}
+
+          {session ? <ConnectedApps /> : null}
 
           {/* Danger zone */}
           <View className="mx-4 mt-6 mb-10 rounded-xl border border-red-200 overflow-hidden">

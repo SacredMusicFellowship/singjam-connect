@@ -5,7 +5,7 @@ import { buildCrowd, buildMember, PERSONAS, type Member, type PersonaKey } from 
 import { buildNotification, jamLink, setLink } from "./factories/notifications";
 import { buildRepertoire } from "./factories/repertoire";
 import { buildCollaborator, buildSet } from "./factories/sets";
-import { buildSongCatalog } from "./factories/songs";
+import { buildHymnSettings, buildIlahi, buildSongCatalog } from "./factories/songs";
 import { buildCheckIns, buildOrder, buildTicketTypes, guestBuyer, type Buyer } from "./factories/tickets";
 import { HOUSE_ADDRESSES, VENUES } from "./names";
 import type { JamRow, Scenario, SetRow, SongRow } from "./types";
@@ -25,6 +25,8 @@ export type ScenarioRefs = {
   };
   sets: { officialNext: SetRow; memberPrivate: SetRow; memberShared: SetRow };
   songs: SongRow[];
+  ilahi: SongRow;
+  hymnSettings: SongRow[];
 };
 
 // The whole fake world used by the seed, e2e tests and screenshots. Same seed, same world.
@@ -41,6 +43,8 @@ export function buildScenario(options: ScenarioOptions = {}): { scenario: Scenar
   const crowdIds = crowd.map((m) => m.profile.id);
 
   const catalog = buildSongCatalog(ctx);
+  const ilahi = buildIlahi(ctx);
+  const hymn = buildHymnSettings(ctx);
   const { songs } = catalog;
 
   // Repertoire. The member, host and first few of the crowd share a core of songs so the friends
@@ -75,7 +79,7 @@ export function buildScenario(options: ScenarioOptions = {}): { scenario: Scenar
   const communityFull = buildJam(ctx, {
     key: "community-full", name: "Shanty Night", hostUserId: crowdIds[0], visibility: "community",
     startsInDays: 12, startHour: 19, durationHours: 2, neighborhood: "Harbor Point", fullAddress: HOUSE_ADDRESSES[1],
-    notes: "Sea shanties and drinking songs. Small room, so space is limited.", capacity: 4, genres: ["Shanty", "Celtic"],
+    notes: "Sea shanties and drinking songs. Small room, so space is limited.", capacity: 4, genres: ["Shanty", "Folk"],
   });
   const privateUpcoming = buildJam(ctx, {
     key: "private-upcoming", name: "Leaders' Rehearsal", hostUserId: host.profile.id, visibility: "private",
@@ -169,12 +173,16 @@ export function buildScenario(options: ScenarioOptions = {}): { scenario: Scenar
   const scenario: Scenario = {
     authUsers: members.map((m) => m.auth),
     profiles: members.map((m) => m.profile),
-    people: catalog.people,
+    people: [...catalog.people, ...ilahi.people, ...hymn.people],
     artists: catalog.artists,
-    songs,
-    songComposers: catalog.songComposers,
+    texts: hymn.texts,
+    tunes: hymn.tunes,
+    tuneCredits: hymn.tuneCredits,
+    songs: [...songs, ilahi.song, ...hymn.songs],
+    songComposers: [...catalog.songComposers, ...ilahi.songComposers, ...hymn.songComposers],
+    songLyricists: [...ilahi.songLyricists, ...hymn.songLyricists],
     songRecordingArtists: catalog.songRecordingArtists,
-    songTags: catalog.songTags,
+    songTags: [...catalog.songTags, ...ilahi.songTags, ...hymn.songTags],
     userSongs,
     jams: builtJams.map((b) => b.jam),
     jamTags: builtJams.flatMap((b) => b.tags),
@@ -202,6 +210,8 @@ export function buildScenario(options: ScenarioOptions = {}): { scenario: Scenar
       },
       sets: { officialNext: officialNextSet.set, memberPrivate: memberPrivate.set, memberShared: memberShared.set },
       songs,
+      ilahi: ilahi.song,
+      hymnSettings: hymn.songs,
     },
   };
 }

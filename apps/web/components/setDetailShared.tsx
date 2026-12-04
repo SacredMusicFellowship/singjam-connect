@@ -22,7 +22,7 @@ export type Song = {
     card?: SongRowCard | null;
     slug: string | null;
     chord_chart_url: string | null;
-    youtube_url: string | null;
+    score_url?: string | null;
     tonality: string | null;
     year: number | null;
     meter: string | null;
@@ -125,11 +125,23 @@ export function UltimateGuitarIcon() {
   );
 }
 
+// Sheet music: a page of staff lines with a note, the size of UltimateGuitarIcon.
+export function ScoreIcon() {
+  return (
+    <svg className="h-5 w-5 text-zinc-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="2.5" width="17" height="19" rx="2.5" />
+      <path d="M7 7.5h10M7 10.5h10M7 13.5h4" />
+      <path d="M15 17.5V11l3-1" />
+      <circle cx="13.5" cy="17.5" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function getPrimaryYoutubeId(song: Song["songs"]): string | null {
   const fromArtists = [...(song.song_recording_artists ?? [])]
     .sort((a, b) => a.position - b.position)
     .find((a) => a.youtube_url)?.youtube_url;
-  return getYoutubeId(fromArtists) ?? getYoutubeId(song.youtube_url);
+  return getYoutubeId(fromArtists);
 }
 
 export function getPrimarySpotifyUrl(song: Song["songs"]): string | null {

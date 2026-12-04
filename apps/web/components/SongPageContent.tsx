@@ -1,18 +1,17 @@
 "use client";
 
-import { browsePath, bylineCredits, songOrigin, CONFIDENCE_STYLES, formatJammers, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext } from "@singjam/core";
+import { browsePath, bylineCredits, scoreSiteName, songModeCredits, songOrigin, CONFIDENCE_STYLES, formatJammers, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext } from "@singjam/core";
 import { SpotifyEmbed, YouTubeEmbed } from "@/components/MediaEmbeds";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import CreditLinks from "@/components/CreditLinks";
-import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, type SongMelodies as Melodies } from "@singjam/core";
+import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, type SongMelodies as Melodies } from "@singjam/core";
 import SongMelodies from "@/components/SongMelodies";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import RepertoireButton from "@/components/RepertoireButton";
 import MySongNotes from "@/components/MySongNotes";
 import MyKeySelect from "@/components/MyKeySelect";
-import UgBackTip from "@/components/UgBackTip";
 import AddToSetPanel from "@/components/AddToSetPanel";
 import ChordChartSlot from "@/components/ChordChartSlot";
 import ReportChartButton from "@/components/ReportChartButton";
@@ -114,13 +113,14 @@ function usePinToTopOnLoad(loaded: boolean) {
 }
 
 const SONG_SELECT = `
-          id, title, slug, display_artist, byline, byline_origin, first_line, hook, notes, genius_url, chord_chart_url, youtube_url, year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
+          id, title, slug, display_artist, byline, byline_origin, first_line, hook, notes, genius_url, chord_chart_url, score_url, translation_url, card, year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
           song_composers(people(name, slug)),
           song_lyricists(people(name, slug)),
           song_recording_artists(year, position, youtube_url, spotify_url, artists(name, slug)),
           song_alternate_titles(title),
           song_tags(context, tags(name, type, slug)),
           song_productions(productions(name, year, slug)),
+          song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
           texts(slug, year, year_precision, songs(count), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
           tunes(name, slug, year, year_precision)
         `;
@@ -325,6 +325,12 @@ export default function SongPageContent() {
   const composers = sortByLastName((song.song_composers as any[]).map((x: any) => x.people?.name).filter(Boolean));
   const lyricists = sortByLastName((song.song_lyricists as any[]).map((x: any) => x.people?.name).filter(Boolean));
   const tagRows = song.song_tags as SongTagRow[];
+  const scoreSite = song.score_url ? scoreSiteName(song.score_url) : null;
+  // "Maqam: Hicaz", "Usul: Sofyan" (migration 256), named by the tag's family.
+  const modeRows = songModeCredits(song.card?.card_identity).map((c) => ({
+    label: c.lead ? c.lead.replace(/: $/, "") : c.link?.kind === "rhythm" ? "Rhythm" : "Mode",
+    tags: [{ name: c.text, href: c.link ? browsePath(c.link.kind, c.link.key) : null }],
+  }));
   const personSlugs = new Map<string, string>(
     [...(song.song_composers as any[]), ...(song.song_lyricists as any[])].filter((x: any) => x.people?.slug).map((x: any) => [x.people.name, x.people.slug])
   );
@@ -345,6 +351,7 @@ export default function SongPageContent() {
   const creditLines = songCreditLines({
     composers: people(song.song_composers as any[]), lyricists: people(song.song_lyricists as any[]),
     musicCultures, lyricsCultures, origin, text: (song as any).texts, tune: (song as any).tunes,
+    sources: (song as any).song_sources,
   });
   const tagLists = (["genre", "form", "occasion", "community", "theme", "language", "culture"] as const)
     .map((type) => ({
@@ -389,7 +396,10 @@ export default function SongPageContent() {
               )}
             </div>
           </div>
-          {songProductions.length > 0 ? (
+          {/* Until enrichment decides who wrote and recorded it, the byline is only a guess. */}
+          {fillingIn ? (
+            <div className="mt-2 h-4 w-48 animate-pulse rounded bg-zinc-200" aria-label="Finding who wrote it" />
+          ) : songProductions.length > 0 ? (
             <p className="mt-0.5 text-base text-slate-500">
               from{" "}
               {songProductions.map((p, i) => (
@@ -416,7 +426,7 @@ export default function SongPageContent() {
           )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <RepertoireButton songId={song.id} initialConfidence={confidence} singingVoice={singingVoice} onConfidenceChange={handleConfidenceChange} knownTune={knownTuneHint(melodies, confidence)}>
-              {confidence && <MyKeySelect value={myKey} onChange={handleKeyChange} size="md" />}
+              {confidence && <MyKeySelect value={myKey} tonality={song.tonality} onChange={handleKeyChange} size="md" />}
               {confidence && (
                 <AddToSetPanel
                   songId={song.id}
@@ -431,6 +441,7 @@ export default function SongPageContent() {
                 <ChordChartSlot
                   songId={song.id}
                   url={song.chord_chart_url}
+                  score={song.score_url}
                   canAdd={isLoggedIn}
                   size="md"
                   onAdded={handleChartAdded}
@@ -441,6 +452,7 @@ export default function SongPageContent() {
               <ChordChartSlot
                 songId={song.id}
                 url={song.chord_chart_url}
+                score={song.score_url}
                 canAdd={isLoggedIn}
                 size="md"
                 onAdded={handleChartAdded}
@@ -448,7 +460,6 @@ export default function SongPageContent() {
             )}
           </div>
           {confidence && userId && <MySongNotes key={song.id} songId={song.id} userId={userId} className="mt-3" />}
-          {song.chord_chart_url && <UgBackTip className="mt-3" />}
           {song.chord_chart_url && isLoggedIn && (
             <div className="mt-2">
               <ReportChartButton songId={song.id} />
@@ -456,7 +467,7 @@ export default function SongPageContent() {
           )}
           {fillingIn && (
             <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4" aria-live="polite">
-              <p className="text-sm text-zinc-600">Finding the songwriters, key, lyrics and tags…</p>
+              <p className="text-sm text-zinc-600">Finding the songwriters, years and tags…</p>
               <div className="mt-3 space-y-2">
                 {["w-1/2", "w-1/3", "w-2/3"].map((w) => (
                   <div key={w} className="flex items-center gap-3">
@@ -493,7 +504,9 @@ export default function SongPageContent() {
             <>
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Recordings</h2>
               <div className="flex flex-wrap gap-2">
-                {recordingArtists.map((a: any, i: number) => (
+                {recordingArtists.map((a: any, i: number) => a.name === UNKNOWN_RECORDING_ARTIST ? (
+                  <span key={i} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">{a.name}</span>
+                ) : (
                   <Link
                     key={i}
                     href={browsePath("artist", a.slug ?? a.name)}
@@ -517,22 +530,14 @@ export default function SongPageContent() {
 
         const artistEmbeds: ArtistEmbed[] = recordingArtists
           .map((a) => {
-            let videoId: string | null = null;
-            if (a.youtube_url) {
-              try { videoId = new URL(a.youtube_url).searchParams.get("v"); } catch { /* ignore */ }
-            }
+            const videoId = youTubeVideoId(a.youtube_url);
             const trackId = a.spotify_url?.split("/track/")[1]?.split("?")[0] ?? null;
             if (!videoId && !trackId) return null;
             return { name: a.name, year: a.year, videoId, trackId };
           })
           .filter(Boolean) as ArtistEmbed[];
 
-        const fallbackVideoId = (() => {
-          if (artistEmbeds.some((e) => e.videoId) || !song.youtube_url) return null;
-          try { return new URL(song.youtube_url).searchParams.get("v"); } catch { return null; }
-        })();
-
-        if (artistEmbeds.length === 0 && !fallbackVideoId) return null;
+        if (artistEmbeds.length === 0) return null;
 
         const showLabel = artistEmbeds.length > 1;
 
@@ -549,14 +554,11 @@ export default function SongPageContent() {
                 {e.trackId && <SpotifyEmbed trackId={e.trackId} title={song.title} />}
               </div>
             ))}
-            {fallbackVideoId && (
-              <YouTubeEmbed videoId={fallbackVideoId} title={song.title} />
-            )}
           </div>
         );
       })()}
 
-      {(song.first_line || song.hook || song.genius_url) && (
+      {(song.first_line || song.hook || song.genius_url || song.translation_url) && (
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Lyrics</h2>
           {song.first_line && (
@@ -577,15 +579,30 @@ export default function SongPageContent() {
               Full lyrics
             </a>
           )}
+          {song.translation_url && (
+            <a href={song.translation_url} target="_blank" rel="noopener noreferrer"
+              className="ml-2 inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
+              Translation
+            </a>
+          )}
         </section>
       )}
 
-      {(tonalityPills.length > 0 || meterPills.length > 0 || song.vibe) && (
+      {(tonalityPills.length > 0 || meterPills.length > 0 || song.vibe || scoreSite || modeRows.length > 0) && (
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Musical properties</h2>
           {tonalityPills.length > 0 && <TagRow label="Tonality" tags={tonalityPills} />}
           {meterPills.length > 0 && <TagRow label="Meter" tags={meterPills} />}
           {song.vibe && <TagRow label="Vibe" tags={[song.vibe]} />}
+          {modeRows.map((m) => <TagRow key={m.label} label={m.label} tags={m.tags} />)}
+          {scoreSite && (
+            <p className="text-sm text-slate-700">
+              <span className="font-medium text-slate-500">Score: </span>
+              <a href={song.score_url} target="_blank" rel="noopener noreferrer" className="text-amber-700 hover:underline">
+                {scoreSite} ↗
+              </a>
+            </p>
+          )}
         </section>
       )}
 
@@ -643,7 +660,7 @@ export default function SongPageContent() {
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <RepertoireButton songId={song.id} initialConfidence={confidence} singingVoice={singingVoice} onConfidenceChange={handleConfidenceChange} knownTune={knownTuneHint(melodies, confidence)}>
-            {confidence && <MyKeySelect value={myKey} onChange={handleKeyChange} size="md" />}
+            {confidence && <MyKeySelect value={myKey} tonality={song.tonality} onChange={handleKeyChange} size="md" />}
             {confidence && (
               <AddToSetPanel
                 songId={song.id}
@@ -658,6 +675,7 @@ export default function SongPageContent() {
               <ChordChartSlot
                 songId={song.id}
                 url={song.chord_chart_url}
+                score={song.score_url}
                 canAdd={isLoggedIn}
                 size="md"
                 onAdded={handleChartAdded}
@@ -668,6 +686,7 @@ export default function SongPageContent() {
             <ChordChartSlot
               songId={song.id}
               url={song.chord_chart_url}
+              score={song.score_url}
               canAdd={isLoggedIn}
               size="md"
               onAdded={handleChartAdded}

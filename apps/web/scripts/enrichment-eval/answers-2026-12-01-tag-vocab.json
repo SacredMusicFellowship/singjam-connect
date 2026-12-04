@@ -1,0 +1,2722 @@
+[
+ {
+  "id": "ea806c01-d5a5-4e7c-b095-c68f4af7cd4e",
+  "decision": {
+   "recording_year": 1961,
+   "year_written": 1961,
+   "composers": [
+    "Luigi Creatore",
+    "Hugo Peretti",
+    "George David Weiss"
+   ],
+   "lyricists": [
+    "Luigi Creatore",
+    "Hugo Peretti",
+    "George David Weiss"
+   ],
+   "tonality": "Major",
+   "meter": "3",
+   "vibe": "Ballad",
+   "genres": [
+    "Pop",
+    "Film & TV"
+   ],
+   "themes": [
+    "Romance"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "occasions": [
+    "Wedding"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Wise men say only fools rush in",
+   "hook": "Can't help falling in love with you",
+   "productions": [
+    "Blue Hawaii"
+   ]
+  },
+  "usd": 0.06597
+ },
+ {
+  "id": "6da41f28-ccaf-4401-815a-9c6884b066a5",
+  "decision": {
+   "recording_year": 1965,
+   "composers": [
+    "John Phillips",
+    "Michelle Phillips"
+   ],
+   "lyricists": [
+    "John Phillips",
+    "Michelle Phillips"
+   ],
+   "tonality": "Minor",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Folk Rock",
+    "Pop"
+   ],
+   "themes": [
+    "Longing",
+    "Home",
+    "Travel"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "All the leaves are brown",
+   "hook": "California dreamin'",
+   "alternate_titles": [
+    "California Dreaming"
+   ]
+  },
+  "usd": 0.063155
+ },
+ {
+  "id": "67312c32-445f-4a99-82aa-9e97fad52536",
+  "decision": {
+   "recording_year": 1967,
+   "composers": [
+    "Nickolas Ashford",
+    "Valerie Simpson"
+   ],
+   "lyricists": [
+    "Nickolas Ashford",
+    "Valerie Simpson"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Motown",
+    "Soul"
+   ],
+   "themes": [
+    "Courage",
+    "Love",
+    "Hope"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Listen, baby, ain't no mountain high",
+   "hook": "Ain't no mountain high enough"
+  },
+  "usd": 0.064124
+ },
+ {
+  "id": "0345d1f0-2e82-4114-ab98-5b7875f5eb61",
+  "decision": {
+   "recording_year": 1970,
+   "composers": [
+    "James Taylor"
+   ],
+   "lyricists": [
+    "James Taylor"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Folk Rock",
+    "Soft Rock"
+   ],
+   "themes": [
+    "Loss",
+    "Struggle",
+    "Friendship"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Just yesterday mornin', they let me know you were gone",
+   "hook": "I've seen fire and I've seen rain"
+  },
+  "usd": 0.064822
+ },
+ {
+  "id": "0a5277f1-5ce6-46c9-83ff-bd2141381a2d",
+  "decision": {
+   "recording_year": 1977,
+   "year_written": 1976,
+   "composers": [
+    "Stevie Nicks"
+   ],
+   "lyricists": [
+    "Stevie Nicks"
+   ],
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Soft Rock",
+    "Classic Rock"
+   ],
+   "themes": [
+    "Heartbreak",
+    "Dreams"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Now here you go again, you say you want your freedom",
+   "hook": "Thunder only happens when it's raining"
+  },
+  "usd": 0.062849
+ },
+ {
+  "id": "078c4e5f-4d2f-43f3-9a08-d178c0175e99",
+  "decision": {
+   "recording_year": 1992,
+   "composers": [
+    "Noel Hogan",
+    "Dolores O'Riordan"
+   ],
+   "lyricists": [
+    "Dolores O'Riordan"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Alternative Rock",
+    "Pop"
+   ],
+   "themes": [
+    "Romance",
+    "Joy"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Oh, my life is changing everyday",
+   "hook": "Oh, my dreams, it's never quite as it seems"
+  },
+  "usd": 0.068857
+ },
+ {
+  "id": "8cd7d460-f766-4a19-bce8-4fdac72d726e",
+  "decision": {
+   "recording_year": 1970,
+   "composers": [
+    "Van Morrison"
+   ],
+   "lyricists": [
+    "Van Morrison"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Folk Rock",
+    "Soul",
+    "Soft Rock"
+   ],
+   "themes": [
+    "Love",
+    "Spirituality",
+    "Sea"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "We were born before the wind",
+   "hook": "Into the mystic"
+  },
+  "usd": 0.059598
+ },
+ {
+  "id": "47666304-98c8-485a-8fd9-fa7ceba6306b",
+  "decision": {
+   "recording_year": 1976,
+   "composers": [
+    "Stevie Wonder"
+   ],
+   "lyricists": [
+    "Stevie Wonder"
+   ],
+   "meter": "4",
+   "genres": [
+    "Soul",
+    "Pop"
+   ],
+   "themes": [
+    "Joy",
+    "Parenthood",
+    "Family"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Isn't she lovely?",
+   "hook": "Isn't she lovely?"
+  },
+  "usd": 0.061628
+ },
+ {
+  "id": "79bcfbde-b25d-4b4b-8a39-1ab6459994fe",
+  "decision": {
+   "recording_year": 1973,
+   "composers": [
+    "Charles Fox"
+   ],
+   "lyricists": [
+    "Norman Gimbel"
+   ],
+   "tonality": "Minor",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Soul",
+    "Pop"
+   ],
+   "themes": [
+    "Music",
+    "Love",
+    "Storytelling"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Strumming my pain with his fingers",
+   "hook": "Killing me softly with his song",
+   "alternate_titles": [
+    "Killing Me Softly with His Song"
+   ]
+  },
+  "usd": 0.067892
+ },
+ {
+  "id": "1ea56355-5ccf-4d78-9c78-d9e55bda7371",
+  "decision": {
+   "recording_year": 1994,
+   "meter": "3",
+   "vibe": "Ballad",
+   "genres": [
+    "Pop",
+    "Soul"
+   ],
+   "themes": [
+    "Romance",
+    "Longing"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Ba-da-da, ba-da-da-da-da-da, ba-da-da"
+  },
+  "usd": 0.069648
+ },
+ {
+  "id": "c7a29d0b-46d6-4e29-8a14-71760f384cac",
+  "decision": {
+   "recording_year": 1977,
+   "composers": [
+    "Bob Marley"
+   ],
+   "lyricists": [
+    "Bob Marley"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Reggae"
+   ],
+   "themes": [
+    "Hope",
+    "Nature",
+    "Peace"
+   ],
+   "cultures": [
+    "Jamaican"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Don't worry about a thing",
+   "hook": "Every little thing is gonna be all right",
+   "alternate_titles": [
+    "Don't Worry About a Thing"
+   ]
+  },
+  "usd": 0.063846
+ },
+ {
+  "id": "e573a6a9-7755-4484-a44d-6f0199a59564",
+  "decision": {
+   "recording_year": 1970,
+   "year_written": 1969,
+   "composers": [
+    "Graham Nash"
+   ],
+   "lyricists": [
+    "Graham Nash"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Soft Rock",
+    "Folk Rock"
+   ],
+   "themes": [
+    "Home",
+    "Love",
+    "Joy"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "I'll light the fire",
+   "hook": "Our house is a very, very, very fine house"
+  },
+  "usd": 0.045323
+ },
+ {
+  "id": "5affe1f7-0771-4d83-b38e-6245d514de49",
+  "decision": {
+   "recording_year": 1994,
+   "composers": [
+    "Elton John"
+   ],
+   "lyricists": [
+    "Tim Rice"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Disney & Animation",
+    "Film & TV",
+    "Pop"
+   ],
+   "themes": [
+    "Romance"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Ballad"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "There's a calm surrender to the rush of day",
+   "hook": "Can you feel the love tonight?",
+   "productions": [
+    "The Lion King"
+   ],
+   "alternate_titles": [
+    "Can You Feel the Love Tonight"
+   ]
+  },
+  "usd": 0.06974
+ },
+ {
+  "id": "266a0ee2-5d21-4409-b314-be18fd7f7632",
+  "decision": {
+   "recording_year": 1995,
+   "composers": [
+    "Alan Menken"
+   ],
+   "lyricists": [
+    "Stephen Schwartz"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Disney & Animation",
+    "Film & TV",
+    "Pop"
+   ],
+   "themes": [
+    "Nature",
+    "Unity",
+    "Identity"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "You think you own whatever land you land on",
+   "productions": [
+    "Pocahontas"
+   ]
+  },
+  "usd": 0.06861
+ },
+ {
+  "id": "1280c782-262c-464b-99cc-fd7f2e188f6e",
+  "decision": {
+   "recording_year": 1998,
+   "year_written": 1998,
+   "composers": [
+    "Matthew Wilder"
+   ],
+   "lyricists": [
+    "David Zippel"
+   ],
+   "tonality": "Minor",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Disney & Animation",
+    "Film & TV",
+    "Broadway & Musical Theatre"
+   ],
+   "themes": [
+    "Courage",
+    "War",
+    "Struggle"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Let's get down to business to defeat the Huns",
+   "hook": "I'll make a man out of you",
+   "productions": [
+    "Mulan"
+   ]
+  },
+  "usd": 0.064331
+ },
+ {
+  "id": "8fe76f17-f629-48d7-8aaf-165958feef70",
+  "decision": {
+   "year_written": 1959,
+   "composers": [
+    "Richard Rodgers"
+   ],
+   "lyricists": [
+    "Oscar Hammerstein II"
+   ],
+   "tonality": "Minor",
+   "meter": "3",
+   "genres": [
+    "Broadway & Musical Theatre"
+   ],
+   "themes": [
+    "Joy",
+    "Hope",
+    "Memory"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Raindrops on roses and whiskers on kittens",
+   "hook": "These are a few of my favorite things",
+   "productions": [
+    "The Sound of Music"
+   ]
+  },
+  "usd": 0.061193
+ },
+ {
+  "id": "563b9da8-e7c4-4848-aad5-1881acef5ec7",
+  "decision": {
+   "recording_year": 1989,
+   "composers": [
+    "Alan Menken"
+   ],
+   "lyricists": [
+    "Howard Ashman"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Disney & Animation",
+    "Film & TV",
+    "Broadway & Musical Theatre"
+   ],
+   "themes": [
+    "Longing",
+    "Dreams",
+    "Freedom"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Maybe he's right. Maybe there is something the matter with me.",
+   "hook": "Part of that world",
+   "productions": [
+    "The Little Mermaid"
+   ]
+  },
+  "usd": 0.064999
+ },
+ {
+  "id": "41b285d3-b3de-488e-b1aa-f0a51d1dfae4",
+  "decision": {
+   "recording_year": 1939,
+   "composers": [
+    "Harold Arlen"
+   ],
+   "lyricists": [
+    "E. Y. Harburg"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Film & TV",
+    "Broadway & Musical Theatre",
+    "Pop"
+   ],
+   "themes": [
+    "Dreams",
+    "Hope",
+    "Longing"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Somewhere over the rainbow, way up high",
+   "hook": "Somewhere over the rainbow",
+   "productions": [
+    "The Wizard of Oz"
+   ],
+   "alternate_titles": [
+    "Somewhere Over the Rainbow"
+   ]
+  },
+  "usd": 0.06817300000000001
+ },
+ {
+  "id": "57ee9152-cfc8-4b58-aa6b-4cbdbbd47c4c",
+  "decision": {
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "themes": [
+    "Faith"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Maybe we've made this complicated"
+  },
+  "usd": 0.059261999999999995
+ },
+ {
+  "id": "9ba977a4-7ace-460c-9979-6eaa515fc4a1",
+  "decision": {
+   "recording_year": 2001,
+   "composers": [
+    "Kenny Ascher",
+    "Paul Williams"
+   ],
+   "lyricists": [
+    "Kenny Ascher",
+    "Paul Williams"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Film & TV",
+    "Children's Music",
+    "Disney & Animation"
+   ],
+   "themes": [
+    "Hope",
+    "Dreams",
+    "Longing"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Why are there so many songs about rainbows",
+   "hook": "Someday we'll find it, the rainbow connection",
+   "productions": [
+    "The Muppet Movie"
+   ]
+  },
+  "usd": 0.06422
+ },
+ {
+  "id": "7e612b20-3908-468e-9bec-1b6e9627aa7f",
+  "decision": {
+   "meter": "4",
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "themes": [
+    "Faith",
+    "Celebration"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "languages": [
+    "English"
+   ]
+  },
+  "usd": 0.059126
+ },
+ {
+  "id": "8eb58ac9-30c9-4560-a0a8-b18c0c0ea1ff",
+  "decision": {
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "themes": [
+    "Faith",
+    "Hope",
+    "Longing"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Sometimes I fall to my knees and pray",
+   "hook": "Come Jesus come"
+  },
+  "usd": 0.059828
+ },
+ {
+  "id": "84de19ef-caa5-4afd-8d87-cd7faeb3d7ca",
+  "decision": {
+   "recording_year": 2022,
+   "composers": [
+    "Chris Tomlin",
+    "Phil Wickham",
+    "Brian Johnson",
+    "Jenn Johnson",
+    "Jason Ingram"
+   ],
+   "lyricists": [
+    "Chris Tomlin",
+    "Phil Wickham",
+    "Brian Johnson",
+    "Jenn Johnson",
+    "Jason Ingram"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "themes": [
+    "Faith",
+    "Celebration"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Evangelical"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "A thousand generations falling down in worship",
+   "hook": "Holy forever"
+  },
+  "usd": 0.070943
+ },
+ {
+  "id": "b6299c59-191b-44be-a681-99400adca47e",
+  "decision": {
+   "meter": "4",
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "themes": [
+    "Faith",
+    "Celebration"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "languages": [
+    "English"
+   ],
+   "hook": "What a God"
+  },
+  "usd": 0.05791
+ },
+ {
+  "id": "2601a9a1-33b5-4870-8d13-d2dbb14252a1",
+  "decision": {
+   "recording_year": 1967,
+   "composers": [
+    "Charles Albert Tindley"
+   ],
+   "lyricists": [
+    "Charles Albert Tindley"
+   ],
+   "tonality": "Major",
+   "vibe": "Ballad",
+   "genres": [
+    "Traditional Gospel"
+   ],
+   "themes": [
+    "Faith",
+    "Hope"
+   ],
+   "cultures": [
+    "African American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "When the storms of life are raging",
+   "hook": "Stand by me",
+   "alternate_titles": [
+    "When the Storms of Life Are Raging"
+   ]
+  },
+  "usd": 0.06579
+ },
+ {
+  "id": "90f2c4ea-030c-49e8-8750-dd4d74c64105",
+  "decision": {
+   "recording_year": 2016,
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Contemporary Christian"
+   ],
+   "themes": [
+    "Faith",
+    "Hope"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Worship song"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Pentecostal/Charismatic"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "He's coming on the clouds",
+   "hook": "Our God is the Lion, the Lion of Judah",
+   "lyricists": [
+    "Brenton Brown",
+    "Brian Johnson",
+    "Leeland Mooring"
+   ],
+   "composers": [
+    "Brenton Brown",
+    "Brian Johnson",
+    "Leeland Mooring"
+   ]
+  },
+  "usd": 0.068464
+ },
+ {
+  "id": "93388940-d53a-4fae-acd1-7d3506df7718",
+  "decision": {
+   "composers": [
+    "George A. Minor"
+   ],
+   "lyricists": [
+    "Knowles Shaw"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Traditional Gospel"
+   ],
+   "themes": [
+    "Faith",
+    "Work",
+    "Hope"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "occasions": [
+    "Hymn sing"
+   ],
+   "communities": [
+    "Protestant"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Sowing in the morning, sowing seeds of kindness",
+   "hook": "Bringing in the sheaves, bringing in the sheaves"
+  },
+  "usd": 0.065445
+ },
+ {
+  "id": "79b97108-5e0e-4177-a1f1-ae735464b397",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Rory Cooney"
+   ],
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Folk",
+    "Contemporary Christian"
+   ],
+   "themes": [
+    "Faith",
+    "Justice",
+    "Hope"
+   ],
+   "cultures": [
+    "Irish",
+    "American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "occasions": [
+    "Advent"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "My soul cries out with a joyful shout",
+   "hook": "My heart shall sing of the day you bring",
+   "tonality": "Minor"
+  },
+  "usd": 0.06668
+ },
+ {
+  "id": "764077d4-22be-4b81-ae9f-f05e810b6543",
+  "decision": {
+   "year_written": 1846,
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Faith",
+    "Hope",
+    "Peace"
+   ],
+   "cultures": [
+    "Scottish"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Protestant"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "I heard the voice of Jesus say, \"Come unto Me and rest\"",
+   "lyricists": [
+    "Horatius Bonar"
+   ],
+   "composers": [
+    "Ralph Vaughan Williams, 1872-1958"
+   ],
+   "tonality": "Major"
+  },
+  "usd": 0.065414
+ },
+ {
+  "id": "52a8dabf-cdb0-46a5-8f3a-396bfea70a40",
+  "decision": {
+   "recording_year": 2000,
+   "year_written": 1929,
+   "composers": [
+    "Albert E. Brumley"
+   ],
+   "lyricists": [
+    "Albert E. Brumley"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Country Gospel",
+    "Traditional Gospel",
+    "Bluegrass"
+   ],
+   "themes": [
+    "Death",
+    "Hope",
+    "Faith"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "occasions": [
+    "Funeral and memorial"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Some bright morning when this life is o'er",
+   "hook": "I'll fly away"
+  },
+  "usd": 0.069069
+ },
+ {
+  "id": "c99bd5d1-be74-438f-a72b-a32578597a88",
+  "decision": {
+   "year_written": 1887,
+   "composers": [
+    "Anthony J. Showalter"
+   ],
+   "tonality": "Major",
+   "genres": [
+    "Traditional Gospel"
+   ],
+   "themes": [
+    "Faith",
+    "Hope",
+    "Peace"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Protestant"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "What a fellowship, what a joy divine"
+  },
+  "usd": 0.064402
+ },
+ {
+  "id": "d525a253-f10f-49ca-b619-1d5312616ab4",
+  "decision": {
+   "year_written": 1955,
+   "tonality": "Major",
+   "meter": "3",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred",
+    "Folk"
+   ],
+   "themes": [
+    "Peace",
+    "Unity",
+    "Hope"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Let there be peace on earth, and let it begin with me",
+   "hook": "Let there be peace on earth",
+   "lyricists": [
+    "Jill Jackson",
+    "Sy Miller"
+   ],
+   "composers": [
+    "Jill Jackson"
+   ],
+   "alternate_titles": [
+    "Let There Be Peace on Earth (Let It Begin with Me)"
+   ]
+  },
+  "usd": 0.063851
+ },
+ {
+  "id": "fef7698a-649b-40eb-a669-b090930e8cef",
+  "decision": {
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Faith",
+    "Hope",
+    "Peace"
+   ],
+   "cultures": [
+    "Scottish"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "communities": [
+    "Protestant"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "I heard the voice of Jesus say, \"Come unto Me and rest\"",
+   "lyricists": [
+    "Horatius Bonar"
+   ],
+   "tonality": "Major"
+  },
+  "usd": 0.083894
+ },
+ {
+  "id": "f8d73298-5570-45b9-acf3-112af2c1aebe",
+  "decision": {
+   "year_written": 1747,
+   "tonality": "Major",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Faith",
+    "Love"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Methodist"
+   ],
+   "languages": [
+    "English"
+   ],
+   "hook": "Love divine, all loves excelling",
+   "first_line": "Love divine, all loves excelling, Joy of heaven, to earth come down",
+   "lyricists": [
+    "Charles Wesley"
+   ]
+  },
+  "usd": 0.08571600000000001
+ },
+ {
+  "id": "00b342f1-52b1-4a97-b666-73046f8a3d5a",
+  "decision": {
+   "year_written": 1747,
+   "tonality": "Major",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Faith",
+    "Love"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Methodist"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Love divine, all loves excelling",
+   "lyricists": [
+    "Charles Wesley"
+   ]
+  },
+  "usd": 0.082176
+ },
+ {
+  "id": "93c2c393-ac5b-4e59-8486-2e46b3c10c8f",
+  "decision": {
+   "tonality": "Major",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Faith",
+    "Love"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Hymn"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Methodist"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Love divine, all loves excelling",
+   "lyricists": [
+    "Charles Wesley"
+   ]
+  },
+  "usd": 0.079476
+ },
+ {
+  "id": "a797ddd1-0b07-48be-8286-5f020670c89a",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "genres": [
+    "Sacred",
+    "Folk"
+   ],
+   "themes": [
+    "Faith",
+    "Joy",
+    "Celebration"
+   ],
+   "cultures": [
+    "French",
+    "English"
+   ],
+   "forms": [
+    "Carol"
+   ],
+   "occasions": [
+    "Christmas"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Angels we have heard on high",
+   "hook": "Gloria in excelsis Deo"
+  },
+  "usd": 0.064236
+ },
+ {
+  "id": "a1112bf1-0724-4565-bb68-ecbcd52dd4a2",
+  "decision": {
+   "tonality": "Major",
+   "meter": "3",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred",
+    "Children's Music"
+   ],
+   "themes": [
+    "Faith",
+    "Childhood",
+    "Peace"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Carol",
+    "Lullaby"
+   ],
+   "occasions": [
+    "Christmas"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Away in a manger, no crib for a bed",
+   "lyricists": [
+    "Anonymous",
+    "John T. McFarland",
+    "Martin Luther"
+   ]
+  },
+  "usd": 0.0756
+ },
+ {
+  "id": "d5a7c2a7-6deb-4ccd-80f7-8da2087fcf43",
+  "decision": {
+   "tonality": "Major",
+   "meter": "3",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred",
+    "Children's Music"
+   ],
+   "themes": [
+    "Faith",
+    "Childhood",
+    "Peace"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Carol",
+    "Lullaby"
+   ],
+   "occasions": [
+    "Christmas"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Away in a manger, no crib for a bed",
+   "alternate_titles": [
+    "Luther's Cradle Hymn"
+   ]
+  },
+  "usd": 0.07463
+ },
+ {
+  "id": "025faf8f-9de7-463a-b99d-098eb40bd1a2",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "tonality": "Major",
+   "vibe": "Banger",
+   "genres": [
+    "Folk",
+    "Sacred"
+   ],
+   "themes": [
+    "Celebration",
+    "Hope",
+    "Unity"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Carol"
+   ],
+   "occasions": [
+    "Christmas",
+    "New Year"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Here we come a-wassailing among the leaves so green",
+   "alternate_titles": [
+    "Here We Come A-Caroling",
+    "The Wassail Song",
+    "Wassail Song"
+   ]
+  },
+  "usd": 0.06432399999999999
+ },
+ {
+  "id": "2c716e74-3fac-48eb-a32a-66d3b5f4ea59",
+  "decision": {
+   "year_written": 1928,
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Eleanor Farjeon"
+   ],
+   "tonality": "Major",
+   "genres": [
+    "Sacred",
+    "Folk"
+   ],
+   "themes": [
+    "Hope",
+    "Faith",
+    "Joy"
+   ],
+   "cultures": [
+    "French",
+    "English"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "occasions": [
+    "Advent"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "People, look east. The time is near"
+  },
+  "usd": 0.065021
+ },
+ {
+  "id": "01e9f079-f8d7-4d3e-a372-29ebd680ea1d",
+  "decision": {
+   "year_written": 1868,
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Faith",
+    "Peace",
+    "Hope"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "occasions": [
+    "Christmas"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "hook": "O little town of Bethlehem",
+   "first_line": "O little town of Bethlehem",
+   "lyricists": [
+    "Phillips Brooks"
+   ],
+   "composers": [
+    "Lewis H. Redner"
+   ]
+  },
+  "usd": 0.073863
+ },
+ {
+  "id": "501bff00-2195-4739-b635-504cafb24a45",
+  "decision": {
+   "year_written": 1868,
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Faith",
+    "Peace",
+    "Hope"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Carol",
+    "Hymn"
+   ],
+   "occasions": [
+    "Christmas"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "hook": "O little town of Bethlehem",
+   "first_line": "O little town of Bethlehem",
+   "lyricists": [
+    "Phillips Brooks"
+   ],
+   "composers": [
+    "Lewis H. Redner"
+   ]
+  },
+  "usd": 0.074923
+ },
+ {
+  "id": "72ee2d89-bdd1-4a5d-8131-04fc4a505f38",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Spiritual",
+    "Folk"
+   ],
+   "themes": [
+    "Faith",
+    "Unity"
+   ],
+   "cultures": [
+    "African American"
+   ],
+   "forms": [],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "As I went down in the river to pray",
+   "alternate_titles": [
+    "Down in the River to Pray",
+    "The Good Old Way"
+   ],
+   "tonality": "Major"
+  },
+  "usd": 0.058864
+ },
+ {
+  "id": "9b484a43-257e-49c7-9b49-80ab733522ab",
+  "decision": {
+   "recording_year": 1963,
+   "year_written": 1948,
+   "composers": [
+    "Leroy Anderson"
+   ],
+   "lyricists": [
+    "Mitchell Parish"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Pop"
+   ],
+   "themes": [
+    "Seasons",
+    "Joy",
+    "Romance"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "occasions": [
+    "Christmas"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Just hear those sleigh bells jingling, ring tingle tingling too",
+   "hook": "Come on, it's lovely weather for a sleigh ride together with you"
+  },
+  "usd": 0.06858800000000001
+ },
+ {
+  "id": "83744a8e-59dc-45f2-992e-860a1fa5228a",
+  "decision": {
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Spiritual",
+    "Children's Music"
+   ],
+   "themes": [
+    "Peace",
+    "Faith",
+    "Joy"
+   ],
+   "forms": [],
+   "languages": [
+    "English"
+   ],
+   "first_line": "I've got peace like a river"
+  },
+  "usd": 0.05768
+ },
+ {
+  "id": "4c60c92c-3614-4b29-bd97-31bd5c065cb3",
+  "decision": {
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Spiritual",
+    "Children's Music",
+    "Folk"
+   ],
+   "themes": [
+    "Faith",
+    "Hope",
+    "Joy"
+   ],
+   "cultures": [
+    "African American"
+   ],
+   "occasions": [
+    "Protest and march"
+   ],
+   "communities": [
+    "Black Church (US)"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "This little light of mine, I'm gonna let it shine",
+   "hook": "I'm gonna let it shine"
+  },
+  "usd": 0.066333
+ },
+ {
+  "id": "571c1166-1bbb-413b-8272-e552c9d992fd",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "vibe": "Ballad",
+   "genres": [
+    "Folk"
+   ],
+   "themes": [
+    "Sea",
+    "Work",
+    "Struggle"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Shanty"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Oh the times are hard and the wages low",
+   "hook": "Leave her, Johnny, leave her",
+   "alternate_titles": [
+    "Time for Us to Leave Her"
+   ]
+  },
+  "usd": 0.062192
+ },
+ {
+  "id": "d8325564-a66f-446c-9695-17c93019287c",
+  "decision": {
+   "genres": [
+    "Folk"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Sea song"
+   ],
+   "languages": [
+    "English"
+   ]
+  },
+  "usd": 0.060881
+ },
+ {
+  "id": "3d17aff6-54a1-4e6c-9477-78146b4c9b07",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "tonality": "Dorian",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Folk"
+   ],
+   "themes": [
+    "Sea",
+    "Drinking",
+    "Work"
+   ],
+   "cultures": [
+    "English"
+   ],
+   "forms": [
+    "Shanty"
+   ],
+   "languages": [
+    "English"
+   ],
+   "alternate_titles": [
+    "What Shall We Do with the Drunken Sailor?",
+    "Drunken Sailor"
+   ]
+  },
+  "usd": 0.05753900000000001
+ },
+ {
+  "id": "4647a539-0f5c-4ea0-b670-1903361f6ab0",
+  "decision": {},
+  "usd": 0.065124
+ },
+ {
+  "id": "396be518-9ebf-4e7a-bd55-365d699b277f",
+  "decision": {
+   "recording_year": 1980,
+   "composers": [
+    "Debi Pike",
+    "Raffi"
+   ],
+   "lyricists": [
+    "Debi Pike",
+    "Raffi"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "themes": [
+    "Childhood",
+    "Nature",
+    "Sea"
+   ],
+   "cultures": [
+    "Canadian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Baby beluga in the deep blue sea",
+   "hook": "Baby beluga, baby beluga"
+  },
+  "usd": 0.06148
+ },
+ {
+  "id": "2c2eb537-ae00-4556-80d9-d24b0c227a82",
+  "decision": {
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "themes": [
+    "Childhood",
+    "Humor",
+    "Fantasy"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Call and response"
+   ],
+   "occasions": [
+    "Summer camp"
+   ],
+   "languages": [
+    "English"
+   ]
+  },
+  "usd": 0.060612
+ },
+ {
+  "id": "eb58524f-c98e-402e-961b-589a2ddc739d",
+  "decision": {
+   "themes": [
+    "Humor",
+    "Storytelling"
+   ],
+   "languages": [
+    "English"
+   ]
+  },
+  "usd": 0.072489
+ },
+ {
+  "id": "f007ec28-5f8c-4002-af99-19480fe7c9d8",
+  "decision": {
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Children's Music",
+    "Sacred",
+    "Folk"
+   ],
+   "themes": [
+    "Faith",
+    "Joy"
+   ],
+   "forms": [
+    "Action song",
+    "Worship song"
+   ],
+   "communities": [
+    "Christian"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Give me oil in my lamp, keep me burning",
+   "alternate_titles": [
+    "Sing Hosanna",
+    "Keep Me Burning"
+   ]
+  },
+  "usd": 0.057555999999999996
+ },
+ {
+  "id": "086ecb49-f7d5-482e-b001-f1c6d74b8087",
+  "decision": {
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "themes": [
+    "Nature",
+    "Joy",
+    "Celebration"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "forms": [
+    "Round / Canon"
+   ],
+   "occasions": [
+    "Campfire",
+    "Summer camp"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "I love the mountains",
+   "hook": "Boom-dee-ah-da, boom-dee-ah-da",
+   "alternate_titles": [
+    "Boom-Dee-Ah-Da"
+   ]
+  },
+  "usd": 0.061816
+ },
+ {
+  "id": "43143ed6-598c-4a5c-9acf-47fae7329157",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Folk"
+   ],
+   "themes": [
+    "Drinking",
+    "Death",
+    "Humor"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [
+    "Drinking song"
+   ],
+   "occasions": [
+    "Pub sing"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "Tim Finnegan lived in Walkin Street"
+  },
+  "usd": 0.064679
+ },
+ {
+  "id": "e8f0a48e-d1b5-43f9-b2b8-e0dfa2fbd576",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "tonality": "Minor",
+   "vibe": "Ballad",
+   "genres": [
+    "Folk",
+    "Blues"
+   ],
+   "themes": [
+    "Shame",
+    "Struggle",
+    "City Life"
+   ],
+   "cultures": [
+    "Appalachian"
+   ],
+   "forms": [
+    "Ballad"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "There is a house in New Orleans",
+   "alternate_titles": [
+    "Rising Sun Blues"
+   ]
+  },
+  "usd": 0.05879899999999999
+ },
+ {
+  "id": "04ef24dc-10e7-4554-a400-4f3eee69c896",
+  "decision": {
+   "tonality": "Major",
+   "vibe": "Ballad",
+   "genres": [
+    "Folk"
+   ],
+   "themes": [
+    "City Life",
+    "Death",
+    "Love"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [
+    "Ballad"
+   ],
+   "occasions": [
+    "Pub sing"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "In Dublin's fair city, where the girls are so pretty",
+   "alternate_titles": [
+    "Cockles and Mussels",
+    "In Dublin's Fair City"
+   ]
+  },
+  "usd": 0.06300900000000001
+ },
+ {
+  "id": "b23be372-55a9-44b3-b6d3-38eaef11f005",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "lyricists": [
+    "Traditional"
+   ],
+   "tonality": "Major",
+   "vibe": "Banger",
+   "genres": [
+    "Folk"
+   ],
+   "themes": [
+    "Drinking",
+    "Wandering",
+    "Forgiveness"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "forms": [
+    "Drinking song"
+   ],
+   "occasions": [
+    "Pub sing"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "I've been a wild rover for many's the year",
+   "alternate_titles": [
+    "No Nay Never"
+   ]
+  },
+  "usd": 0.060499000000000004
+ },
+ {
+  "id": "8d62a5c5-21b9-4018-918f-388f961ef746",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "tonality": "Dorian",
+   "genres": [
+    "Folk"
+   ],
+   "themes": [
+    "Romance",
+    "Rural Life",
+    "Longing"
+   ],
+   "cultures": [
+    "Irish"
+   ],
+   "languages": [
+    "English"
+   ]
+  },
+  "usd": 0.074847
+ },
+ {
+  "id": "7b11255c-ce7e-4f4f-a08a-d8abb3af206f",
+  "decision": {
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Folk"
+   ],
+   "themes": [
+    "Love",
+    "Nature",
+    "Longing"
+   ],
+   "cultures": [
+    "Scottish",
+    "Irish"
+   ],
+   "languages": [
+    "English"
+   ],
+   "hook": "Will ye go, lassie, go?",
+   "alternate_titles": [
+    "Will Ye Go, Lassie, Go?",
+    "Purple Heather"
+   ]
+  },
+  "usd": 0.07252600000000001
+ },
+ {
+  "id": "47625fe8-fd2e-432f-a2ed-d788dbe9e9df",
+  "decision": {
+   "composers": [
+    "Traditional"
+   ],
+   "genres": [
+    "Cantorial"
+   ],
+   "themes": [
+    "Faith",
+    "Time"
+   ],
+   "forms": [
+    "Piyyut",
+    "Hymn",
+    "Liturgical setting"
+   ],
+   "occasions": [
+    "Shabbat",
+    "Worship service"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ]
+  },
+  "usd": 0.062966
+ },
+ {
+  "id": "2d66688f-2cac-45fd-b523-2db9240782b5",
+  "decision": {
+   "composers": [
+    "Shlomo Carlebach"
+   ],
+   "genres": [
+    "Contemporary Jewish"
+   ],
+   "themes": [
+    "Faith",
+    "Longing"
+   ],
+   "communities": [
+    "Carlebach"
+   ],
+   "languages": [
+    "Hebrew"
+   ]
+  },
+  "usd": 0.06229
+ },
+ {
+  "id": "81cb7106-c266-4f03-a9c7-3cade6e3f127",
+  "decision": {
+   "tonality": "Phrygian",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Klezmer",
+    "Contemporary Jewish"
+   ],
+   "themes": [
+    "Celebration",
+    "Joy",
+    "Unity"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "occasions": [
+    "Wedding",
+    "Bar/Bat Mitzvah"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "alternate_titles": [
+    "Hava Nagila"
+   ]
+  },
+  "usd": 0.060796
+ },
+ {
+  "id": "98a11619-12bf-4934-a87d-32464e035401",
+  "decision": {
+   "tonality": "Minor",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Folk",
+    "Sacred"
+   ],
+   "themes": [
+    "Unity",
+    "Joy",
+    "Spirituality"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "forms": [
+    "Psalm setting"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "hook": "Hinei ma tov uma na'im",
+   "alternate_titles": [
+    "Hine Ma Tov"
+   ]
+  },
+  "usd": 0.059426999999999994
+ },
+ {
+  "id": "916343db-6289-46f8-82d1-530c21bb4b32",
+  "decision": {
+   "composers": [
+    "Debbie Friedman"
+   ],
+   "lyricists": [
+    "Debbie Friedman"
+   ],
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Contemporary Jewish",
+    "Folk"
+   ],
+   "themes": [
+    "Freedom",
+    "Faith",
+    "Joy"
+   ],
+   "cultures": [
+    "American"
+   ],
+   "occasions": [
+    "Passover"
+   ],
+   "communities": [
+    "Reform"
+   ],
+   "languages": [
+    "English"
+   ],
+   "first_line": "And the women dancing with their timbrels",
+   "hook": "And the women dancing with their timbrels"
+  },
+  "usd": 0.057699
+ },
+ {
+  "id": "d7928174-cd0e-49ba-b4a5-16cd0a41b3a1",
+  "decision": {
+   "genres": [
+    "Contemporary Jewish"
+   ],
+   "themes": [
+    "Peace",
+    "Faith",
+    "Hope"
+   ],
+   "forms": [
+    "Liturgical setting"
+   ],
+   "occasions": [
+    "Worship service"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "alternate_titles": [
+    "Oseh Shalom Bimromav"
+   ]
+  },
+  "usd": 0.057786000000000004
+ },
+ {
+  "id": "2ded7d41-9239-48ca-b8ae-2673702012e4",
+  "decision": {
+   "tonality": "Minor",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Folk",
+    "Children's Music"
+   ],
+   "themes": [
+    "Celebration",
+    "Joy",
+    "Dancing"
+   ],
+   "occasions": [
+    "Hanukkah"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "English",
+    "Yiddish"
+   ],
+   "first_line": "Oh Hanukkah, oh Hanukkah, come light the menorah",
+   "hook": "Oh Hanukkah, oh Hanukkah"
+  },
+  "usd": 0.06579399999999999
+ },
+ {
+  "id": "6770e2d7-789e-48d6-8d39-cea2ccff783e",
+  "decision": {
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Children's Music",
+    "Folk"
+   ],
+   "themes": [
+    "Celebration",
+    "Joy",
+    "Childhood"
+   ],
+   "cultures": [
+    "Israeli"
+   ],
+   "occasions": [
+    "Hanukkah"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ]
+  },
+  "usd": 0.06090999999999999
+ },
+ {
+  "id": "90b44212-5c43-4ca9-80f0-f4ef99073771",
+  "decision": {
+   "genres": [
+    "Contemporary Jewish"
+   ],
+   "forms": [
+    "Nigun"
+   ],
+   "communities": [
+    "Rising Song (Hadar)"
+   ]
+  },
+  "usd": 0.05373800000000001
+ },
+ {
+  "id": "67a7f24f-ec5c-4152-a7ef-7ac95ba0375b",
+  "decision": {
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred",
+    "Folk"
+   ],
+   "themes": [
+    "Peace",
+    "Faith"
+   ],
+   "forms": [
+    "Zemer"
+   ],
+   "occasions": [
+    "Shabbat table (zemirot)"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "hook": "Shalom aleichem"
+  },
+  "usd": 0.064909
+ },
+ {
+  "id": "1a9170af-a0d3-420e-bb49-ee62645df334",
+  "decision": {
+   "themes": [
+    "Faith"
+   ],
+   "forms": [
+    "Nigun"
+   ],
+   "communities": [
+    "Hasidic"
+   ]
+  },
+  "usd": 0.059523000000000006
+ },
+ {
+  "id": "ff9c849f-0399-46f8-aade-fd7523830e54",
+  "decision": {
+   "vibe": "Ballad",
+   "genres": [
+    "Contemporary Jewish"
+   ],
+   "themes": [
+    "Longing",
+    "Faith"
+   ],
+   "forms": [
+    "Nigun"
+   ],
+   "communities": [
+    "Chabad"
+   ]
+  },
+  "usd": 0.069272
+ },
+ {
+  "id": "13263e60-208d-4e2d-bd6a-f1d8860248cf",
+  "decision": {
+   "tonality": "Modal",
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred",
+    "Folk"
+   ],
+   "themes": [
+    "Faith",
+    "Nature"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "forms": [
+    "Ilahi"
+   ],
+   "communities": [
+    "Sufi"
+   ],
+   "languages": [
+    "Turkish"
+   ],
+   "first_line": "Dağlar ile taşlar ile çağırayım Mevlam seni",
+   "hook": "Çağırayım Mevlam seni"
+  },
+  "usd": 0.061646
+ },
+ {
+  "id": "2eabcf76-6274-4a36-ada7-7b5e6899cd8d",
+  "decision": {
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "languages": [
+    "Turkish"
+   ]
+  },
+  "usd": 0.060221
+ },
+ {
+  "id": "846d441b-9513-4de5-ad1e-8e9de73ca0d7",
+  "decision": {
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Love",
+    "Faith"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "forms": [
+    "Ilahi"
+   ],
+   "communities": [
+    "Sufi"
+   ],
+   "languages": [
+    "Turkish"
+   ]
+  },
+  "usd": 0.06388100000000001
+ },
+ {
+  "id": "bf23e218-d88a-40b7-ba6a-912bffb3b28f",
+  "decision": {
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred"
+   ],
+   "themes": [
+    "Death",
+    "Faith"
+   ],
+   "cultures": [
+    "Turkish"
+   ],
+   "communities": [
+    "Muslim"
+   ],
+   "languages": [
+    "Turkish"
+   ],
+   "first_line": "Nice bir uyursun uyanmaz mısın"
+  },
+  "usd": 0.066895
+ },
+ {
+  "id": "6b2bd1f7-024a-4cb8-9c06-eba24f5cdb0d",
+  "decision": {
+   "recording_year": 1997,
+   "composers": [
+    "Compay Segundo"
+   ],
+   "lyricists": [
+    "Compay Segundo"
+   ],
+   "tonality": "Minor",
+   "meter": "4",
+   "vibe": "Ballad",
+   "genres": [
+    "Latin",
+    "Folk"
+   ],
+   "themes": [
+    "Love",
+    "Rural Life",
+    "Storytelling"
+   ],
+   "cultures": [
+    "Cuban"
+   ],
+   "languages": [
+    "Spanish"
+   ],
+   "first_line": "De Alto Cedro voy para Marcané",
+   "hook": "Chan Chan"
+  },
+  "usd": 0.072675
+ },
+ {
+  "id": "3a150533-8350-461d-93b8-2df7e166bd29",
+  "decision": {
+   "composers": [
+    "Mike Velarde Jr."
+   ],
+   "lyricists": [
+    "Dominador Santiago"
+   ],
+   "tonality": "Major",
+   "vibe": "Ballad",
+   "genres": [
+    "Pop",
+    "Folk"
+   ],
+   "themes": [
+    "Romance",
+    "Longing"
+   ],
+   "cultures": [
+    "Filipino"
+   ],
+   "languages": [
+    "Tagalog"
+   ],
+   "first_line": "Dahil sa iyo, nais kong mabuhay",
+   "hook": "Dahil sa iyo"
+  },
+  "usd": 0.064361
+ },
+ {
+  "id": "2fe83128-7430-45bf-9747-ac15d216987b",
+  "decision": {
+   "recording_year": 1970,
+   "year_written": 1970,
+   "composers": [
+    "José Feliciano"
+   ],
+   "lyricists": [
+    "José Feliciano"
+   ],
+   "tonality": "Major",
+   "meter": "4",
+   "vibe": "Banger",
+   "genres": [
+    "Latin",
+    "Pop"
+   ],
+   "themes": [
+    "Celebration",
+    "Joy",
+    "Hope"
+   ],
+   "cultures": [
+    "Puerto Rican"
+   ],
+   "occasions": [
+    "Christmas"
+   ],
+   "languages": [
+    "Spanish",
+    "English"
+   ],
+   "first_line": "Feliz Navidad",
+   "hook": "Feliz Navidad"
+  },
+  "usd": 0.062278
+ },
+ {
+  "id": "0c39ec18-d820-47a5-b27e-4961467b4e41",
+  "decision": {
+   "vibe": "Ballad",
+   "genres": [
+    "Sacred",
+    "Folk"
+   ],
+   "themes": [
+    "Peace",
+    "Faith"
+   ],
+   "forms": [
+    "Zemer"
+   ],
+   "occasions": [
+    "Shabbat table (zemirot)"
+   ],
+   "communities": [
+    "Jewish"
+   ],
+   "languages": [
+    "Hebrew"
+   ],
+   "hook": "Shalom aleichem"
+  },
+  "usd": 0.063812
+ },
+ {
+  "id": "3e36f141-893e-4f41-8d82-fa41a2b67f14",
+  "decision": {
+   "recording_year": 2019,
+   "composers": [
+    "Flory Jagoda"
+   ],
+   "lyricists": [
+    "Flory Jagoda"
+   ],
+   "tonality": "Minor",
+   "vibe": "Banger",
+   "genres": [
+    "Contemporary Jewish",
+    "Folk"
+   ],
+   "themes": [
+    "Celebration",
+    "Joy",
+    "Family"
+   ],
+   "occasions": [
+    "Hanukkah"
+   ],
+   "communities": [
+    "Sephardi"
+   ],
+   "languages": [
+    "Ladino"
+   ],
+   "first_line": "Chanukah linda sta aki",
+   "hook": "Ocho kandelikas para mi",
+   "alternate_titles": [
+    "Eight Little Candles"
+   ]
+  },
+  "usd": 0.067594
+ }
+]

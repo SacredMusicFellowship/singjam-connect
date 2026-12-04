@@ -185,4 +185,76 @@ describe("cardRowText", () => {
   it("copes with missing fields", () => {
     expect(cardRowText({ title: "x", displayArtist: "Someone", card: {} })).toMatchObject({ writers: "", line: "Someone" });
   });
+  it("leaves the maqam out of a set row, where it shows beside the key, and keeps the poet", () => {
+    const card = { composers: [], card_identity: { maqam: "Hicaz", maqam_family: "Maqam", usul: "Sofyan", usul_family: "Usul", poets: ["Yunus Emre"] } };
+    expect(cardRowText({ title: "x", displayArtist: null, card })).toMatchObject({ writers: "Yunus Emre", line: "Maqam: Hicaz · Usul: Sofyan" });
+    expect(cardRowText({ title: "x", displayArtist: null, card, omitMaqam: true })).toMatchObject({ writers: "Yunus Emre", line: "Usul: Sofyan" });
+  });
+});
+
+describe("a song's maqam and usul (migration 256)", () => {
+  const base = {
+    title: "Ey Garip Bülbül Diyarın Kandedir",
+    displayArtist: null,
+    composers: ["Ali Şirüganî Dede", "Niyazi Mısri"],
+    cultures: ["Turkish"],
+    recordingArtists: [{ name: "Kani Karaca", year: 1985 }],
+  };
+  const identity = { maqam: "Hicaz", maqam_family: "Maqam", usul: "Düyek", usul_family: "Usul", poets: ["Niyazi Mısri"] };
+
+  it("shows the maqam and usul under the title instead of recordings, and credits the poet alone, in full", () => {
+    const c = songCardCredits({ ...base, knownByRecording: true, identity });
+    expect(c.writers).toEqual([{ text: "Niyazi Mısri", link: { kind: "person", key: "Niyazi Mısri" } }]);
+    expect(c.line).toEqual([
+      { lead: "Maqam: ", text: "Hicaz", link: { kind: "mode", key: "Hicaz" } },
+      { lead: "Usul: ", text: "Düyek", sep: " · ", link: { kind: "rhythm", key: "Düyek" } },
+    ]);
+    expect(songRowText({ ...base, knownByRecording: true, identity })).toMatchObject({ writers: "Niyazi Mısri", line: "Maqam: Hicaz · Usul: Düyek" });
+  });
+
+  it("keeps the usual writers when no poet is recorded, and an editor's chosen line", () => {
+    const c = songCardCredits({ ...base, cardLine: "recordings", identity: { maqam: "Rast", maqam_family: "Maqam", poets: [] } });
+    expect(c.writers.map((w) => w.text)).toEqual(["A. Şirüganî Dede", "N. Mısri"]);
+    expect(c.line.map((l) => l.text)).toEqual(["Kani Karaca"]);
+  });
+
+  it("names a family only when it's singular", () => {
+    expect(songCardCredits({ ...base, identity: { maqam: "Yaman", maqam_family: "Raga" } }).line[0].lead).toBe("Raga: ");
+    expect(songCardCredits({ ...base, identity: { maqam: "Tone 8", maqam_family: "Orthodox tones" } }).line[0].lead).toBeUndefined();
+  });
+});
+
+describe("a hymn's words and music (settings of one text to different tunes)", () => {
+  const base = {
+    title: "Love Divine, All Loves Excelling",
+    displayArtist: null,
+    composers: ["Charles Wesley", "Rowland H. Prichard"],
+    cultures: [],
+    recordingArtists: [],
+    cardLine: "tune" as const,
+  };
+  const identity = { tune: "Hyfrydol", tune_slug: "hyfrydol", words: ["Charles Wesley"], music: ["Rowland H. Prichard"] };
+
+  it("credits the words and the music apart, so the tune's composer doesn't read as a co-author", () => {
+    const c = songCardCredits({ ...base, identity });
+    expect(c.writers).toEqual([
+      { lead: "Words: ", text: "C. Wesley", link: { kind: "person", key: "Charles Wesley" } },
+      { lead: "Music: ", sep: " · ", text: "R. H. Prichard", link: { kind: "person", key: "Rowland H. Prichard" } },
+    ]);
+    expect(songRowText({ ...base, identity }).writers).toBe("Words: C. Wesley · Music: R. H. Prichard");
+  });
+
+  it("lists several writers on each side and shortens Traditional", () => {
+    const c = songRowText({ ...base, composers: ["Samuel E. Goldfarb", "Israel Goldfarb", "Traditional"], identity: { tune: "Shalom Aleichem (Goldfarb)", words: ["Traditional"], music: ["Samuel E. Goldfarb", "Israel Goldfarb"] } });
+    expect(c.writers).toBe("Words: Trad. · Music: S. E. Goldfarb, I. Goldfarb");
+  });
+
+  it("keeps one plain list when only one side is known or both are the same people", () => {
+    expect(songRowText({ ...base, composers: ["Debbie Friedman"], identity: { tune: "Oseh Shalom (Friedman)", words: [], music: ["Debbie Friedman"] } }).writers).toBe("D. Friedman");
+    expect(songRowText({ ...base, composers: ["Fanny Crosby"], identity: { tune: "X", words: ["Fanny Crosby"], music: ["Fanny Crosby"] } }).writers).toBe("F. Crosby");
+  });
+
+  it("credits an ilahi's poet alone even before its maqam is known", () => {
+    expect(songRowText({ ...base, composers: ["Yunus Emre", "Dede Efendi"], identity: { poets: ["Yunus Emre"], words: ["Yunus Emre"], music: ["Dede Efendi"] } }).writers).toBe("Yunus Emre");
+  });
 });

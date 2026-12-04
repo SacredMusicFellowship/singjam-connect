@@ -56,6 +56,8 @@ export async function generateMetadata({
     title: name,
     description,
     alternates: { canonical: `/jam/${jam.short_code}` },
+    // Only jams anyone can find on /jams belong in search results.
+    robots: jam.visibility === "public" || jam.visibility === "official" ? undefined : { index: false },
     openGraph: { title: name, description, url: `/jam/${jam.short_code}` },
   };
 }
@@ -230,7 +232,7 @@ export default async function JamPage({
         alreadyInvitedIds,
         leaders: publicLeaders(allLeaders),
         myLeader: myLeaderRow
-          ? { userId: myLeaderRow.user_id!, token: myLeaderRow.token, hasLeaderTicket: !!myLeaderRow.order_id }
+          ? { userId: myLeaderRow.user_id!, role: myLeaderRow.role, token: myLeaderRow.token, hasLeaderTicket: !!myLeaderRow.order_id }
           : null,
         managedLeaders: canManage && isOfficial ? allLeaders : null,
       }}

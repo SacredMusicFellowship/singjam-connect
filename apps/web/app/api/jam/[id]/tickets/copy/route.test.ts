@@ -11,7 +11,8 @@ const { mockGetUser, mockAdminFrom, mockCanManage, mockCouponRetrieve, mockCreat
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue({ auth: { getUser: mockGetUser } }),
 }));
-vi.mock("@/lib/supabase/bearer", () => ({ supabaseFromBearer: vi.fn() }));
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()), supabaseFromBearer: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ supabaseAdmin: vi.fn(() => ({ from: mockAdminFrom })) }));
 vi.mock("@/lib/jamAuthz", () => ({ canManageJam: mockCanManage }));
 vi.mock("@/lib/stripe", () => ({ stripe: () => ({ coupons: { retrieve: mockCouponRetrieve } }) }));

@@ -14,6 +14,13 @@ describe("usageCost", () => {
     expect(usageCost([{ model: "mystery-1", input: 10, output: 10 }])).toEqual({ usd: 0, unpriced: ["mystery-1"] });
     expect(modelPrice("gpt-5.55")).toBeNull();
   });
+  it("prices cached prompt tokens at the cache read and write rates", () => {
+    const { usd } = usageCost([
+      { model: "claude-opus-5-5", input: 100, output: 0, cacheRead: 2_000, cacheWrite: 1_000 },
+      { model: "gpt-5.5", input: 100, output: 0, cacheRead: 1_000 },
+    ]);
+    expect(usd).toBeCloseTo((100 * 4 + 2_000 * 0.2 + 1_000 * 5 + 100 * 5 + 1_000 * 0.5) / 1_000_000, 10);
+  });
   it("adds web searches at a cent each", () => {
     expect(usageCost([{ model: "claude-opus-5-5", input: 0, output: 0, searches: 3 }]).usd).toBeCloseTo(0.03);
   });

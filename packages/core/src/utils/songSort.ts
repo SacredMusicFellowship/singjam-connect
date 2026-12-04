@@ -12,3 +12,24 @@ export const SONG_SORT_LABEL: Record<SongSortBy, string> = {
 export function songSortOptions(order: SongSortBy[]): { value: SongSortBy; label: string }[] {
   return order.map((value) => ({ value, label: SONG_SORT_LABEL[value] }));
 }
+
+// Settings of one text (the same words to different tunes, each its own song) next to each other,
+// where the first of them falls in the list's own order. Songs without a text keep their place.
+export function keepSettingsTogether<T>(list: readonly T[], textKey: (item: T) => string | null | undefined): T[] {
+  const groups = new Map<string, T[]>();
+  for (const item of list) {
+    const key = textKey(item);
+    if (key) groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const out: T[] = [];
+  const placed = new Set<string>();
+  for (const item of list) {
+    const key = textKey(item);
+    if (!key) out.push(item);
+    else if (!placed.has(key)) {
+      placed.add(key);
+      out.push(...groups.get(key)!);
+    }
+  }
+  return out;
+}

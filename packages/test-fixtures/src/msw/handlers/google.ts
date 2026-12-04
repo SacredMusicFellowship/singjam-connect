@@ -49,6 +49,15 @@ export const googleHandlers = [
     await recordCall("youtube", request);
     return HttpResponse.json({ items: [{ id: { kind: "youtube#video", videoId: "mockvideo01" }, snippet: { title: "Lanterns Over the Harbor (live)" } }] });
   }),
+  // oEmbed: a pasted video's title and channel (free, no quota)
+  http.get("https://www.youtube.com/oembed", async ({ request }) => {
+    await recordCall("youtube", request);
+    return HttpResponse.json({ title: "Mara Quill - Harbour Lights (Official Video)", author_name: "MaraQuillVEVO" });
+  }),
+  http.get("https://www.googleapis.com/youtube/v3/videos", async ({ request }) => {
+    await recordCall("youtube", request);
+    return HttpResponse.json({ items: [] });
+  }),
   http.post("https://www.googleapis.com/youtube/v3/playlists", async ({ request }) => {
     await recordCall("youtube", request);
     return HttpResponse.json({ id: "PLmockplaylist0001", kind: "youtube#playlist" });

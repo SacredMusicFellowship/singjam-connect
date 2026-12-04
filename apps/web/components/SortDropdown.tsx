@@ -6,15 +6,15 @@ import type { SortBy } from "@/hooks/useSongFilters";
 
 const SORT_OPTIONS = songSortOptions(["popularity", "title_asc", "title_desc"]);
 
-export function SortDropdown({
+export function SortDropdown<T extends string = SortBy>({
   value,
   onChange,
-  options = SORT_OPTIONS,
+  options = SORT_OPTIONS as { value: T; label: string }[],
   align = "right",
 }: {
-  value: SortBy;
-  onChange: (v: SortBy) => void;
-  options?: { value: SortBy; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  options?: { value: T; label: string }[];
   // Which edge of the trigger the menu hangs off. Defaults to "right", which
   // suits /repertoire's justify-between toolbar where the control sits at the
   // right edge. /search puts it first in a left-aligned row, so the menu needs

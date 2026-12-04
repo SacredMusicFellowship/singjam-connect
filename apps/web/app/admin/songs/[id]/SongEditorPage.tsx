@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { getServerSupabase } from "@/lib/supabase/cached";
 import { resolveSongId } from "@/lib/resolveSongId";
-import { fetchAllRows, isUuid } from "@singjam/core";
+import { fetchAllRows, isUuid, type SourceRef } from "@singjam/core";
 import { notFound, redirect } from "next/navigation";
 import SongEditor from "./SongEditor";
 
@@ -20,7 +20,8 @@ export const getSong = cache(async (id: string) => {
       song_lyricists(person_id),
       song_recording_artists(artist_id, year, position, youtube_url, spotify_url),
       song_alternate_titles(id, title),
-      song_productions(production_id)
+      song_productions(production_id),
+      song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)
     `)
     .eq("id", songId)
     .single();
@@ -37,13 +38,13 @@ export default async function SongEditorPage({ id, basePath, isAdmin }: { id: st
   const [song, tags, peopleRes, artistsRes, productionsRes, texts, tunes] =
     await Promise.all([
       getSong(id),
-      fetchAllRows<{ id: string; name: string; type: string }>((from, to) =>
-        supabase.from("tags").select("id, name, type").order("name").order("id").range(from, to)
+      fetchAllRows<{ id: string; name: string; type: string; is_top_level: boolean }>((from, to) =>
+        supabase.from("tags").select("id, name, type, is_top_level").order("name").order("id").range(from, to)
       ),
       supabase.from("people").select("id, name").order("name").limit(10000),
       supabase.from("artists").select("id, name").order("name").limit(10000),
       supabase.from("productions").select("id, name, year").order("name").order("year"),
-      fetchAllRows<{ id: string; title: string; slug: string }>((from, to) => supabase.from("texts").select("id, title, slug").order("title").order("id").range(from, to)),
+      fetchAllRows<{ id: string; title: string; slug: string; text_sources: SourceRef[] }>((from, to) => supabase.from("texts").select("id, title, slug, text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)").order("title").order("id").range(from, to)),
       fetchAllRows<{ id: string; slug: string; tune_label: string }>((from, to) => supabase.from("tunes").select("id, slug, tune_label").order("id").range(from, to)),
     ]);
 
@@ -61,6 +62,8 @@ export default async function SongEditorPage({ id, basePath, isAdmin }: { id: st
       allForms={ofType("form")}
       allOccasions={ofType("occasion")}
       allCommunities={ofType("community")}
+      allModes={ofType("mode").filter((t) => !t.is_top_level)}
+      allRhythms={ofType("rhythm").filter((t) => !t.is_top_level)}
       allTexts={texts}
       allTunes={tunes.sort((a, b) => a.tune_label.localeCompare(b.tune_label))}
       allPeople={peopleRes.data ?? []}

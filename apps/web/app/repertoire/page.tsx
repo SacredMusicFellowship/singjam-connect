@@ -13,7 +13,7 @@ import { useSongSearch, type SongSearchResult } from "@/hooks/useSongSearch";
 import { sortRepertoireSearchResults } from "@/lib/sortRepertoireSearchResults";
 import { SortDropdown } from "@/components/SortDropdown";
 import { ActiveFilterChips, FilterPanel } from "@/components/FilterPanel";
-import { matchedAlternateTitles, songSortOptions } from "@singjam/core";
+import { keepSettingsTogether, matchedAlternateTitles, songSortOptions } from "@singjam/core";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
 import SongCard from "@/components/SongCard";
 import AddToSetPanel from "@/components/AddToSetPanel";
@@ -67,6 +67,7 @@ type Item = {
   year: number | null;
   popularity?: number;
   chord_chart_url?: string | null;
+  score_url?: string | null;
 };
 
 const CACHE_KEY = "cache:/repertoire";
@@ -237,7 +238,7 @@ const RepertoireRow = memo(function RepertoireRow({
   });
   return (
   <div
-    className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between transition-colors ${
+    className={`flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between transition-colors ${
       !selectable ? "rounded-md border" : selected ? "bg-amber-50/60" : ""
     }`}
   >
@@ -263,10 +264,10 @@ const RepertoireRow = memo(function RepertoireRow({
       </div>
     </div>
 
-    <div className="relative flex flex-wrap items-center gap-1.5 sm:gap-2 sm:shrink-0">
-      <RoleSelect value={it.confidence ?? "learn"} onChange={(level) => actions.updateConfidence(it.song_id, level)} size="md" label={`Role for ${it.title}`} />
+    <div className="relative flex flex-wrap items-center gap-1 sm:gap-2 sm:shrink-0">
+      <RoleSelect value={it.confidence ?? "learn"} onChange={(level) => actions.updateConfidence(it.song_id, level)} size="md" label={`Role for ${it.title}`} fill />
 
-      <MyKeySelect value={it.key_note} onChange={(k) => actions.updateKey(it.song_id, k)} size="md" label={`My key for ${it.title}`} />
+      <MyKeySelect value={it.key_note} tonality={it.tonality} onChange={(k) => actions.updateKey(it.song_id, k)} size="md" label={`My key for ${it.title}`} />
 
       {userSets.length > 0 && (
         <AddToSetPanel
@@ -282,6 +283,7 @@ const RepertoireRow = memo(function RepertoireRow({
       <ChordChartSlot
         songId={it.song_id}
         url={it.chord_chart_url}
+        score={it.score_url}
         canAdd={canAddCharts}
         size="md"
         onAdded={(url) => actions.chartAdded(it.song_id, url)}
@@ -445,6 +447,7 @@ export default function RepertoirePage() {
           communities: r.communities ?? [],
           popularity: r.popularity ?? 0,
           chord_chart_url: r.chord_chart_url ?? null,
+          score_url: r.score_url ?? null,
         }));
 
         if (!itemsMutatedRef.current) {
@@ -546,9 +549,10 @@ export default function RepertoirePage() {
 
   const sortedFiltered = useMemo(() => {
     const list = [...filtered];
-    if (sortBy === "popularity") return list.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || a.title.localeCompare(b.title));
-    if (sortBy === "title_desc") return list.sort((a, b) => b.title.localeCompare(a.title));
-    return list.sort((a, b) => a.title.localeCompare(b.title));
+    if (sortBy === "popularity") list.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || a.title.localeCompare(b.title));
+    else if (sortBy === "title_desc") list.sort((a, b) => b.title.localeCompare(a.title));
+    else list.sort((a, b) => a.title.localeCompare(b.title));
+    return keepSettingsTogether(list, (it) => it.card_identity?.text_slug);
   }, [filtered, sortBy]);
   const rowsToDraw = useProgressiveRows(sortedFiltered.length, "scroll:/repertoire");
 
@@ -945,7 +949,7 @@ export default function RepertoirePage() {
               })
             )}
           </div>
-          <SubmitSongForm />
+          <SubmitSongForm defaultTitle={query.trim()} />
         </>
       ) : items.length === 0 ? (
         <>

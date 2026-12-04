@@ -6,6 +6,7 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: "Browse songs",
+  alternates: { canonical: "/browse" },
   description: "Browse SingJam's songs by genre, form, occasion, community, culture, language, theme, songwriter, recording artist and show.",
 };
 

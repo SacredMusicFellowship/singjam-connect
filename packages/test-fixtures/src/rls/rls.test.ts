@@ -86,3 +86,64 @@ describe("jams: a private jam is hidden from strangers", () => {
     expect(await visible(asMember, privateUpcoming.id)).toBe(true);
   });
 });
+
+describe("jam_song_knowers: who knows which songs follows the same rule as the jam", () => {
+  it("answers the host of a private jam", async () => {
+    const { data, error } = await asHost.rpc("jam_song_knowers", { jam_id_param: privateUpcoming.id });
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThan(0);
+  });
+
+  it("tells a member with no invite nothing about a private jam", async () => {
+    const { data, error } = await asNewcomer.rpc("jam_song_knowers", { jam_id_param: privateUpcoming.id });
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+
+  it("refuses signed-out visitors", async () => {
+    const { error } = await anonClient().rpc("jam_song_knowers", { jam_id_param: communityUpcoming.id });
+    expect(error).not.toBeNull();
+  });
+});
+
+describe("suggest_songs_for_user: a member gets only their own suggestions", () => {
+  it("answers for the signed-in member's own id", async () => {
+    const { data, error } = await asMember.rpc("suggest_songs_for_user", { p_user_id: member.profile.id, p_limit: 5 });
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThan(0);
+  });
+
+  it("returns nothing for someone else's id", async () => {
+    const { data, error } = await asNewcomer.rpc("suggest_songs_for_user", { p_user_id: member.profile.id, p_limit: 5 });
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+
+  it("refuses signed-out visitors", async () => {
+    const { error } = await anonClient().rpc("suggest_songs_for_user", { p_user_id: member.profile.id, p_limit: 5 });
+    expect(error).not.toBeNull();
+  });
+});
+
+describe("notification_preferences: a member sees and changes only their own switches", () => {
+  const prefs = (client: SupabaseClient, userId: string) =>
+    client.from("notification_preferences").select("user_id, jams_email").eq("user_id", userId);
+
+  it("lets a member save their own switches and hides them from everyone else", async () => {
+    const saved = await asMember
+      .from("notification_preferences")
+      .upsert({ user_id: member.profile.id, jams_email: false }, { onConflict: "user_id" })
+      .select("user_id");
+    expect(saved.error).toBeNull();
+    expect((await prefs(asMember, member.profile.id)).data).toEqual([{ user_id: member.profile.id, jams_email: false }]);
+    expect((await prefs(asHost, member.profile.id)).data).toEqual([]);
+    expect((await prefs(anonClient(), member.profile.id)).data ?? []).toEqual([]);
+    await asService.from("notification_preferences").delete().eq("user_id", member.profile.id);
+  });
+
+  it("refuses a row written for another member", async () => {
+    const { error } = await asNewcomer.from("notification_preferences").insert({ user_id: host.profile.id, jams_email: false });
+    expect(error).not.toBeNull();
+    expect((await asService.from("notification_preferences").select("user_id").eq("user_id", host.profile.id)).data).toEqual([]);
+  });
+});

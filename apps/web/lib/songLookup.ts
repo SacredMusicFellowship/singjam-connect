@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistSpelling, isSameTitle, sameSong } from "@singjam/core";
+import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistName, isSameArtistSpelling, isSameTitle, sameSong, tidyArtistName, youTubeVideoId } from "@singjam/core";
 import { getSpotifyToken } from "@/lib/spotify";
 
 const REISSUE_SUFFIX = /\s+-\s+.*(remaster|version|mono|stereo|edit|mix|live).*$|\s*\((?:[^)]*(remaster|version|mono|stereo|edit|mix))[^)]*\)/i;
 
-export type SpotifyMatch = { title: string; artist: string; spotify_url: string; release_year: number | null };
+// `byName` says the track is by the name searched for, not a same-titled track by someone else.
+export type SpotifyMatch = { title: string; artist: string; spotify_url: string; release_year: number | null; byName?: boolean };
 
 async function searchSpotify(q: string, token: string): Promise<any[]> {
   const res = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=10`, {
@@ -25,6 +26,7 @@ export async function findOnSpotify(title: string, artist: string): Promise<Spot
   const filtered = await searchSpotify(artist ? `track:${title} artist:${artist}` : `track:${title}`, token);
   let items = filtered.filter(byArtist);
   if (!items.length && artist) items = (await searchSpotify(`${title} ${artist}`, token)).filter(byArtist);
+  const byName = !!artist && items.length > 0;
   if (!items.length) items = filtered.filter(titled).slice(0, 1);
   // Prefer the original album or single over a compilation of the same track.
   const track = [...items].sort((a, b) => (a.album?.album_type === "compilation" ? 1 : 0) - (b.album?.album_type === "compilation" ? 1 : 0))[0];
@@ -33,6 +35,22 @@ export async function findOnSpotify(title: string, artist: string): Promise<Spot
     title: track.name.replace(REISSUE_SUFFIX, "").trim(),
     artist: track.artists?.[0]?.name ?? artist,
     spotify_url: track.external_urls?.spotify,
+    release_year: parseInt(track.album?.release_date?.slice(0, 4)) || null,
+    byName,
+  };
+}
+
+// The track a pasted Spotify link points at.
+export async function spotifyTrack(trackId: string): Promise<SpotifyMatch | null> {
+  const token = await getSpotifyToken();
+  if (!token) return null;
+  const res = await fetch(`https://api.spotify.com/v1/tracks/${encodeURIComponent(trackId)}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) return null;
+  const track = await res.json();
+  return {
+    title: String(track.name ?? "").replace(REISSUE_SUFFIX, "").trim(),
+    artist: track.artists?.[0]?.name ?? "",
+    spotify_url: track.external_urls?.spotify ?? `https://open.spotify.com/track/${trackId}`,
     release_year: parseInt(track.album?.release_date?.slice(0, 4)) || null,
   };
 }
@@ -51,6 +69,21 @@ export async function findOnYouTube(title: string, artist: string) {
   return pick ? { youtube_id: pick.id.videoId as string, youtube_official: !!official } : null;
 }
 
+// A video the catalogue already holds for this song, so no search is spent on it.
+// Preview only: the song may be a near match, so the add never copies its link.
+export async function savedYouTube(db: SupabaseClient, songId: string) {
+  const { data } = await db
+    .from("song_recording_artists")
+    .select("youtube_url")
+    .eq("song_id", songId)
+    .not("youtube_url", "is", null)
+    .order("position")
+    .limit(1)
+    .maybeSingle();
+  const id = youTubeVideoId(data?.youtube_url);
+  return id ? { youtube_id: id, youtube_official: false } : null;
+}
+
 export type KnownArtist = { id: string; name: string };
 
 // The artist we already have that this name spells, exactly or with a typo, so
@@ -63,6 +96,56 @@ export async function findKnownArtist(db: SupabaseClient, name: string | null): 
   const rows = (data ?? []) as KnownArtist[];
   const pick = closestArtist(name, rows.map((r) => r.name));
   return rows.find((r) => r.name === pick) ?? null;
+}
+
+// Spotify's spelling of an artist, when it has one by this name ignoring case,
+// accents and punctuation ("sigur ros" → "Sigur Rós").
+async function spotifyArtistName(name: string): Promise<string | null> {
+  const token = await getSpotifyToken().catch(() => null);
+  if (!token) return null;
+  const res = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(name)}&type=artist&limit=10`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const items: { name?: string }[] = (await res.json()).artists?.items ?? [];
+  return items.map((a) => a.name ?? "").find((found) => isSameArtistName(name, found)) ?? null;
+}
+
+// How an artist's name is stored: ours when we have them (a typo or another
+// case of a name we hold), else Spotify's spelling, else the name tidied.
+export async function resolveArtist(db: SupabaseClient, name: string): Promise<{ id: string | null; name: string }> {
+  const known = await findKnownArtist(db, name);
+  if (known) return known;
+  return { id: null, name: (await spotifyArtistName(name)) ?? tidyArtistName(name) };
+}
+
+export async function findOrCreateArtist(db: SupabaseClient, name: string): Promise<string | null> {
+  const artist = await resolveArtist(db, name);
+  if (artist.id) return artist.id;
+  const { data: created } = await db.from("artists").insert({ name: artist.name }).select("id").single();
+  return created?.id ?? (await findKnownArtist(db, artist.name))?.id ?? null;
+}
+
+export type TextTune = { id: string; slug: string | null; title: string; display_artist: string | null; tune_id: string | null; tune: string | null };
+export type TextTunes = { text_id: string; tunes: TextTune[] };
+
+// When the song we found is a text we hold, every song of that text, one per
+// tune, so the person can pick theirs or add the tune they sing it to.
+export async function findTextTunes(db: SupabaseClient, songId: string): Promise<TextTunes | null> {
+  const { data: song, error } = await db.from("songs").select("text_id").eq("id", songId).maybeSingle();
+  if (error) throw error;
+  if (!song?.text_id) return null;
+  const { data, error: tunesError } = await db
+    .from("songs")
+    .select("id, slug, title, display_artist, tune_id, tunes(name)")
+    .eq("text_id", song.text_id)
+    .order("id");
+  if (tunesError) throw tunesError;
+  const tunes = ((data ?? []) as any[])
+    .map((s) => ({ id: s.id, slug: s.slug, title: s.title, display_artist: s.display_artist, tune_id: s.tune_id, tune: s.tunes?.name ?? null }))
+    .sort((a, b) => (a.tune === null ? 1 : 0) - (b.tune === null ? 1 : 0) || (a.tune ?? "").localeCompare(b.tune ?? ""));
+  return { text_id: song.text_id, tunes };
 }
 
 export type ExistingSong = { id: string; slug: string | null; title: string; display_artist: string | null; match: "same" | "possible" };
@@ -110,4 +193,25 @@ export async function findExistingSong(db: SupabaseClient, titles: string[], art
     }
   }
   return matches.find((m) => m.match === "same") ?? matches[0] ?? null;
+}
+
+// A pasted YouTube video's title and channel, from YouTube's oEmbed (free, no quota).
+export async function youtubeVideo(videoId: string): Promise<{ title: string; channel: string } | null> {
+  const url = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+  const res = await fetch(`https://www.youtube.com/oembed?${new URLSearchParams({ url, format: "json" })}`, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) return null;
+  const json = await res.json();
+  return typeof json.title === "string" ? { title: json.title, channel: typeof json.author_name === "string" ? json.author_name : "" } : null;
+}
+
+// The song in the catalogue that already links this video or track, if any.
+export async function songWithRecording(admin: SupabaseClient, link: { kind: "youtube"; id: string } | { kind: "spotify"; trackId: string }) {
+  // YouTube ids can hold "_", a LIKE wildcard.
+  const id = (link.kind === "youtube" ? link.id : link.trackId).replace(/[\\%_]/g, "\\$&");
+  const column = link.kind === "youtube" ? "youtube_url" : "spotify_url";
+  const { data: recording } = await admin.from("song_recording_artists").select("song_id").ilike(column, `%${id}%`).limit(1).maybeSingle();
+  const songId = recording?.song_id;
+  if (!songId) return null;
+  const { data } = await admin.from("songs").select("id, slug, title, display_artist").eq("id", songId).maybeSingle();
+  return data ?? null;
 }

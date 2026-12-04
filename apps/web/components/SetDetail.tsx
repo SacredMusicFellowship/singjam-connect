@@ -5,13 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, SONG_SORT_LABEL, songTagNames, webUrl } from "@singjam/core";
+import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { formatComposers } from "@/lib/formatComposers";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import SearchInput from "@/components/SearchInput";
 import SetSongRow from "@/components/SetSongRow";
-import UgBackTip from "@/components/UgBackTip";
 import {
   YoutubeIcon,
   SpotifyIcon,
@@ -56,6 +55,7 @@ export default function SetDetail({
   isOwner,
   canManage = false,
   isAdmin,
+  canEditLinks,
   isPublicViewer = false,
   songKnowledge: initialSongKnowledge = [],
   canAccessJam = false,
@@ -72,6 +72,7 @@ export default function SetDetail({
   isOwner: boolean;
   canManage?: boolean;
   isAdmin: boolean;
+  canEditLinks: boolean;
   isPublicViewer?: boolean;
   songKnowledge?: SongKnowledge[];
   canAccessJam?: boolean;
@@ -252,7 +253,7 @@ export default function SetDetail({
         const { data } = await supabase
           .from("songs")
           .select(
-            "id, title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, youtube_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url)"
+            "id, title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, score_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url)"
           )
           .in("id", ids);
         if (!data) return;
@@ -396,7 +397,7 @@ export default function SetDetail({
             supabase
               .from("set_songs")
               .select(
-                "id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, youtube_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url))"
+                "id, song_id, position, key_note, notes, played, leader_user_ids, added_by_user_id, songs(title, display_artist, byline, card, song_productions(productions(name)), slug, chord_chart_url, score_url, tonality, year, meter, song_composers(people(name)), song_lyricists(people(name)), song_tags(context, tags(name, type)), song_recording_artists(position, youtube_url, spotify_url))"
               )
               .eq("id", row.id)
               .single(),
@@ -561,11 +562,15 @@ export default function SetDetail({
     }
   }
 
-  function handleMediaAdded(songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string) {
+  function handleMediaAdded(songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording") {
     setSongs((prev) =>
-      prev.map((s) =>
-        s.song_id === songId ? { ...s, songs: { ...s.songs, [field]: url } } : s
-      )
+      prev.map((s) => {
+        if (s.song_id !== songId) return s;
+        if (target === "song") return { ...s, songs: { ...s.songs, [field]: url } };
+        const recordings = [...s.songs.song_recording_artists].sort((a, b) => a.position - b.position);
+        recordings[0] = { ...(recordings[0] ?? { position: 0, youtube_url: null, spotify_url: null }), [field]: url };
+        return { ...s, songs: { ...s.songs, song_recording_artists: recordings } };
+      })
     );
   }
 
@@ -698,7 +703,7 @@ export default function SetDetail({
         index={index}
         canManage={canManage}
         canRemove={canRemoveSetSong(isOwner, myRole, song.added_by_user_id, currentUserId)}
-        isAdmin={isAdmin}
+        canEditLinks={canEditLinks}
         isPublicViewer={isPublicViewer}
         participants={rowParticipants}
         hasEligible={hasEligible}
@@ -867,7 +872,7 @@ export default function SetDetail({
       const cols: (string | number)[] = [i + 1, `"${s.songs.title.replace(/"/g, '""')}"`];
       if (csvColumns.artist)   cols.push(`"${(s.songs.display_artist ?? "").replace(/"/g, '""')}"`);
       if (csvColumns.year)     cols.push(s.songs.year ?? "");
-      if (csvColumns.tonality) cols.push(s.songs.tonality ?? "");
+      if (csvColumns.tonality) cols.push(`"${(setSongTonality(s.songs) ?? "").replace(/"/g, '""')}"`);
       if (csvColumns.meter)    cols.push(s.songs.meter ?? "");
       if (csvColumns.key)      cols.push(s.key_note ?? "");
       if (includeLeader) {
@@ -1566,8 +1571,6 @@ export default function SetDetail({
             <p className="text-sm text-zinc-500">This set has no songs yet.</p>
           </div>
         )}
-
-        {songs.some((s) => s.songs.chord_chart_url) && <UgBackTip />}
 
         {songs.length > 0 && (
           <>

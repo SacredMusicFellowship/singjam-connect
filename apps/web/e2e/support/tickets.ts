@@ -20,6 +20,12 @@ export async function emailsTo(page: Page, address: string) {
   return calls.map((c) => JSON.parse(c.body)).filter((body) => [body.to].flat().includes(address));
 }
 
+// Waits for the event page to finish loading, which is when ShortUrl swaps in the short link.
+export async function openEvent(page: Page, eventId: string) {
+  await openPage(page, `/jam/${eventId}`);
+  await expect(page).not.toHaveURL(new RegExp(eventId));
+}
+
 export async function orderFor(jamId: string, buyerId: string) {
   const { data } = await admin
     .from("ticket_orders")
@@ -48,7 +54,7 @@ export async function postFromPage(page: Page, url: string, body: unknown) {
 
 // Takes one free "Under 12" ticket on a createTicketedEvent event, as the member signed in on `page`.
 export async function takeFreeTicket(page: Page, jamId: string, buyerId: string) {
-  await openPage(page, `/jam/${jamId}`);
+  await openEvent(page, jamId);
   await page.getByRole("button", { name: "Add one Under 12" }).click();
   await page.getByRole("button", { name: /^(Buy|Get) 1 ticket/ }).click();
   await expect(page).toHaveURL(/\/tickets\/complete\?order_id=/);

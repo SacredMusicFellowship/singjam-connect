@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fetchAllRows, formatScriptureRef } from "@singjam/core";
+import { fetchAllRows, formatSourceRef } from "@singjam/core";
 import { getServerSupabase } from "@/lib/supabase/cached";
 import CreateCatalogRow from "@/components/catalog/CreateCatalogRow";
 
@@ -24,7 +24,7 @@ export default async function TextsPage() {
               <span>
                 <span className="font-medium text-zinc-900">{t.title}</span>
                 <span className="ml-2 text-sm text-zinc-500">
-                  {[t.kind, ...(t.text_sources ?? []).map(formatScriptureRef)].filter(Boolean).join(" · ")}
+                  {[t.kind, ...(t.text_sources ?? []).map((r: any) => formatSourceRef({ ...r, relation: "quoted" }))].filter(Boolean).join(" · ")}
                 </span>
               </span>
               <span className="text-xs text-zinc-400">{t.songs?.[0]?.count ?? 0} songs</span>

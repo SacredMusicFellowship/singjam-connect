@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { canEditJamById } from "@/lib/jamAuthz";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseFromBearer } from "@/lib/supabase/bearer";
+import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 import { createNotification } from "@/lib/notifications";
 import { FROM_ADDRESS } from "@/lib/resend";
 import { sendBulkEmail } from "@/lib/sendBulkEmail";
@@ -12,6 +12,7 @@ import { buildIcs } from "@/lib/ics";
 import { isValidTimeZone } from "@singjam/core";
 import { devRefusesVisibility, DEV_PRIVATE_JAMS_MESSAGE } from "@/lib/devSafety";
 import { jamTagIdsFromBody } from "@/lib/jamTagIds";
+import { guestTicketBuyers } from "@/lib/jamGuestBuyers";
 
 // The web editor sends its baked per-layout crops along with the image. A
 // client that only sends image_url (the native editor) and changes it leaves
@@ -38,7 +39,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
     // Native app authenticates with a bearer token instead of cookies
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) user = (await supabaseFromBearer(bearer).auth.getUser()).data.user ?? null;
   }
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -111,9 +112,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     ...(invites ?? []).map((i: any) => i.invited_user_id).filter(Boolean),
   ].filter((uid: string) => uid !== user.id);
 
-  const nonMemberEmails: string[] = (invites ?? [])
-    .filter((i: any) => !i.invited_user_id && i.invitee_email)
-    .map((i: any) => i.invitee_email);
+  // Email invitees and guest ticket buyers have no account to look up.
+  const nonMemberEmails: string[] = [...new Set([
+    ...(invites ?? []).filter((i: any) => !i.invited_user_id && i.invitee_email).map((i: any) => i.invitee_email.toLowerCase()),
+    ...(await guestTicketBuyers(admin, id)).keys(),
+  ])];
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";
   const jamUrl = `${siteUrl}/jam/${id}`;
@@ -170,7 +173,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
     // Native app authenticates with a bearer token instead of cookies
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) user = (await supabaseFromBearer(bearer).auth.getUser()).data.user ?? null;
   }
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -188,14 +191,22 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   // run a jam but cannot change or cancel it. See lib/jamAuthz.ts.
   if (!(await canEditJamById(admin, id, user.id))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  // Fetch all attendees and waitlisted users before deleting
-  const { data: rsvps } = await admin
-    .from("jam_rsvps")
-    .select("user_id")
-    .eq("jam_id", id)
-    .in("status", ["attending", "waitlist"]);
+  // Everyone coming, waitlisted or still invited, read before the delete
+  // removes their rows.
+  const [{ data: rsvps }, { data: invites }, guestBuyers] = await Promise.all([
+    admin.from("jam_rsvps").select("user_id").eq("jam_id", id).in("status", ["attending", "waitlist"]),
+    admin.from("jam_invites").select("invited_user_id, invitee_email").eq("jam_id", id).eq("status", "pending"),
+    guestTicketBuyers(admin, id),
+  ]);
 
-  const attendeeIds = (rsvps ?? []).map((r: any) => r.user_id).filter((uid: string) => uid !== user.id);
+  const attendeeIds = [...new Set([
+    ...(rsvps ?? []).map((r: any) => r.user_id),
+    ...(invites ?? []).map((i: any) => i.invited_user_id).filter(Boolean),
+  ])].filter((uid: string) => uid !== user.id);
+  const nonMemberEmails = [...new Set([
+    ...(invites ?? []).filter((i: any) => !i.invited_user_id && i.invitee_email).map((i: any) => i.invitee_email.toLowerCase()),
+    ...guestBuyers.keys(),
+  ])];
 
   // Through the admin client: RLS only lets the creator delete, so an official
   // host's cancel would otherwise remove nothing yet still email everyone.
@@ -225,16 +236,25 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     return { email: authData.user?.email, name: profile?.display_name ?? profile?.username ?? null, isHost };
   }));
 
-  await sendBulkEmail(
-    recipients
+  const memberAddresses = new Set(recipients.map((r) => r.email?.toLowerCase()).filter(Boolean));
+  await sendBulkEmail([
+    ...recipients
       .filter((r) => r.email)
       .map((r) => ({
         from: FROM_ADDRESS,
         to: r.email!,
         subject: `${jam.name ?? "A jam"} has been cancelled`,
         html: jamCancelledHtml({ name: r.name, jamName: jam.name, startsAt: jam.starts_at, timezone: (jam as any).timezone, isHost: r.isHost }),
-      }))
-  );
+      })),
+    ...nonMemberEmails
+      .filter((email) => !memberAddresses.has(email))
+      .map((email) => ({
+        from: FROM_ADDRESS,
+        to: email,
+        subject: `${jam.name ?? "A jam"} has been cancelled`,
+        html: jamCancelledHtml({ name: guestBuyers.get(email) ?? null, jamName: jam.name, startsAt: jam.starts_at, timezone: (jam as any).timezone }),
+      })),
+  ]);
 
   return NextResponse.json({ ok: true });
 }

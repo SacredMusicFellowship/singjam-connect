@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Alert, TextInput, Linking, useWindowDimensions } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CONFIDENCE_STYLES, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_SONG_NOTE_MAX, shownPeopleCount, cardRowText, songSubtitle } from '@singjam/core';
+import { CONFIDENCE_STYLES, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_SONG_NOTE_MAX, shownPeopleCount, cardRowText, songSubtitle, setSongTonality } from '@singjam/core';
+import { noteUgTrip } from '@/lib/ugTrip';
 import { WIDE_BREAKPOINT } from '@/components/BrandHeader';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
 import SubtitleText from '@/components/SubtitleText';
@@ -39,6 +40,7 @@ export type SetSong = {
     // The same card data as every other song list (songs.card, migration 234); absent on a row just added.
     card?: SongRowCard | null;
     chord_chart_url: string | null;
+    score_url?: string | null;
     tonality?: string | null;
     song_productions?: { productions: { name: string } | null }[];
   };
@@ -97,7 +99,8 @@ export default function SetSongRow({
     .filter(Boolean) as string[];
   const card = song.songs.card;
   // Writers in brackets and the line under the title, by the same rules as every other song list (web's SetSongRow).
-  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card }) : null;
+  // The maqam shows beside the key ("E Hicaz"), so the line under the title leaves it out.
+  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card, omitMaqam: !isPublicViewer }) : null;
 
   // Leader/support assignments are only shown to collaborators; public viewers
   // see none. Mirrors web SetSongRow.
@@ -276,18 +279,31 @@ export default function SetSongRow({
                     <Text className={`text-xs font-semibold ${KEY_STYLE.text}`}>{song.key_note}</Text>
                   </View>
                 ) : null}
-                {!isPublicViewer && song.songs.tonality ? (
-                  <Text className="text-xs text-zinc-500">{song.songs.tonality}</Text>
+                {!isPublicViewer && setSongTonality(song.songs) ? (
+                  <Text className="text-xs text-zinc-500">{setSongTonality(song.songs)}</Text>
                 ) : null}
               </View>
             </View>
             {song.songs.chord_chart_url ? (
               <TouchableOpacity
-                onPress={() => Linking.openURL(song.songs.chord_chart_url!).catch(() => Alert.alert('Could not open link'))}
+                onPress={() => { noteUgTrip(song.songs.chord_chart_url!); Linking.openURL(song.songs.chord_chart_url!).catch(() => Alert.alert('Could not open link')); }}
                 className="ml-2 flex-row items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-200 bg-white"
                 accessibilityLabel="Chord chart"
               >
                 <Text className="text-xs font-medium text-zinc-600">Chords</Text>
+                <Ionicons name="open-outline" size={11} color="#a1a1aa" />
+              </TouchableOpacity>
+            ) : song.songs.score_url ? (
+              <TouchableOpacity
+                onPress={() => Linking.openURL(song.songs.score_url!).catch(() => Alert.alert('Could not open link'))}
+                className="ml-2 flex-row items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-200 bg-white"
+                accessibilityLabel="Score"
+              >
+                {/* "Chords" hidden under "Score" so both pills are the same width */}
+                <View>
+                  <Text className="text-xs font-medium opacity-0" aria-hidden>Chords</Text>
+                  <Text className="absolute inset-0 text-center text-xs font-medium text-zinc-600">Score</Text>
+                </View>
                 <Ionicons name="open-outline" size={11} color="#a1a1aa" />
               </TouchableOpacity>
             ) : null}

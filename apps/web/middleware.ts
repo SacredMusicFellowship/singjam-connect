@@ -26,8 +26,9 @@ export async function middleware(request: NextRequest) {
   );
 
   const { pathname } = request.nextUrl;
-  const authRequired = ["/admin", "/notifications", "/profile", "/account", "/u"];
-  const needsAuthCheck = authRequired.some((p) => pathname.startsWith(p));
+  const authRequired = ["/admin", "/notifications", "/profile", "/account", "/u", "/oauth"];
+  // Whole segments only: "/u" must not catch "/unsubscribe".
+  const needsAuthCheck = authRequired.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   // Only call getUser() (a Supabase network round-trip) when the path requires
   // auth, or when the request already carries session cookies and needs refreshing.
   const hasAuthCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));

@@ -1,7 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   View, Text, SectionList, TouchableOpacity, RefreshControl,
-  Alert, ActivityIndicator,
+  Alert, ActivityIndicator, TextInput,
 } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -12,6 +12,10 @@ import { readCache, writeCache } from '@/lib/cache';
 import BrandHeader from '@/components/BrandHeader';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
+import InlineDropdown from '@/components/InlineDropdown';
+import { filterAndSortSets, SET_LIST_ORDER_OPTIONS, type SetListOrder } from '@singjam/core';
+
+const SET_SORT_OPTIONS = SET_LIST_ORDER_OPTIONS.map(({ value, label }) => ({ key: value, label }));
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 
@@ -21,6 +25,7 @@ type ApiSet = {
   description: string | null;
   owner_user_id: string;
   link_sharing: 'private' | 'link' | 'public' | null;
+  jam_name?: string | null;
   ownerUserId?: string | null;
   ownerName?: string | null;
   ownerUsername?: string | null;
@@ -41,6 +46,8 @@ type SetsData = {
   owned: ApiSet[];
   collaborating: ApiSet[];
   public: ApiPublicSet[];
+  publicHasMore?: boolean;
+  publicNextOffset?: number;
   authenticated: boolean;
 };
 
@@ -53,6 +60,7 @@ type SetItem = {
   link_sharing: 'private' | 'link' | 'public' | null;
   isOwner: boolean;
   canCopy: boolean;
+  jam_name: string | null;
   ownerUserId: string | null;
   ownerName: string | null;
   ownerUsername: string | null;
@@ -67,6 +75,22 @@ const SHARING_BADGE: Record<string, { label: string; bg: string; text: string }>
   public:  { label: 'Public',    bg: 'bg-sky-100',   text: 'text-sky-700' },
 };
 
+function publicItem(s: ApiPublicSet, authenticated: boolean): SetItem {
+  return {
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    link_sharing: 'public',
+    isOwner: false,
+    // Copying a set into your own requires an account, as on web.
+    canCopy: authenticated,
+    jam_name: null,
+    ownerUserId: s.ownerUserId ?? null,
+    ownerName: s.ownerName ?? null,
+    ownerUsername: s.ownerUsername ?? null,
+  };
+}
+
 // Pure so cached payloads render through exactly the same path as live ones.
 function buildSections(data: SetsData): Section[] {
   const owned: SetItem[] = data.owned.map((s) => ({
@@ -76,6 +100,7 @@ function buildSections(data: SetsData): Section[] {
     link_sharing: s.link_sharing ?? null,
     isOwner: true,
     canCopy: false,
+    jam_name: s.jam_name ?? null,
     ownerUserId: null,
     ownerName: null,
     ownerUsername: null,
@@ -88,23 +113,13 @@ function buildSections(data: SetsData): Section[] {
     link_sharing: s.link_sharing ?? null,
     isOwner: false,
     canCopy: true,
+    jam_name: s.jam_name ?? null,
     ownerUserId: s.ownerUserId ?? s.owner_user_id ?? null,
     ownerName: s.ownerName ?? null,
     ownerUsername: s.ownerUsername ?? null,
   }));
 
-  const publicSets: SetItem[] = data.public.map((s) => ({
-    id: s.id,
-    name: s.name,
-    description: s.description,
-    link_sharing: 'public',
-    isOwner: false,
-    // Copying a set into your own requires an account, as on web.
-    canCopy: data.authenticated,
-    ownerUserId: s.ownerUserId ?? null,
-    ownerName: s.ownerName ?? null,
-    ownerUsername: s.ownerUsername ?? null,
-  }));
+  const publicSets = data.public.map((s) => publicItem(s, data.authenticated));
 
   const built: Section[] = [];
   // Signed-out visitors browse public sets only — there is no "your sets" for them.
@@ -247,10 +262,26 @@ export default function SetsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [order, setOrder] = useState<SetListOrder>('newest');
+  const [publicPage, setPublicPage] = useState<{ hasMore: boolean; nextOffset: number }>({ hasMore: false, nextOffset: 0 });
+  const [loadingPublic, setLoadingPublic] = useState(false);
+  // A search or a name sort covers every public set, not only the pages loaded so far, as on web.
+  const needsAllPublic = publicPage.hasMore && (query.trim() !== '' || order !== 'newest');
   const router = useRouter();
+
+  const hasAnySets = sections.some((s) => s.data.length > 0);
+  const visibleSections = useMemo(
+    () => sections
+      .map((s) => ({ ...s, data: filterAndSortSets(s.data, query, order) }))
+      .filter((s) => s.kind === 'owned' || s.data.length > 0),
+    [sections, query, order],
+  );
+  const noMatches = query.trim() !== '' && !needsAllPublic && visibleSections.every((s) => s.data.length === 0);
 
   function apply(data: SetsData, repertoire: boolean) {
     setSections(buildSections(data));
+    setPublicPage({ hasMore: !!data.publicHasMore, nextOffset: data.publicNextOffset ?? 0 });
     setAuthenticated(data.authenticated);
     setHasRepertoire(repertoire);
   }
@@ -303,6 +334,36 @@ export default function SetsScreen() {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    if (needsAllPublic && !loadingPublic) loadPublic('all');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsAllPublic]);
+
+  async function loadPublic(mode: 'more' | 'all') {
+    setLoadingPublic(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const path = mode === 'all' ? '/api/sets?public=all' : `/api/sets?public=more&offset=${publicPage.nextOffset}`;
+      const res = await fetch(`${WEB_URL}${path}`, {
+        headers: session ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+      }).catch(() => null);
+      if (!res?.ok) return;
+      const page = (await res.json()) as Pick<SetsData, 'public' | 'publicHasMore' | 'publicNextOffset'>;
+      setSections((prev) => {
+        const existing = prev.find((s) => s.kind === 'public');
+        const base = mode === 'all' || !existing ? [] : existing.data;
+        const seen = new Set(base.map((s) => s.id));
+        const data = [...base, ...page.public.filter((s) => !seen.has(s.id)).map((s) => publicItem(s, authenticated))];
+        return existing
+          ? prev.map((s) => (s.kind === 'public' ? { ...s, data } : s))
+          : [...prev, { title: 'Public sets', kind: 'public', data }];
+      });
+      setPublicPage({ hasMore: !!page.publicHasMore, nextOffset: page.publicNextOffset ?? 0 });
+    } finally {
+      setLoadingPublic(false);
+    }
+  }
 
   async function apiFetch(path: string, method: 'POST' | 'DELETE') {
     const { data: { session } } = await supabase.auth.getSession();
@@ -375,6 +436,31 @@ export default function SetsScreen() {
       <View className="px-4 pt-4 pb-3 bg-white border-b border-zinc-100">
         <Text className="text-2xl font-bold text-zinc-900">Sets</Text>
         <Text className="text-sm text-zinc-500 mt-0.5">Build song lists for your jams and gigs.</Text>
+        {!loading && hasAnySets ? (
+          <View className="mt-3" style={{ gap: 12 }}>
+            <View className="flex-row items-center rounded-xl border border-zinc-200 px-3 py-2">
+              <Ionicons name="search" size={16} color="#a1a1aa" />
+              <TextInput
+                className="flex-1 text-zinc-900 ml-2"
+                placeholder="Search sets by name, jam, or owner"
+                placeholderTextColor="#a1a1aa"
+                value={query}
+                onChangeText={setQuery}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Search sets"
+              />
+              {query.length > 0 ? (
+                <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Clear search">
+                  <Ionicons name="close" size={16} color="#a1a1aa" />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <View className="flex-row px-1">
+              <InlineDropdown value={order} options={SET_SORT_OPTIONS} onChange={setOrder} accessibilityLabel="Sort" />
+            </View>
+          </View>
+        ) : null}
       </View>
 
       {loading ? (
@@ -383,7 +469,7 @@ export default function SetsScreen() {
         </View>
       ) : (
         <SectionList
-          sections={sections}
+          sections={visibleSections}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <SetCard
@@ -415,6 +501,19 @@ export default function SetsScreen() {
             </View>
           )}
           SectionSeparatorComponent={() => null}
+          renderSectionFooter={({ section }) =>
+            section.kind === 'public' && publicPage.hasMore && !needsAllPublic ? (
+              <TouchableOpacity
+                onPress={() => loadPublic('more')}
+                disabled={loadingPublic}
+                className={`mx-4 mb-3 items-center rounded-full border border-zinc-200 bg-white py-2.5 ${loadingPublic ? 'opacity-60' : ''}`}
+              >
+                <Text className="text-sm font-medium text-zinc-600">
+                  {loadingPublic ? 'Loading…' : 'Load more'}
+                </Text>
+              </TouchableOpacity>
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -424,17 +523,22 @@ export default function SetsScreen() {
           }
           contentContainerStyle={{ paddingBottom: 40 }}
           ListHeaderComponent={
-            authenticated && !hasRepertoire ? (
-              <View className="mt-4">
-                <PromptCard
-                  variant="nudge"
-                  title="Your repertoire is empty"
-                  body="Add songs you know to build sets for your jams and performances."
-                  actionLabel="Browse songs →"
-                  onAction={() => router.push('/songs' as any)}
-                />
-              </View>
-            ) : undefined
+            <>
+              {noMatches ? (
+                <Text className="px-4 pt-4 text-sm text-zinc-500">No sets match “{query.trim()}”.</Text>
+              ) : null}
+              {authenticated && !hasRepertoire ? (
+                <View className="mt-4">
+                  <PromptCard
+                    variant="nudge"
+                    title="Your repertoire is empty"
+                    body="Add songs you know to build sets for your jams and performances."
+                    actionLabel="Browse songs →"
+                    onAction={() => router.push('/songs' as any)}
+                  />
+                </View>
+              ) : null}
+            </>
           }
           ListFooterComponent={
             !authenticated ? (

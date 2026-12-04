@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ConfidencePicker from "@/components/ConfidencePicker";
-import { CONFIDENCE_STYLES, hasLeadVoice, cardRowText, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_SONG_NOTE_MAX, shownPeopleCount } from "@singjam/core";
+import { CONFIDENCE_STYLES, hasLeadVoice, cardRowText, KEY_STYLE, PEOPLE_ROW_LIMIT, prioritizePeople, SET_SONG_NOTE_MAX, setSongTonality, shownPeopleCount } from "@singjam/core";
 import RoleSelect from "@/components/RoleSelect";
 import PillSelect, { StackedLabels } from "@/components/PillSelect";
 import ChordsLink from "@/components/ChordsLink";
+import PerformerPrompt from "@/components/PerformerPrompt";
 import SongSubtitle from "@/components/SongSubtitle";
 import { SongRowLine } from "@/components/SongRowTitle";
 import {
@@ -27,7 +28,7 @@ export default function SetSongRow({
   song,
   canManage,
   canRemove,
-  isAdmin,
+  canEditLinks,
   isPublicViewer,
   participants,
   hasEligible,
@@ -52,7 +53,8 @@ export default function SetSongRow({
   canManage: boolean;
   /** Managers, or an editor removing a song they added. */
   canRemove: boolean;
-  isAdmin: boolean;
+  /** Admins and song editors can add a song's Spotify and YouTube links. */
+  canEditLinks: boolean;
   isPublicViewer: boolean;
   participants: Participant[];
   hasEligible: boolean;
@@ -63,7 +65,7 @@ export default function SetSongRow({
   currentUserSingingVoice: string | null;
   /** The viewer's own role for this song, if it's in their repertoire. */
   myConfidence: string | null;
-  onMediaAdded: (songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string) => void;
+  onMediaAdded: (songId: string, field: "youtube_url" | "spotify_url" | "chord_chart_url", url: string, target: "song" | "recording") => void;
   onKeyChanged: (id: string, key: string | null) => void;
   onNotesChanged: (id: string, notes: string | null) => void;
   onLeadersChanged: (id: string, leaderUserIds: string[]) => void;
@@ -76,9 +78,11 @@ export default function SetSongRow({
   const [youtubeOpen, setYoutubeOpen] = useState(false);
   const [spotifyOpen, setSpotifyOpen] = useState(false);
   const [addingField, setAddingField] = useState<AddingField>(null);
-  const [chartError, setChartError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [pickingRepertoire, setPickingRepertoire] = useState(false);
   const [urlInput, setUrlInput] = useState("");
+  // A video whose singer the server couldn't tell, waiting for the editor to name them.
+  const [performerPrompt, setPerformerPrompt] = useState<{ url: string; channel: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   // Choosing Lead without a lead voice asks about it first, as elsewhere in the app.
@@ -93,13 +97,14 @@ export default function SetSongRow({
   const videoId = getPrimaryYoutubeId(song.songs);
   const spotify_url = getPrimarySpotifyUrl(song.songs);
   const spotifyTrackId = getSpotifyTrackId(spotify_url);
-  const { chord_chart_url } = song.songs;
+  const { chord_chart_url, score_url } = song.songs;
   const productions = (song.songs.song_productions ?? [])
     .map((sp) => sp.productions?.name)
     .filter(Boolean) as string[];
   const card = song.songs.card;
   // Writers in brackets and the line under the title, by the same rules as every other song list.
-  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card }) : null;
+  // The maqam shows beside the key ("E Hicaz"), so the line under the title leaves it out.
+  const row = card ? cardRowText({ title: song.songs.title, displayArtist: song.songs.display_artist, productions, card, omitMaqam: !isPublicViewer }) : null;
 
   const fieldMap: Record<NonNullable<AddingField>, "youtube_url" | "spotify_url" | "chord_chart_url"> = {
     youtube: "youtube_url",
@@ -129,6 +134,8 @@ export default function SetSongRow({
   }
 
   function toggleAdding(field: NonNullable<AddingField>) {
+    setSaveError(null);
+    setPerformerPrompt(null);
     if (addingField === field) {
       setAddingField(null);
       setUrlInput("");
@@ -141,9 +148,9 @@ export default function SetSongRow({
     }
   }
 
-  async function saveMedia(field: NonNullable<AddingField>, url: string) {
+  async function saveMedia(field: NonNullable<AddingField>, url: string, performer?: string) {
     setSaving(true);
-    setChartError(null);
+    setSaveError(null);
     // Chord charts go through review (anyone can add one); video links are a
     // song-editor fix.
     const res = field === "chord"
@@ -155,11 +162,14 @@ export default function SetSongRow({
       : await fetch(`/api/songs/${song.song_id}/media`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ [fieldMap[field]]: url }),
+          body: JSON.stringify({ [fieldMap[field]]: url, ...(performer !== undefined ? { performer } : {}) }),
         });
-    if (!res.ok && field === "chord") setChartError((await res.json().catch(() => ({}))).error ?? "Couldn't save the chart");
+    const data = await res.json().catch(() => ({}));
+    if (data.needs_performer) setPerformerPrompt({ url, channel: data.channel ?? "" });
+    else if (!res.ok) setSaveError(data.error ?? (field === "chord" ? "Couldn't save the chart" : "Couldn't save the link"));
     if (res.ok) {
-      onMediaAdded(song.song_id, fieldMap[field], url);
+      setPerformerPrompt(null);
+      onMediaAdded(song.song_id, fieldMap[field], url, data.target === "recording" ? "recording" : "song");
       setAddingField(null);
       setUrlInput("");
       setYoutubeSearchResults([]);
@@ -260,7 +270,8 @@ export default function SetSongRow({
   const showPeople = (leadParticipants.length > 0 || supportParticipants.length > 0 || learnParticipants.length > 0 || (canManage && participants.length > 0));
   const showPlayed = canManage || song.played;
   const showRole = !!currentUserId && !!myConfidence;
-  const showKeyLine = canManage || (!isPublicViewer && !!(song.key_note || song.songs.tonality));
+  const tonality = setSongTonality(song.songs);
+  const showKeyLine = canManage || (!isPublicViewer && !!(song.key_note || tonality));
 
   // Your own name is bolder so you can find yourself on a busy card.
   const ownWeight = (userId: string) => (userId === currentUserId ? "font-bold" : "font-medium");
@@ -317,8 +328,8 @@ export default function SetSongRow({
                 </span>
               )
             )}
-            {!isPublicViewer && song.songs.tonality && (
-              <span className="text-xs text-zinc-500">{song.songs.tonality}</span>
+            {!isPublicViewer && tonality && (
+              <span className="text-xs text-zinc-500">{tonality}</span>
             )}
             </span>
             )}
@@ -383,9 +394,11 @@ export default function SetSongRow({
         </div>
 
         <div className="shrink-0 flex items-center gap-0.5">
-          {/* Ultimate Guitar chord chart */}
+          {/* Ultimate Guitar chord chart, else the score */}
           {chord_chart_url ? (
             <ChordsLink href={chord_chart_url} />
+          ) : score_url ? (
+            <ChordsLink href={score_url} kind="score" />
           ) : (
             <>
               <button
@@ -415,7 +428,7 @@ export default function SetSongRow({
             >
               <SpotifyIcon />
             </button>
-          ) : isAdmin ? (
+          ) : canEditLinks ? (
             <button
               onClick={() => toggleAdding("spotify")}
               className={`rounded-lg p-1.5 transition-colors ${addingField === "spotify" ? "bg-green-50 text-green-500" : "text-green-500 border border-dashed border-green-300 hover:bg-green-50 hover:border-green-400"}`}
@@ -434,7 +447,7 @@ export default function SetSongRow({
             >
               <YoutubeIcon />
             </button>
-          ) : isAdmin ? (
+          ) : canEditLinks ? (
             <button
               onClick={() => toggleAdding("youtube")}
               className={`rounded-lg p-1.5 transition-colors ${addingField === "youtube" ? "bg-red-50 text-red-500" : "text-red-400 border border-dashed border-red-300 hover:bg-red-50 hover:text-red-500 hover:border-red-400"}`}
@@ -647,7 +660,16 @@ export default function SetSongRow({
         />
       )}
 
-      {addingField && (
+      {addingField && performerPrompt && (
+        <PerformerPrompt
+          initialName={performerPrompt.channel}
+          saving={saving}
+          onSave={(name) => saveMedia("youtube", performerPrompt.url, name.trim())}
+          onCancel={() => setPerformerPrompt(null)}
+        />
+      )}
+
+      {addingField && !performerPrompt && (
         <div className="space-y-2">
           {addingField === "youtube" && (
             <div>
@@ -695,7 +717,7 @@ export default function SetSongRow({
             >
               {saving ? "Saving…" : "Save"}
             </button>
-            {chartError && addingField === "chord" && <span className="text-xs text-red-500">{chartError}</span>}
+            {saveError && <span className="text-xs text-red-500">{saveError}</span>}
             <button
               onClick={() => { setAddingField(null); setUrlInput(""); setYoutubeSearchResults([]); }}
               className="text-xs text-zinc-400 hover:text-zinc-600"

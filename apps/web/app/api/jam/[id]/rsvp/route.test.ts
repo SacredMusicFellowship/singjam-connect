@@ -22,7 +22,8 @@ vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue({ auth: { getUser: mockGetUser } }),
 }));
 
-vi.mock("@/lib/supabase/bearer", () => ({
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()),
   supabaseFromBearer: vi.fn(() => ({ auth: { getUser: mockBearerGetUser } })),
 }));
 
@@ -139,6 +140,8 @@ describe("DELETE /api/jam/[id]/rsvp", () => {
       .mockReturnValueOnce(chain({ data: { id: "r1", status: "attending" } })) // caller's rsvp
       .mockReturnValueOnce(chain({ error: null })) // cancel update
       .mockReturnValueOnce(chain({ error: null })) // cohosts delete
+      .mockReturnValueOnce(chain({ data: { name: "X", host_user_id: HOST_ID } })) // jam for the host
+      .mockReturnValueOnce(chain({ data: { display_name: "Me" } })) // caller's profile
       .mockReturnValueOnce(chain({ data: { id: "r2", user_id: "u2" } })) // next waitlist person
       .mockReturnValueOnce(chain({ error: null })) // promote update
       .mockReturnValueOnce(chain({ data: { display_name: "Them" } })) // profile
@@ -146,8 +149,31 @@ describe("DELETE /api/jam/[id]/rsvp", () => {
 
     const res = await DELETE(makeReq("DELETE"), { params: Promise.resolve({ id: JAM_ID }) });
     expect(res.status).toBe(200);
-    const promoteChain = mockAdminFrom.mock.results[4].value;
+    const promoteChain = mockAdminFrom.mock.results[6].value;
     expect(promoteChain.update).toHaveBeenCalledWith({ status: "attending", waitlist_position: null });
+    expect(mockCreateNotification).toHaveBeenCalledWith(expect.objectContaining({
+      userId: HOST_ID, type: "jam_rsvp_cancelled", title: "Me can't make it to X", email: true,
+    }));
+    expect(mockCreateNotification).toHaveBeenCalledWith(expect.objectContaining({
+      userId: "u2", type: "jam_waitlist_promoted",
+    }));
+  });
+
+  it("tells nobody when the host cancels their own RSVP, or one already cancelled", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: HOST_ID } } });
+    mockAdminFrom
+      .mockReturnValueOnce(chain({ data: { id: "r1", status: "waitlist" } }))
+      .mockReturnValueOnce(chain({ error: null }))
+      .mockReturnValueOnce(chain({ error: null }))
+      .mockReturnValueOnce(chain({ data: { name: "X", host_user_id: HOST_ID } }))
+      .mockReturnValueOnce(chain({ data: { display_name: "Host" } }));
+    await DELETE(makeReq("DELETE"), { params: Promise.resolve({ id: JAM_ID }) });
+
+    mockGetUser.mockResolvedValue({ data: { user: { id: USER_ID } } });
+    mockAdminFrom.mockReturnValueOnce(chain({ data: { id: "r1", status: "cancelled" } }));
+    await DELETE(makeReq("DELETE"), { params: Promise.resolve({ id: JAM_ID }) });
+
+    expect(mockCreateNotification).not.toHaveBeenCalled();
   });
 
   it("returns 404 when the caller has no RSVP to cancel", async () => {

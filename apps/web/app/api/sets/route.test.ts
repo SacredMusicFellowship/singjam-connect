@@ -10,7 +10,8 @@ vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: vi.fn().mockResolvedValue(mockCookieClient),
 }));
 
-vi.mock("@/lib/supabase/bearer", () => ({
+vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase/bearer")>()),
   supabaseFromBearer: mockSupabaseFromBearer,
 }));
 
@@ -24,7 +25,7 @@ import { GET, POST } from "./route";
 // `.from().select().eq().order()` in the route.
 function queryChain(result: any) {
   const c: any = {};
-  for (const m of ["select", "eq", "neq", "order", "limit"]) c[m] = vi.fn(() => c);
+  for (const m of ["select", "eq", "neq", "order", "limit", "range"]) c[m] = vi.fn(() => c);
   c.then = (resolve: any, reject: any) => Promise.resolve(result).then(resolve, reject);
   return c;
 }
@@ -70,6 +71,46 @@ beforeEach(() => {
 });
 
 describe("GET /api/sets", () => {
+  const publicRow = (i: number) => ({ id: `s-pub-${i}`, name: `Open ${i}`, description: null, owner_user_id: "someone", profiles: PROFILE });
+
+  it("shows the first 20 public sets and says there are more", async () => {
+    const chain = queryChain({ data: Array.from({ length: 21 }, (_, i) => publicRow(i)) });
+    mockCookieClient.from.mockImplementationOnce(() => chain);
+
+    const json = await (await GET(getReq())).json();
+
+    expect(json.public).toHaveLength(20);
+    expect(json.publicHasMore).toBe(true);
+    expect(json.publicNextOffset).toBe(20);
+    expect(chain.range).toHaveBeenCalledWith(0, 20);
+    // A unique tiebreaker after created_at, so pages never overlap or skip.
+    expect(chain.order.mock.calls).toEqual([["created_at", { ascending: false }], ["id", { ascending: false }]]);
+  });
+
+  it("loads the next page of public sets from an offset, leaving out sets the caller collaborates on", async () => {
+    mockCookieClient.auth.getUser.mockResolvedValue({ data: { user: { id: OWNER } } });
+    const publicChain = queryChain({ data: [publicRow(20), publicRow(21)] });
+    const queue = [publicChain, queryChain({ data: [{ set_id: "s-pub-21", role: "editor", sets: null }] })];
+    mockCookieClient.from.mockImplementation(() => queue.shift());
+
+    const json = await (await GET(new Request("http://localhost/api/sets?public=more&offset=20"))).json();
+
+    expect(publicChain.range).toHaveBeenCalledWith(20, 40);
+    expect(json.public.map((s: any) => s.id)).toEqual(["s-pub-20"]);
+    expect(json.publicHasMore).toBe(false);
+    expect(json.publicNextOffset).toBe(40);
+    expect(json.owned).toBeUndefined();
+  });
+
+  it("returns every public set for ?public=all", async () => {
+    mockCookieClient.from.mockImplementationOnce(() => queryChain({ data: Array.from({ length: 30 }, (_, i) => publicRow(i)) }));
+
+    const json = await (await GET(new Request("http://localhost/api/sets?public=all"))).json();
+
+    expect(json.public).toHaveLength(30);
+    expect(json.publicHasMore).toBe(false);
+  });
+
   it("returns public sets only for an anonymous caller", async () => {
     mockCookieClient.from.mockImplementationOnce(() =>
       queryChain({
@@ -178,12 +219,12 @@ describe("POST /api/sets", () => {
   });
 
   it("creates a set for a bearer caller", async () => {
-    const chain = insertChain({ data: { id: "s-new" }, error: null });
-    const bearerClient = {
+    const chain = insertChain({ data: { id: "s-new", short_code: "abc" }, error: null });
+    mockSupabaseFromBearer.mockReturnValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "native-user" } } }) },
-      from: vi.fn(() => chain),
-    };
-    mockSupabaseFromBearer.mockReturnValue(bearerClient);
+      from: vi.fn(),
+    });
+    mockAdminFrom.mockReturnValue(chain);
 
     const res = await POST(postReq({ name: "  Friday night  ", description: "" }, { Authorization: "Bearer native-token" }));
     const json = await res.json();

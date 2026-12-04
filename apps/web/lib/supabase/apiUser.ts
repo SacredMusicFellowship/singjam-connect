@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseFromBearer } from "@/lib/supabase/bearer";
+import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 
 // Resolves the authenticated user for an API route from either the cookie
 // session (web) or an `Authorization: Bearer <token>` header (the native app).
@@ -11,7 +11,7 @@ export async function resolveApiUser(req: Request): Promise<User | null> {
   const cookieUser = (await cookieClient.auth.getUser()).data.user;
   if (cookieUser) return cookieUser;
 
-  const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+  const bearer = appBearer(req);
   if (bearer) {
     const bearerUser = (await supabaseFromBearer(bearer).auth.getUser()).data.user;
     if (bearerUser) return bearerUser;
@@ -31,7 +31,7 @@ export async function resolveApiClient(
   const cookieUser = (await cookieClient.auth.getUser()).data.user;
   if (cookieUser) return { db: cookieClient, user: cookieUser };
 
-  const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+  const bearer = appBearer(req);
   if (bearer) {
     const bearerClient = supabaseFromBearer(bearer);
     const bearerUser = (await bearerClient.auth.getUser()).data.user;

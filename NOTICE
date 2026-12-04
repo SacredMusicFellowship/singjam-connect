@@ -1,0 +1,12 @@
+SingJam Connect includes third-party data:
+
+packages/core/src/utils/versification.data.ts
+  Bible verse counts and Hebrew/English verse numbering, derived from the
+  Copenhagen Alliance versification mappings (org.json and eng.json), made from
+  Paratext's standard versification files.
+  Source: https://github.com/Copenhagen-Alliance/versification-specification
+          (commit 519af776ab65d89a51e37f750779250f940459ef)
+  License: Creative Commons Attribution-ShareAlike 4.0 International
+           https://creativecommons.org/licenses/by-sa/4.0/
+  That file is shared under the same license. Regenerate it with
+  scripts/generate-versification.mjs.

@@ -38,6 +38,7 @@ Same rules on web, native and in emails:
 - **Em dash ` — `** (spaced) is for a break inside a sentence (`Thanks — a song editor will check it`) and for a name with a subtitle (`Spring Sing — General admission`). A lone `—` marks an empty table cell
 - **En dash `–`** is for ranges: no spaces between numbers or letters (`3–20 characters`, `1987–2015`, `A–Z`), spaced between times (`7:00 PM – 9:00 PM`)
 - **Hyphen `-`** only inside words and codes (`sign-in`, `Lin-Manuel`). Never as a separator
+- **Curly double quotes `“ ”`** around a quoted title or words (`Email for “Weekly digest” is off`, `This setting uses “Kingsfold”`), in UI text and in song notes. **Apostrophes stay straight** (`you'll`, `Brooks'`, `u'ma na'im`)
 - **No typed bullets `•`.** Lists use list markup or rows; `••••` only as a password placeholder
 
 ## Web / Native Parity
@@ -61,6 +62,8 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
   grant select, insert, update, delete on public.your_table to service_role;
   ```
 
+- Every new table also needs `select public.block_connector_writes('public.your_table');` (migration 274), so connected apps such as ChatGPT and Claude stay read-only. Security-definer functions skip RLS: one that writes, deletes or exposes private data must refuse `public.is_connector_token()`
+- Tag changes (add, rename, merge, retire, move in the hierarchy) go in a migration too, never as one-off SQL on prod, and `packages/core/src/utils/songVocabulary.ts` must match: `npm run test:rls` fails when it drifts from the tags table
 - `public.jams` uses **column-level** select grants for `anon`/`authenticated` (migration 175) so `full_address` stays private. A migration that adds a column to `jams` must also `grant select (new_col) on public.jams to anon, authenticated;` if clients read it, and clients must never `select('*')` from `jams`. Clients read the address only through `jam_full_address(jam_id)`
 
 ## Querying Lists
@@ -80,11 +83,22 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 - A new outside service needs an MSW handler in `packages/test-fixtures/src/msw`. Unmocked outside requests fail the tests
 - A new main page goes in `apps/web/e2e/support/screens.ts` so it gets page, accessibility and screenshot coverage. Don't add entries to `KNOWN_A11Y`
 - After changing a fixture factory or the scenario, run `npm run seed:write -w @singjam/test-fixtures` and commit the regenerated seed
-- Before opening a PR, run the unit tests for what you touched, plus `npm run e2e` for any UI or flow change
+- Before opening a PR, run the unit tests for what you touched. CI runs the full Playwright suite on every PR, so run locally only as much e2e as the change needs:
+  - **Trivial** (copy, Tailwind classes, moving existing JSX, a one-line prop pass-through): no local e2e
+  - **Contained** (a change inside one flow or page): only the matching spec(s) plus smoke, e.g. `npx playwright test rsvp.spec.ts smoke.spec.ts` from `apps/web`
+  - **Broad or risky** (shared components used across pages, auth, permissions, migrations or RPCs, data mutations that cross flows, routing, shared web + native flows): full `npm run e2e`
 
 ## Automated checks
 
-`.github/workflows/checks.yml` runs on every PR and push to `main`: `scripts/check-repo-rules.mjs` (no test files or helpers in `apps/web/netlify/functions`, explicit grants for every new table from migration 201 on, unique migration numbers, no `select('*')` from `jams`, no secret other than `GITHUB_TOKEN` in any `.github/workflows` file) and the web + core unit tests. When a rule bites us, add it to that script.
+`.github/workflows/checks.yml` runs on every PR and push to `main`: `scripts/check-repo-rules.mjs` (no test files or helpers in `apps/web/netlify/functions`, explicit grants for every new table from migration 201 on, `block_connector_writes` for every new table from 275 on, unique migration numbers, no `select('*')` from `jams`, no secret other than `GITHUB_TOKEN` in any `.github/workflows` file) and the web + core unit tests. When a rule bites us, add it to that script.
+
+`.github/workflows/ci.yml` type-checks both apps and runs the Playwright suite split across four parallel jobs.
+
+## Merging
+
+`main` has no required checks, and Netlify deploys on merge whether CI has finished or not, so how long to wait is a judgement call:
+- **Trivial** (as defined under Testing): merge once "Type check and unit tests" and "Unit tests (web + core)" pass, a couple of minutes in. Don't wait for Playwright; if it later fails on main, fix forward
+- **Everything else**: wait for every check, Playwright included
 
 ## Pull Requests
 

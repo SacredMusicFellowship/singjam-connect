@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, refs, test } from "./fixtures";
 import { openPage } from "./support/signIn";
 import { admin, createTicketedEvent } from "./support/supabase";
-import { emailsTo, orderFor, payWithStripe } from "./support/tickets";
+import { emailsTo, openEvent, orderFor, payWithStripe } from "./support/tickets";
 
 test.describe("tickets", () => {
   let event: { id: string; name: string };
@@ -16,7 +16,7 @@ test.describe("tickets", () => {
   });
 
   test("a member holds a paid ticket, pays through Stripe and gets the confirmation and email", async ({ page, freshMember }) => {
-    await openPage(page, `/jam/${event.id}`);
+    await openEvent(page, event.id);
     await page.getByRole("button", { name: "Add one General admission" }).click();
     await page.getByRole("button", { name: /^Buy 1 ticket/ }).click();
 
@@ -45,7 +45,7 @@ test.describe("tickets", () => {
   });
 
   test("a free ticket skips payment and is confirmed straight away", async ({ page, freshMember }) => {
-    await openPage(page, `/jam/${event.id}`);
+    await openEvent(page, event.id);
     await page.getByRole("button", { name: "Add one Under 12" }).click();
     await page.getByRole("button", { name: /^(Buy|Get) 1 ticket/ }).click();
 

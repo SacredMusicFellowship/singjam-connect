@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resend, FROM_ADDRESS } from "@/lib/resend";
+import { sendMemberEmail } from "@/lib/memberEmail";
 import { memberInviteHtml, nonMemberInviteHtml } from "@/emails/jam-invite";
 import { formatJamTime } from "@/lib/formatJamTime";
 import { isJamCohost } from "@/lib/jamCohosts";
@@ -68,11 +69,15 @@ export async function POST(
     const inviteeName = (inviteeProfile as any)?.display_name ?? (inviteeProfile as any)?.username ?? null;
     const jamUrl = `${baseUrl}${await jamPathById(jamId)}?invite=${invite.token}`;
 
-    await resend.emails.send({
-      from: FROM_ADDRESS,
-      to: email,
-      subject: `Reminder: ${hostName} invited you to ${jamName}`,
-      html: memberInviteHtml({ inviterName: hostName, inviteeName, jamName, startsAt, jamUrl }),
+    await sendMemberEmail(admin, {
+      userId: invite.invited_user_id,
+      kind: "jam_invite",
+      email: {
+        from: FROM_ADDRESS,
+        to: email,
+        subject: `Reminder: ${hostName} invited you to ${jamName}`,
+        html: memberInviteHtml({ inviterName: hostName, inviteeName, jamName, startsAt, jamUrl }),
+      },
     });
   } else if (invite.invitee_email) {
     const signupUrl = `${baseUrl}${await jamPathById(jamId)}?invite=${invite.token}`;

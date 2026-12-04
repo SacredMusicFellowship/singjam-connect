@@ -83,6 +83,10 @@ describe("music sources", () => {
     expect((await json("https://api.genius.com/songs/7")).response.song).toMatchObject({ id: 7, writer_artists: [] });
     expect((await json("https://secondhandsongs.com/search/work?title=x&performer=y")).resultPage).toEqual([]);
     expect((await json("https://query.wikidata.org/sparql?query=x&format=json")).results.bindings).toEqual([]);
+    expect((await json("https://www.wikidata.org/w/api.php?action=wbsearchentities&search=x&format=json")).search).toEqual([]);
+    expect((await json("https://www.sefaria.org/api/name/Adon%20Olam?limit=15")).completion_objects).toEqual([]);
+    expect((await json("https://www.youtube.com/oembed?url=x&format=json")).author_name).toBe("MaraQuillVEVO");
+    expect(await json("https://api.nli.org.il/openlibrary/search?api_key=k&query=any,contains,x&output_format=json")).toEqual([]);
     expect((await json("https://ws.audioscrobbler.com/2.0/?method=track.gettoptags&format=json")).toptags.tag[0].name).toBe("folk");
     expect(await json("https://lrclib.net/api/search?track_name=x&artist_name=y")).toEqual([]);
     expect((await json("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srsearch=x")).query.search).toEqual([]);

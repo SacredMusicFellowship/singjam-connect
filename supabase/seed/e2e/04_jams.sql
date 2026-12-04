@@ -32,7 +32,7 @@ insert into public.jam_tags (jam_id, tag_id) values
   ('4bc0a358-49b9-43a0-af01-a827ad7838df', (select id from public.tags where type = 'genre' and name = 'Folk')),
   ('4bc0a358-49b9-43a0-af01-a827ad7838df', (select id from public.tags where type = 'genre' and name = 'Americana')),
   ('6e0ed521-13e4-484a-bd41-185300aba538', (select id from public.tags where type = 'form' and name = 'Shanty')),
-  ('6e0ed521-13e4-484a-bd41-185300aba538', (select id from public.tags where type = 'genre' and name = 'Celtic')),
+  ('6e0ed521-13e4-484a-bd41-185300aba538', (select id from public.tags where type = 'genre' and name = 'Folk')),
   ('ce8e7927-0993-4ba4-b3b7-e62e34aa44ad', (select id from public.tags where type = 'genre' and name = 'Gospel')),
   ('ce8e7927-0993-4ba4-b3b7-e62e34aa44ad', (select id from public.tags where type = 'genre' and name = 'Folk'));
 

@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { resend, FROM_ADDRESS } from "@/lib/resend";
 import { spotifyAuthExpiredEmailHtml } from "@/emails/spotify-auth-expired";
+import { appBearer } from "@/lib/supabase/bearer";
 
 function getSpotifyTrackId(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -73,7 +74,7 @@ export async function POST(
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
   if (!user) {
-    const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+    const bearer = appBearer(req);
     if (bearer) user = (await supabaseAdmin().auth.getUser(bearer)).data.user ?? null;
   }
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

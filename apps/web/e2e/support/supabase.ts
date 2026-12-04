@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { E2E_PASSWORD } from "@singjam/test-fixtures";
 import { localSupabaseKeys } from "@singjam/test-fixtures/local-supabase";
+import type { NotificationCategory } from "@singjam/core";
+import { signUnsubscribeToken } from "../../lib/unsubscribeToken";
 
 const keys = localSupabaseKeys();
 
@@ -9,6 +11,12 @@ const keys = localSupabaseKeys();
 export const admin = createClient(keys.url, keys.serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+// An email's unsubscribe link, signed the way the server signs it (same local service-role key).
+export function unsubscribeLink(userId: string, category: NotificationCategory): string {
+  process.env.SUPABASE_SERVICE_ROLE_KEY = keys.serviceRoleKey;
+  return `/unsubscribe?token=${signUnsubscribeToken(userId, category)}`;
+}
 
 export type FreshMember = { id: string; email: string; username: string; firstName: string };
 

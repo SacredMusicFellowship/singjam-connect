@@ -23,6 +23,10 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 const nextConfig = {
   // The e2e server builds into its own folder so it never disturbs a running `npm run dev`.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // next dev drops a page no open tab has pinged for a minute and builds it
+  // again on the next visit. The e2e browsers' hot-reload sockets are silenced
+  // (e2e/fixtures.ts), so they never ping; keep every page built instead.
+  ...(process.env.E2E ? { onDemandEntries: { maxInactiveAge: 24 * 60 * 60 * 1000, pagesBufferLength: 1000 } } : {}),
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
   // MSW only loads under the e2e suite (instrumentation.ts); Node resolves it rather than webpack.
@@ -86,11 +90,18 @@ const nextConfig = {
         // context, data fetched client-side — so it inherits the default
         // static-page caching and the CDN can serve it. Auth gating for those
         // shells lives in middleware, which runs before the CDN cache.
-        source: "/(auth|admin)(.*)",
+        source: "/(auth|admin|oauth)(.*)",
         headers: [
           { key: "Cache-Control", value: "private, no-store" },
         ],
       },
+      // Sign-in, personal and editing pages stay out of search results. Sets
+      // are shared by link with the people singing them, not published.
+      ...[
+        "/:root(auth|account|admin|oauth|feedback|friends|matches|notifications|profile|repertoire|set|sets|song-editor|u|unsubscribe)/:rest*",
+        "/jam/new",
+        "/jam/:id/:sub(edit|tickets)/:rest*",
+      ].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex" }] })),
     ];
   },
 };

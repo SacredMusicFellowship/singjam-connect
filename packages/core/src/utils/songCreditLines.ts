@@ -1,4 +1,4 @@
-import { formatSourceRef, scriptureKey, sortSources, type SourceRef } from "./scripture";
+import { formatSourceRef, scriptureKey, songSourceRefs, type SourceRef } from "./scripture";
 import { traditionalCredit, type CardCredit, type SongOrigin } from "./songSubtitle";
 import { formatYear } from "./yearDisplay";
 
@@ -26,7 +26,7 @@ function writers(people: CreditPerson[], cultures: string[], origin: SongOrigin 
 // line when the same people wrote both. A named tune leads the Music line and
 // opens its page; the words show the scripture they set (opening its scripture
 // page) and, when other songs sing them to other tunes, link the text's page
-// ("also sung to 2 other tunes").
+// ("also sung to 2 other tunes"). The scripture is the song's own or its text's.
 export function songCreditLines(o: {
   composers: CreditPerson[];
   lyricists: CreditPerson[];
@@ -35,11 +35,12 @@ export function songCreditLines(o: {
   origin?: SongOrigin | null;
   text?: CreditTextRef;
   tune?: CreditTune;
+  sources?: SourceRef[] | null;
 }): SongCreditLine[] {
   const text = o.text ?? null;
   const tune = o.tune?.name ? o.tune : null;
   // A text "inspired" by a verse (Amazing Grace and 1 Chronicles 17) doesn't set it.
-  const ref = sortSources(text?.text_sources ?? []).find((s) => s.relation !== "inspired" && formatSourceRef(s)) ?? null;
+  const ref = songSourceRefs(o.sources, text?.text_sources).find((s) => s.relation !== "inspired" && formatSourceRef(s)) ?? null;
   const source = ref ? formatSourceRef(ref) : null;
   const sourceKey = ref ? scriptureKey(ref) : null;
   const others = Math.max(0, (text?.songs?.[0]?.count ?? 1) - 1);
@@ -50,7 +51,7 @@ export function songCreditLines(o: {
   const words: CardCredit[][] = [
     writers(o.lyricists, o.lyricsCultures, o.origin ?? null),
     yearCredit(text?.year, text?.year_precision),
-    source && text ? [{ text: source, link: sourceKey ? { kind: "scripture" as const, key: sourceKey } : { kind: "text" as const, key: text.slug } }] : [],
+    source ? [{ text: source, link: sourceKey ? { kind: "scripture" as const, key: sourceKey } : text ? { kind: "text" as const, key: text.slug } : null }] : [],
     others && text ? [{ text: `also sung to ${others} other tune${others === 1 ? "" : "s"}`, link: { kind: "text" as const, key: text.slug } }] : [],
   ].filter((g) => g.length);
   const music: CardCredit[][] = [

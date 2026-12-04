@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const sent = vi.hoisted(() => [] as any[]);
 vi.mock("@/lib/resend", () => ({ FROM_ADDRESS: "SingJam <hello@singjam.org>", resend: { emails: { send: async (p: any) => { sent.push(p); return { error: null }; } } } }));
 
-import { recordEnrichmentUsage } from "./enrichmentDb";
+import { recordEnrichmentUsage, tagIds } from "./enrichmentDb";
 
 const usage = [{ model: "gpt-5.5", input: 100, output: 10 }];
 const down = [{ name: "GPT", ok: true }, { name: "Claude", ok: false }];
@@ -40,5 +40,41 @@ describe("recordEnrichmentUsage", () => {
     const { db } = fakeDb([down, down, up]);
     await recordEnrichmentUsage(db, "song-1", "fill", usage, down);
     expect(sent).toEqual([]);
+  });
+});
+
+function fakeTags(rows: { id: string; name: string; aliases: string[] | null }[]) {
+  const created: any[] = [];
+  const db: any = {
+    from: () => ({
+      select: () => ({ eq: async () => ({ data: rows }) }),
+      insert: (row: any) => {
+        created.push(row);
+        return { select: () => ({ single: async () => ({ data: { id: `new-${row.name}` } }) }) };
+      },
+    }),
+  };
+  return { db, created };
+}
+
+describe("tagIds", () => {
+  const languages = [{ id: "fil", name: "Filipino", aliases: ["Tagalog"] }, { id: "en", name: "English", aliases: [] }];
+
+  it("uses the language we hold under another name instead of adding one", async () => {
+    const { db, created } = fakeTags(languages);
+    expect(await tagIds(db, "language", ["Tagalog", "english"])).toEqual(["fil", "en"]);
+    expect(created).toEqual([]);
+  });
+
+  it("adds a language we don't hold under any name, once", async () => {
+    const { db, created } = fakeTags(languages);
+    expect(await tagIds(db, "language", ["Swahili", "Tagalog", "Filipino"])).toEqual(["new-Swahili", "fil"]);
+    expect(created).toEqual([{ type: "language", name: "Swahili", slug: "Swahili" }]);
+  });
+
+  it("never adds a tag of a fixed vocabulary", async () => {
+    const { db, created } = fakeTags([{ id: "ftv", name: "Film & TV", aliases: ["Film", "TV"] }]);
+    expect(await tagIds(db, "genre", ["Film", "Israeli Folk"])).toEqual(["ftv"]);
+    expect(created).toEqual([]);
   });
 });

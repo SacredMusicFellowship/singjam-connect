@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
+import UgReturnTip from '@/components/UgReturnTip';
 import { hrefForNotificationLink } from '@/lib/notification-links';
 
 async function handleAuthDeepLink(url: string) {
@@ -95,6 +96,7 @@ function RootNavigator() {
   }, [session, initialised, profileComplete, isGuest, segments]);
 
   return (
+    <>
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerTransparent: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -114,6 +116,8 @@ function RootNavigator() {
       <Stack.Screen name="blog/index" options={{ title: 'Inside SingJam', headerTintColor: '#d97706' }} />
       <Stack.Screen name="blog/[slug]" options={{ title: 'Inside SingJam', headerTintColor: '#d97706' }} />
     </Stack>
+    <UgReturnTip />
+    </>
   );
 }
 

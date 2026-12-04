@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "How It Works",
+  alternates: { canonical: "/about" },
   description: "SingJam connects musicians through shared repertoire. Add your songs, find people who know the same tunes, and start jamming.",
 };
 

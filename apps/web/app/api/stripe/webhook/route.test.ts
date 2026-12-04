@@ -382,18 +382,37 @@ describe("POST /api/stripe/webhook", () => {
     );
   });
 
-  it("refunds a guest order without touching attendance", async () => {
+  it("refunds a guest order without touching attendance, and tells the guest", async () => {
     mockConstructEvent.mockReturnValue({
       type: "charge.refunded",
-      data: { object: { payment_intent: "pi_1", amount: 3000, amount_refunded: 3000 } },
+      data: { object: { payment_intent: "pi_1", amount: 3000, amount_refunded: 3000, currency: "usd" } },
     });
-    mockAdminFrom.mockReturnValueOnce(
-      chain({ data: { id: ORDER_ID, jam_id: JAM_ID, buyer_user_id: null } })
-    );
+    mockAdminFrom
+      .mockReturnValueOnce(chain({ data: { id: ORDER_ID, jam_id: JAM_ID, buyer_user_id: null, buyer_email: "guest@example.com", buyer_name: "Gina" } }))
+      .mockReturnValueOnce(chain({ data: { name: "Fall Sing", short_code: "abc123" } }));
 
     const res = await POST(makeReq());
     expect(res.status).toBe(200);
-    expect(mockAdminFrom).toHaveBeenCalledTimes(1);
+    expect(mockAdminFrom.mock.calls.map((c) => c[0])).toEqual(["ticket_orders", "jams"]);
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    const email = mockSend.mock.calls[0][0];
+    expect(email.to).toBe("guest@example.com");
+    expect(email.subject).toBe("Your refund for Fall Sing");
+    expect(email.html).toContain("Hi Gina,");
+    expect(email.html).toContain("$30.00");
+    expect(email.html).toContain("Your ticket has been cancelled");
+    expect(email.html).toContain("https://singjam.org/jam/abc123");
+  });
+
+  it("emails nobody when a refund is redelivered after the order was voided", async () => {
+    mockConstructEvent.mockReturnValue({
+      type: "charge.refunded",
+      data: { object: { payment_intent: "pi_1", amount: 3000, amount_refunded: 3000, currency: "usd" } },
+    });
+    mockAdminFrom.mockReturnValueOnce(chain({ data: null }));
+
+    await POST(makeReq());
+    expect(mockSend).not.toHaveBeenCalled();
   });
 
   it("does not fulfil when a delayed payment method reports completed but unpaid", async () => {
@@ -520,13 +539,18 @@ describe("POST /api/stripe/webhook", () => {
     mockReseat.mockResolvedValueOnce(true);
     mockConstructEvent.mockReturnValue({
       type: "charge.refunded",
-      data: { object: { payment_intent: "pi_1", amount: 3000, amount_refunded: 3000 } },
+      data: { object: { payment_intent: "pi_1", amount: 3000, amount_refunded: 3000, currency: "usd" } },
     });
-    mockAdminFrom.mockReturnValueOnce(chain({ data: { id: ORDER_ID, jam_id: JAM_ID, buyer_user_id: BUYER_ID } }));
+    mockAdminFrom
+      .mockReturnValueOnce(chain({ data: { id: ORDER_ID, jam_id: JAM_ID, buyer_user_id: BUYER_ID, buyer_email: null } }))
+      .mockReturnValueOnce(chain({ data: { name: "Fall Sing", short_code: "abc123" } }));
 
     await POST(makeReq());
     expect(mockReseat).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ buyer_user_id: BUYER_ID }));
-    expect(mockAdminFrom).toHaveBeenCalledTimes(1);
+    expect(mockAdminFrom.mock.calls.map((c) => c[0])).toEqual(["ticket_orders", "jams"]);
+    // No stored address, so the member's sign-in email is used.
+    expect(mockSend.mock.calls[0][0].to).toBe("member@singjam.org");
+    expect(mockSend.mock.calls[0][0].html).toContain("still on the guest list as a leader");
   });
 
   it("leaves tickets valid on a partial refund", async () => {

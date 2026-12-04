@@ -59,20 +59,28 @@ export type SongRow = {
   id: Uuid;
   title: string;
   slug: string;
-  display_artist: string;
+  display_artist: string | null;
   first_line: string | null;
   year: number | null;
   tonality: string | null;
   meter: string | null;
   vibe: "Banger" | "Ballad" | null;
-  youtube_url: null;
   chord_chart_url: null;
+  score_url: string | null;
+  text_id?: Uuid | null;
+  tune_id?: Uuid | null;
+  card_line?: "tune" | null;
 };
 
+export type TextRow = { id: Uuid; title: string; kind: "hymn" };
+export type TuneRow = { id: Uuid; name: string };
+export type TuneCreditRow = { tune_id: Uuid; person_id: Uuid };
+
 export type SongComposerRow = { song_id: Uuid; person_id: Uuid };
+export type SongLyricistRow = { song_id: Uuid; person_id: Uuid };
 export type SongRecordingArtistRow = { song_id: Uuid; artist_id: Uuid; year: number | null; position: number };
 // Tags are reference data seeded by the migrations with random ids, so they're referenced by type and name.
-export type TagType = "genre" | "theme" | "culture" | "language" | "form" | "occasion" | "community";
+export type TagType = "genre" | "theme" | "culture" | "language" | "form" | "occasion" | "community" | "mode" | "rhythm";
 export type SongTagRow = { song_id: Uuid; tag_type: TagType; tag_name: string };
 
 export type UserSongRow = { user_id: Uuid; song_id: Uuid; confidence: Confidence; key_note: string | null };
@@ -196,8 +204,12 @@ export type Scenario = {
   profiles: ProfileRow[];
   people: PersonRow[];
   artists: ArtistRow[];
+  texts: TextRow[];
+  tunes: TuneRow[];
+  tuneCredits: TuneCreditRow[];
   songs: SongRow[];
   songComposers: SongComposerRow[];
+  songLyricists: SongLyricistRow[];
   songRecordingArtists: SongRecordingArtistRow[];
   songTags: SongTagRow[];
   userSongs: UserSongRow[];
