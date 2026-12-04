@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import NotificationSettings, { NotificationSettingsSkeleton } from "@/components/NotificationSettings";
+import ConnectedApps, { ConnectedAppsSkeleton } from "@/components/ConnectedApps";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -476,6 +477,7 @@ export default function AccountPanel() {
           ))}
         </div>
         <NotificationSettingsSkeleton />
+        <ConnectedAppsSkeleton />
       </div>
     );
   }
@@ -792,6 +794,8 @@ export default function AccountPanel() {
       </div>
 
       {userId && <NotificationSettings userId={userId} />}
+
+      {userId && <ConnectedApps />}
 
       {/* Sign out */}
       <div className="rounded-2xl border border-zinc-200 p-5 shadow-sm flex items-center gap-3">

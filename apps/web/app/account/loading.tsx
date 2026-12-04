@@ -1,4 +1,5 @@
 import { NotificationSettingsSkeleton } from "@/components/NotificationSettings";
+import { ConnectedAppsSkeleton } from "@/components/ConnectedApps";
 
 export default function AccountLoading() {
   return (
@@ -21,6 +22,7 @@ export default function AccountLoading() {
           ))}
         </div>
         <NotificationSettingsSkeleton />
+        <ConnectedAppsSkeleton />
       </div>
     </div>
   );

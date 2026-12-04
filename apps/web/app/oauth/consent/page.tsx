@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { CONNECTED_APP_CAN, CONNECTED_APP_CANNOT } from "@singjam/core";
 import { supabaseServer } from "@/lib/supabase/server";
 import { approveConnection, denyConnection } from "./actions";
 
@@ -48,11 +49,13 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
       <div className="mt-4 rounded-xl bg-white p-4 ring-1 ring-zinc-200">
         <h2 className="text-sm font-medium text-zinc-900">If you allow it, it can</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
-          <li>see the songs in your repertoire, with your confidence and keys</li>
-          <li>see the jams you're hosting or going to, and their sets</li>
-          <li>search the SingJam song library</li>
+          {CONNECTED_APP_CAN.map((line) => <li key={line}>{line}</li>)}
         </ul>
-        <p className="mt-3 text-sm text-zinc-600">It acts as you, so it sees only what you can see on SingJam.</p>
+        <h2 className="mt-3 text-sm font-medium text-zinc-900">It can't</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+          {CONNECTED_APP_CANNOT.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+        <p className="mt-3 text-sm text-zinc-600">It acts as you, so it sees only what you can see on SingJam. You can disconnect it any time in Account settings.</p>
       </div>
       <div className="mt-5 flex gap-3">
         <form action={approveConnection} className="flex-1">
