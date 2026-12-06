@@ -40,7 +40,7 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   expect(tools.map((t) => t.name).sort()).toEqual([
     "add_songs_to_set", "create_set", "find_musician_matches", "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams",
     "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "search_songs",
-    "set_song_notes", "suggest_songs", "update_set_song", "upcoming_public_jams", "who_knows_songs_for_jam",
+    "set_song_notes", "suggest_songs", "upcoming_public_jams", "update_set_song", "who_knows_songs_for_jam",
   ]);
   const writers = [
     "add_songs_to_set", "create_set", "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam",
