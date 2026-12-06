@@ -38,13 +38,13 @@ test("an assistant reads the member's repertoire, next jam and its set through t
 
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
-    "add_songs_to_set", "create_set", "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams", "remove_from_repertoire",
-    "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "search_songs", "set_song_notes", "suggest_songs",
-    "upcoming_public_jams", "who_knows_songs_for_jam",
+    "add_songs_to_set", "create_set", "find_musician_matches", "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams",
+    "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "search_songs",
+    "set_song_notes", "suggest_songs", "upcoming_public_jams", "update_set_song", "who_knows_songs_for_jam",
   ]);
   const writers = [
     "add_songs_to_set", "create_set", "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam",
-    "save_to_repertoire", "set_song_notes",
+    "save_to_repertoire", "set_song_notes", "update_set_song",
   ];
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
 
@@ -102,6 +102,11 @@ test("an assistant reads the member's sets, a song, public jams and suggestions 
     const { jams } = await call(client, "upcoming_public_jams", { days: 30 });
     expect(jams.find((j: { jam_id: string }) => j.jam_id === jam.id)).toMatchObject({ name: "Connector Public Jam", kind: "community jam", ticketed: false });
     expect(jams.every((j: { kind: string }) => ["official event", "community jam"].includes(j.kind))).toBe(true);
+
+    const { musicians } = await call(client, "find_musician_matches", { limit: 30 });
+    expect(musicians.length).toBeGreaterThan(0);
+    expect(musicians[0]).toMatchObject({ shared_songs: expect.any(Number), url: expect.stringMatching(/^http:\/\/localhost:3100\/(u|profile)\//) });
+    expect(musicians[0]).not.toHaveProperty("email");
 
     const suggested = await call(client, "suggest_songs", { limit: 5 });
     expect(suggested.songs.length).toBeGreaterThan(0);
@@ -202,10 +207,22 @@ test("an assistant makes a set, fills and reorders it, and can't edit sets or ja
     expect((await call(client, "reorder_set", { set_id: setId, song_ids: [b.id] })).order).toEqual([b.id, a.id]);
     expect((await setSongs(setId)).data!.map((r) => r.song_id)).toEqual([b.id, a.id]);
 
+    expect(await call(client, "update_set_song", { set_id: setId, song_id: a.id, played: true, key: "Eb", notes: "  Slow verse  " }))
+      .toMatchObject({ song_id: a.id, played: true, key: "Eb", notes: "Slow verse" });
+    expect((await admin.from("set_songs").select("played, key_note, notes").eq("set_id", setId).eq("song_id", a.id).single()).data)
+      .toEqual({ played: true, key_note: "Eb", notes: "Slow verse" });
+    expect(await call(client, "update_set_song", { set_id: setId, song_id: a.id, played: false, key: null })).toMatchObject({ played: false, key: null, notes: "Slow verse" });
+    expect((await call(client, "update_set_song", { set_id: setId, song_id: a.id, key: "H" })).error).toContain("isn't a key");
+    expect((await call(client, "get_set", { set_id: setId })).songs.find((s: { song_id: string }) => s.song_id === a.id)).toMatchObject({ played: false, key: null, notes: "Slow verse" });
+
     expect(await call(client, "remove_song_from_set", { set_id: setId, song_id: b.id })).toMatchObject({ removed: b.id });
     expect((await setSongs(setId)).data!.map((r) => r.song_id)).toEqual([a.id]);
 
     expect((await call(client, "add_songs_to_set", { set_id: viewerSet!.id, song_ids: [a.id] })).error).toContain("only view");
+    await admin.from("set_songs").insert({ set_id: viewerSet!.id, song_id: a.id, position: 0, added_by_user_id: host.profile.id });
+    expect((await call(client, "update_set_song", { set_id: viewerSet!.id, song_id: a.id, played: true })).error).toContain("owner and co-owners");
+    expect((await admin.from("set_songs").select("played").eq("set_id", viewerSet!.id).single()).data!.played).toBe(false);
+    await admin.from("set_songs").delete().eq("set_id", viewerSet!.id);
     expect((await setSongs(viewerSet!.id)).data).toEqual([]);
 
     expect((await call(client, "create_set", { name: "Not mine", jam_id: othersJam.id })).error).toBeTruthy();

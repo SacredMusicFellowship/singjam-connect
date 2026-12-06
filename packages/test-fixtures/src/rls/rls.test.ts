@@ -125,6 +125,40 @@ describe("suggest_songs_for_user: a member gets only their own suggestions", () 
   });
 });
 
+describe("match_jammers: a member gets only their own matches", () => {
+  it("answers for the signed-in member's own id", async () => {
+    const { data, error } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 5 });
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThan(0);
+  });
+
+  it("returns nothing for someone else's id", async () => {
+    const { data, error } = await asNewcomer.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 5 });
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+
+  it("refuses signed-out visitors", async () => {
+    const { error } = await anonClient().rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 5 });
+    expect(error).not.toBeNull();
+  });
+
+  it("leaves out an account the server hid from matches, which still sees its own", async () => {
+    const { data: before } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 30 });
+    const hidden = (before as { user_id: string }[])[0].user_id;
+    await asService.from("profiles").update({ hidden_from_matches: true }).eq("id", hidden);
+    try {
+      const { data: after } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 30 });
+      expect((after as { user_id: string }[]).map((m) => m.user_id)).not.toContain(hidden);
+      const asHidden = await signedInClient(Object.values(refs.members).find((m) => m.profile.id === hidden)!.auth.email);
+      const { data: own } = await asHidden.rpc("match_jammers", { for_user_id: hidden, limit_n: 30 });
+      expect((own as { user_id: string }[]).map((m) => m.user_id)).toContain(member.profile.id);
+    } finally {
+      await asService.from("profiles").update({ hidden_from_matches: false }).eq("id", hidden);
+    }
+  });
+});
+
 describe("notification_preferences: a member sees and changes only their own switches", () => {
   const prefs = (client: SupabaseClient, userId: string) =>
     client.from("notification_preferences").select("user_id, jams_email").eq("user_id", userId);

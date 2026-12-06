@@ -336,3 +336,34 @@ export async function suggestSongs(db: Db, userId: string, limit: number, offset
     })),
   };
 }
+
+// The same matches as the site's Find jammers page (/friends), with the same details.
+export async function findMusicianMatches(db: Db, userId: string, limit: number, siteUrl: string) {
+  const { data, error } = await db.rpc("match_jammers", { for_user_id: userId, limit_n: limit });
+  if (error) fail("your matches", error);
+  type Row = {
+    user_id: string;
+    display_name: string | null;
+    last_name: string | null;
+    username: string | null;
+    neighborhood: string | null;
+    singing_voice: string | null;
+    instrument_levels: Record<string, string> | null;
+    shared_count: number;
+    top_shared: string[] | null;
+    shared_genres: string[] | null;
+  };
+  return {
+    musicians: ((data ?? []) as Row[]).map((m) => ({
+      name: [m.display_name, m.last_name].filter(Boolean).join(" ") || m.username || null,
+      username: m.username,
+      neighborhood: m.neighborhood,
+      sings: (m.singing_voice ?? "").split(",").filter((v) => v && v !== "none"),
+      instruments: m.instrument_levels ?? {},
+      shared_songs: m.shared_count,
+      some_shared_songs: m.top_shared ?? [],
+      shared_genres: m.shared_genres ?? [],
+      url: `${siteUrl}${m.username ? `/u/${m.username}` : `/profile/${m.user_id}`}`,
+    })),
+  };
+}

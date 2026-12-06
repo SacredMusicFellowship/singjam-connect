@@ -1,8 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { addSongsToSet, createSetFor, MAX_SONGS_PER_CALL, myJamInvites, removeSongFromSet, reorderSet, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes } from "./writeTools";
-import { getSet, getSong, myRepertoire, mySets, myUpcomingJams, searchSongs, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
+import { SET_SONG_NOTE_MAX } from "@singjam/core";
+import { addSongsToSet, createSetFor, MAX_SONGS_PER_CALL, myJamInvites, removeSongFromSet, reorderSet, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes, updateSetSong } from "./writeTools";
+import { findMusicianMatches, getSet, getSong, myRepertoire, mySets, myUpcomingJams, searchSongs, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const changes = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -20,8 +21,9 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       instructions:
         "SingJam is where singers and musicians keep the songs they know and find people to jam with. " +
-        "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, a song's details, and songs to learn next, and to search the song library. " +
-        "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, answer jam invites, and make and edit sets. " +
+        "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, musicians who share their songs, a song's details, and songs to learn next, and to search the song library. " +
+        "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, answer jam invites, and make and edit sets, including each song's key, notes and played mark. " +
+        "You can't invite people to jams or message them: give the member the musician's SingJam link instead. " +
         "Only songs already on SingJam can be added: find them with search_songs first. You can't add new songs to SingJam; point the member to the site for that. " +
         "Confirm with the member before removing songs or saying they're not going. " +
         "SingJam doesn't store lyrics: link to a song's page instead of quoting words.",
@@ -255,6 +257,38 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       annotations: removes,
     },
     async ({ set_id, song_id }) => asResult(await removeSongFromSet(admin, userId, set_id, song_id)),
+  );
+
+  server.registerTool(
+    "update_set_song",
+    {
+      title: "Change a song in a set",
+      description:
+        "Changes one song in a set: mark it played (or not), set its key, or replace its set notes. Give only what changes. " +
+        "Owners and co-owners only. Use a set_id from my_sets and a song_id from get_set.",
+      inputSchema: {
+        set_id: z.string().uuid(),
+        song_id: songId,
+        played: z.boolean().optional().describe("true: played; false: not played yet"),
+        key: z.string().nullable().optional().describe("The set's key for the song, like G or Bb; null clears it"),
+        notes: z.string().max(1000).nullable().optional().describe(`The whole set note, up to ${SET_SONG_NOTE_MAX} characters; null or empty clears it`),
+      },
+      annotations: changes,
+    },
+    async ({ set_id, song_id, ...input }) => asResult(await updateSetSong(admin, userId, set_id, song_id, input)),
+  );
+
+  server.registerTool(
+    "find_musician_matches",
+    {
+      title: "Musicians who share my songs",
+      description:
+        "Members who know the most of the same songs as the member, most first, as on SingJam's Find jammers page: their name, neighborhood, singing, instruments, how many songs they share and some of them, shared genres, and a link to their profile. " +
+        "You can't invite or message them; give the member the profile link.",
+      inputSchema: { limit: z.number().int().min(1).max(30).default(15).describe("How many musicians to return") },
+      annotations: readOnly,
+    },
+    async ({ limit }) => asResult(await findMusicianMatches(db, userId, limit, siteUrl)),
   );
 
   server.registerTool(
