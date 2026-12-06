@@ -142,6 +142,21 @@ describe("match_jammers: a member gets only their own matches", () => {
     const { error } = await anonClient().rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 5 });
     expect(error).not.toBeNull();
   });
+
+  it("leaves out an account the server hid from matches, which still sees its own", async () => {
+    const { data: before } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 30 });
+    const hidden = (before as { user_id: string }[])[0].user_id;
+    await asService.from("profiles").update({ hidden_from_matches: true }).eq("id", hidden);
+    try {
+      const { data: after } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 30 });
+      expect((after as { user_id: string }[]).map((m) => m.user_id)).not.toContain(hidden);
+      const asHidden = await signedInClient(Object.values(refs.members).find((m) => m.profile.id === hidden)!.auth.email);
+      const { data: own } = await asHidden.rpc("match_jammers", { for_user_id: hidden, limit_n: 30 });
+      expect((own as { user_id: string }[]).map((m) => m.user_id)).toContain(member.profile.id);
+    } finally {
+      await asService.from("profiles").update({ hidden_from_matches: false }).eq("id", hidden);
+    }
+  });
 });
 
 describe("notification_preferences: a member sees and changes only their own switches", () => {

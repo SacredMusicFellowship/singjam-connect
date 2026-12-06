@@ -22,7 +22,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await asService.from("profiles").update({ role: member.profile.role, can_host_official: member.profile.can_host_official, display_name: member.profile.display_name }).eq("id", member.profile.id);
+  await asService.from("profiles").update({ role: member.profile.role, can_host_official: member.profile.can_host_official, display_name: member.profile.display_name, hidden_from_matches: false }).eq("id", member.profile.id);
 });
 
 describe("profiles: only the server changes a role (migration 273)", () => {
@@ -55,6 +55,11 @@ describe("profiles: only the server changes a role (migration 273)", () => {
     const { error: upsertError } = await asMember.from("profiles").upsert({ id: member.profile.id, display_name: member.profile.display_name });
     expect(upsertError).toBeNull();
     expect((await privileges(member.profile.id)).display_name).toBe(member.profile.display_name);
+  });
+
+  it("refuses a member hiding themselves from other members' matches", async () => {
+    const { error } = await asMember.from("profiles").update({ hidden_from_matches: true }).eq("id", member.profile.id);
+    expect(error?.message).toBe("Only an admin can change a role.");
   });
 
   it("still lets the server change a role, as the admin role route does", async () => {
