@@ -76,7 +76,7 @@ export default function TuneEditor(props: TuneEditorProps) {
       </Section>
 
       <Section title="Tags">
-        <TagsEditor label="Community, mode, rhythm, culture" options={props.tagOptions} selected={props.tagIds} onChange={(ids) => run(() => syncTags("tune_tags", "tune_id", tune.id, props.tagIds, ids))} />
+        <TagsEditor label="Community, mode, rhythm, culture, genre" options={props.tagOptions} selected={props.tagIds} onChange={(ids) => run(() => syncTags("tune_tags", "tune_id", tune.id, props.tagIds, ids))} />
       </Section>
 
       <Section title="Songs with this tune">

@@ -14,7 +14,7 @@ export default async function TunePage({ params }: { params: Promise<{ slug: str
   if (!tune) notFound();
   const [tagOptions, people] = await Promise.all([
     fetchAllRows<{ id: string; name: string; type: string }>((f, t) =>
-      supabase.from("tags").select("id, name, type").in("type", ["community", "mode", "rhythm", "culture"]).order("name").order("id").range(f, t)
+      supabase.from("tags").select("id, name, type").in("type", ["community", "mode", "rhythm", "culture", "genre"]).order("name").order("id").range(f, t)
     ),
     fetchAllRows<{ id: string; name: string }>((f, t) => supabase.from("people").select("id, name").order("name").order("id").range(f, t)),
   ]);
