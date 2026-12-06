@@ -125,25 +125,6 @@ export async function getSet(db: Db, setId: string, siteUrl: string) {
   };
 }
 
-export async function searchSongs(db: Db, query: string, limit: number, siteUrl: string) {
-  const { data, error } = await db.rpc("search_songs", { q: query, limit_n: limit });
-  if (error) fail("songs", error);
-  type Row = { song_id: string; title: string; slug: string | null; byline: string | null; display_artist: string | null; year: number | null; genres: string[] | null; languages: string[] | null; vibe: string | null; tonality: string | null };
-  return {
-    songs: ((data ?? []) as Row[]).map((s) => ({
-      song_id: s.song_id,
-      title: s.title,
-      by: s.byline ?? s.display_artist,
-      year: s.year,
-      genres: s.genres ?? [],
-      languages: s.languages ?? [],
-      vibe: s.vibe,
-      tonality: s.tonality,
-      url: `${siteUrl}/songs/${s.slug ?? s.song_id}`,
-    })),
-  };
-}
-
 export async function whoKnowsSongsForJam(db: Db, jamId: string, limit: number, siteUrl: string) {
   const { data, error } = await db.rpc("jam_song_knowers", { jam_id_param: jamId, limit_n: limit });
   if (error) fail("who knows which songs", error);

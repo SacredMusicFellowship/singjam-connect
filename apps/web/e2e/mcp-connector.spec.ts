@@ -40,7 +40,7 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   expect(tools.map((t) => t.name).sort()).toEqual([
     "add_songs_to_set", "create_set", "find_musician_matches", "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams",
     "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "search_songs",
-    "set_song_notes", "suggest_songs", "upcoming_public_jams", "update_set_song", "who_knows_songs_for_jam",
+    "set_song_notes", "song_filter_options", "suggest_songs", "upcoming_public_jams", "update_set_song", "who_knows_songs_for_jam",
   ]);
   const writers = [
     "add_songs_to_set", "create_set", "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam",
@@ -238,6 +238,68 @@ test("an assistant makes a set, fills and reorders it, and can't edit sets or ja
     await client.close();
     await admin.from("sets").delete().eq("id", viewerSet!.id);
     await admin.from("jams").delete().eq("id", othersJam.id);
+  }
+});
+
+test("an assistant lists, filters, pages and counts the whole song library through the connector", async ({ page, freshMember }) => {
+  const { count: songCount } = await admin.from("songs").select("id", { count: "exact", head: true });
+  const { data: picked } = await admin.from("songs").select("id, title").order("title").order("id").range(6, 7);
+  const [led, supported] = picked!;
+  await admin.from("user_songs").insert([
+    { user_id: freshMember.id, song_id: led.id, confidence: "lead" },
+    { user_id: freshMember.id, song_id: supported.id, confidence: "support" },
+  ]);
+
+  const { token } = await connectApp(page, "Test Assistant");
+  const client = await mcpClient(token);
+
+  try {
+    const seen = new Set<string>();
+    let pageResult;
+    let offset = 0;
+    do {
+      pageResult = await call(client, "search_songs", { limit: 20, offset });
+      expect(pageResult.total_count).toBe(songCount);
+      for (const song of pageResult.songs) {
+        expect(seen.has(song.song_id), `${song.title} came back twice`).toBe(false);
+        seen.add(song.song_id);
+      }
+      offset += pageResult.limit;
+    } while (pageResult.has_more);
+    expect(seen.size).toBe(songCount);
+
+    const options = await call(client, "song_filter_options");
+    expect(options.total_songs).toBe(songCount);
+    const topGenre = options.genres[0];
+    expect(options.genres.every((g: { songs: number }, i: number) => i === 0 || options.genres[i - 1].songs >= g.songs)).toBe(true);
+    expect((await call(client, "search_songs", { genres: [topGenre.name.toLowerCase()], limit: 1 })).total_count).toBe(topGenre.songs);
+    const tonality = options.tonalities[0];
+    expect((await call(client, "search_songs", { tonalities: [tonality.name.toUpperCase()], limit: 1 })).total_count).toBe(tonality.songs);
+
+    const both = await call(client, "search_songs", { genres: [topGenre.name], tonalities: [tonality.name], limit: 50 });
+    expect(both.total_count).toBeLessThanOrEqual(Math.min(topGenre.songs, tonality.songs));
+    expect(both.songs.every((s: { genres?: string[]; tonality?: string }) => s.tonality?.includes(tonality.name))).toBe(true);
+
+    const leads = await call(client, "search_songs", { repertoire: "lead" });
+    expect(leads.songs.map((s: { song_id: string }) => s.song_id)).toEqual([led.id]);
+    expect(leads.songs[0].your_confidence).toBe("lead");
+    expect((await call(client, "search_songs", { repertoire: "support" })).songs.map((s: { song_id: string }) => s.song_id)).toEqual([supported.id]);
+    expect((await call(client, "search_songs", { repertoire: "mine" })).total_count).toBe(2);
+    expect((await call(client, "search_songs", { repertoire: "not_mine", limit: 1 })).total_count).toBe(songCount! - 2);
+
+    const byTitle = await call(client, "search_songs", { query: led.title, limit: 5 });
+    expect(byTitle.songs[0].title).toBe(led.title);
+    expect((await call(client, "search_songs", { query: led.title, repertoire: "not_mine" })).songs.map((s: { song_id: string }) => s.song_id)).not.toContain(led.id);
+
+    const unknown = await call(client, "search_songs", { genres: ["No Such Genre Anywhere"] });
+    expect(unknown).toMatchObject({ total_count: 0, songs: [], unknown_filter_values: { genres: ["No Such Genre Anywhere"] } });
+
+    const { songs: dated } = await call(client, "search_songs", { year_from: 1900, year_to: 1999, limit: 50 });
+    expect(dated.every((s: { year: number | null; year_to?: number }) => s.year != null && s.year <= 1999 && (s.year_to ?? s.year) >= 1900)).toBe(true);
+
+    expect((await client.callTool({ name: "search_songs", arguments: { limit: 51 } })).isError).toBe(true);
+  } finally {
+    await client.close();
   }
 });
 
