@@ -3,12 +3,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { SET_SONG_NOTE_MAX } from "@singjam/core";
 import { addSongsToSet, createSetFor, MAX_SONGS_PER_CALL, myJamInvites, removeSongFromSet, reorderSet, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes, updateSetSong } from "./writeTools";
-import { findMusicianMatches, getSet, getSong, myRepertoire, mySets, myUpcomingJams, searchSongs, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
+import { findMusicianMatches, getSet, getSong, myRepertoire, mySets, myUpcomingJams, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
+import { MAX_PAGE, searchCatalog, songFilterOptions, TAG_FILTERS, type TagFilter } from "./catalog";
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const changes = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const removes = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
 const songId = z.string().uuid().describe("A song_id from search_songs, get_song or another tool");
+const nameList = z.array(z.string().trim().min(1).max(120)).max(30).optional();
 
 function asResult(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };
@@ -21,7 +23,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       instructions:
         "SingJam is where singers and musicians keep the songs they know and find people to jam with. " +
-        "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, musicians who share their songs, a song's details, and songs to learn next, and to search the song library. " +
+        "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, musicians who share their songs, a song's details, and songs to learn next, and to search, filter and count the whole song library. " +
         "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, answer jam invites, and make and edit sets, including each song's key, notes and played mark. " +
         "You can't invite people to jams or message them: give the member the musician's SingJam link instead. " +
         "Only songs already on SingJam can be added: find them with search_songs first. You can't add new songs to SingJam; point the member to the site for that. " +
@@ -129,14 +131,46 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     "search_songs",
     {
       title: "Search songs",
-      description: "Search the SingJam song library by title, first line, artist, composer, tune or tag.",
+      description:
+        "Search and filter the whole SingJam song library. Give a query to search titles, first lines, artists, composers, tunes and tags, filters to narrow the library, or both; with neither it lists every song. " +
+        "Within one filter, songs match any of the values; across filters, they must match all of them. Tag filters also match narrower kinds (Folk finds kinds of folk). " +
+        "Get the exact filter values, and how many songs have each, from song_filter_options. " +
+        "Results come a page at a time: total_count says how many songs match, and has_more says to call again with offset + limit for the next page. " +
+        "For counts (how many songs, the most common genres), use total_count or song_filter_options rather than paging through everything.",
       inputSchema: {
-        query: z.string().trim().min(1).max(200).describe("What to search for"),
-        limit: z.number().int().min(1).max(25).default(10).describe("How many songs to return"),
+        query: z.string().trim().max(200).optional().describe("What to search for. Leave out to browse by filters, or to list every song"),
+        ...Object.fromEntries(
+          Object.entries(TAG_FILTERS).map(([key, type]) => [key, nameList.describe(`Song ${type} tags, by name`)]),
+        ) as Record<TagFilter, typeof nameList>,
+        vibes: nameList.describe("Ballad or Banger"),
+        tonalities: nameList.describe("Like Major, Minor, Dorian, Mixolydian or Blues"),
+        meters: nameList.describe("Beats in a bar, like 3, 4 or 7, or Free or Irregular"),
+        year_from: z.number().int().min(-3000).max(3000).optional().describe("Songs from this year on"),
+        year_to: z.number().int().min(-3000).max(3000).optional().describe("Songs up to this year"),
+        artists: nameList.describe("Recording artists, by name"),
+        composers: nameList.describe("Composers, by name"),
+        lyricists: nameList.describe("Lyricists, by name"),
+        repertoire: z.enum(["all", "mine", "not_mine", "lead", "support", "learn"]).default("all")
+          .describe("all: every song; mine or not_mine: in the member's repertoire or not; lead, support or learn: songs the member marked that way"),
+        sort: z.enum(["popularity", "title"]).default("popularity").describe("popularity: most members know it first (a query sorts by best match instead); title: A–Z"),
+        limit: z.number().int().min(1).max(MAX_PAGE).default(25).describe("Songs per page"),
+        offset: z.number().int().min(0).max(100000).default(0).describe("How many to skip, for the next page"),
       },
       annotations: readOnly,
     },
-    async ({ query, limit }) => asResult(await searchSongs(db, query, limit, siteUrl)),
+    async (input) => asResult(await searchCatalog(db, userId, input, siteUrl)),
+  );
+
+  server.registerTool(
+    "song_filter_options",
+    {
+      title: "Song library filters and counts",
+      description:
+        "How many songs SingJam has, and every value search_songs can filter by (genres, themes, forms, cultures, communities, languages, occasions, modes, rhythms, vibes, tonalities, meters), each with how many songs have it, most first. " +
+        "Use it to find exact filter values and to answer questions about the library as a whole.",
+      annotations: readOnly,
+    },
+    async () => asResult(await songFilterOptions(db)),
   );
 
   server.registerTool(
