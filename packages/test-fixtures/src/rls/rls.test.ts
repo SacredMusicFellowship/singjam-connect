@@ -125,6 +125,25 @@ describe("suggest_songs_for_user: a member gets only their own suggestions", () 
   });
 });
 
+describe("match_jammers: a member gets only their own matches", () => {
+  it("answers for the signed-in member's own id", async () => {
+    const { data, error } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 5 });
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThan(0);
+  });
+
+  it("returns nothing for someone else's id", async () => {
+    const { data, error } = await asNewcomer.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 5 });
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+
+  it("refuses signed-out visitors", async () => {
+    const { error } = await anonClient().rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 5 });
+    expect(error).not.toBeNull();
+  });
+});
+
 describe("notification_preferences: a member sees and changes only their own switches", () => {
   const prefs = (client: SupabaseClient, userId: string) =>
     client.from("notification_preferences").select("user_id, jams_email").eq("user_id", userId);

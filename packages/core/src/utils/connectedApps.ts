@@ -3,7 +3,8 @@
 export const CONNECTED_APP_CAN = [
   "see your repertoire, notes and sets, and search the SingJam song library",
   "see the jams you're hosting or going to, and which songs the people going know",
-  "add songs already on SingJam to your repertoire and sets, or remove them, and change your keys, notes and set order",
+  "see the musicians who share the most songs with you, as on Find jammers",
+  "add songs already on SingJam to your repertoire and sets, or remove them, and change your keys, notes, set order and which set songs were played",
   "RSVP to free jams and answer your jam invites",
 ] as const;
 

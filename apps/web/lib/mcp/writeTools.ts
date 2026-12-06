@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { canContributeToSet, canManageSet, canRemoveSetSong, fetchAllRows, isMusicalKey, jamPath, PERSONAL_SONG_NOTES_MAX, setPath } from "@singjam/core";
+import { canContributeToSet, canManageSet, canRemoveSetSong, fetchAllRows, isMusicalKey, jamPath, MUSICAL_KEYS, normalizeSetSongNote, PERSONAL_SONG_NOTES_MAX, SET_SONG_NOTE_MAX, setPath } from "@singjam/core";
 import { answerJamInvite, joinJam, leaveJam } from "@/lib/jamAnswers";
 import { createSet } from "@/lib/setCreate";
 import { triggerFirstLineSearches } from "@/lib/triggerSongEnrichment";
@@ -221,6 +221,44 @@ export async function removeSongFromSet(admin: Db, userId: string, setId: string
   const { error: deleteError } = await admin.from("set_songs").delete().eq("id", row.id);
   if (deleteError) fail("remove the song", deleteError);
   return { removed: songId, set: access.set.name };
+}
+
+// Leaders are left to the site: choosing one also marks the song "lead" in that person's repertoire.
+export async function updateSetSong(
+  admin: Db,
+  userId: string,
+  setId: string,
+  songId: string,
+  changes: { played?: boolean; key?: string | null; notes?: string | null },
+) {
+  if (changes.key != null && !isMusicalKey(changes.key)) {
+    return { error: `"${changes.key}" isn't a key SingJam knows. Use one of ${MUSICAL_KEYS.join(", ")}, or null to clear it.` };
+  }
+  const updates: Record<string, unknown> = {};
+  if (changes.played !== undefined) updates.played = changes.played;
+  if (changes.key !== undefined) updates.key_note = changes.key;
+  if (changes.notes !== undefined) {
+    const notes = normalizeSetSongNote(changes.notes);
+    if (notes === undefined) return { error: `Set notes can be at most ${SET_SONG_NOTE_MAX} characters.` };
+    updates.notes = notes;
+  }
+  if (!Object.keys(updates).length) return { error: "Say what to change: played, key or notes." };
+
+  const access = await setRole(admin, setId, userId);
+  if (!access) return { error: NO_SET };
+  if (!canManageSet(access.isOwner, access.role)) return { error: "Only the set's owner and co-owners can change a song's key, notes or played mark." };
+
+  const { data, error } = await admin
+    .from("set_songs")
+    .update(updates)
+    .eq("set_id", setId)
+    .eq("song_id", songId)
+    .select("song_id, key_note, notes, played, songs(title)")
+    .maybeSingle();
+  if (error) fail("change the set song", error);
+  if (!data) return { error: "That song isn't in the set." };
+  const row = data as unknown as { song_id: string; key_note: string | null; notes: string | null; played: boolean | null; songs: { title: string } | null };
+  return { set: access.set.name, song_id: row.song_id, title: row.songs?.title ?? null, key: row.key_note, notes: row.notes, played: !!row.played };
 }
 
 export async function reorderSet(admin: Db, userId: string, setId: string, songIds: string[]) {
