@@ -31,6 +31,7 @@ import {
   type CreditTune,
   bylineCredits,
   songOrigin,
+  songPartOrigin,
   type SongOrigin,
   formatJammers,
   songTagNames,
@@ -82,6 +83,8 @@ type SongDetail = {
   display_artist: string | null;
   byline: string | null;
   origin: SongOrigin | null;
+  musicOrigin?: SongOrigin | null;
+  lyricsOrigin?: SongOrigin | null;
   first_line: string | null;
   hook: string | null;
   notes: string | null;
@@ -362,6 +365,8 @@ export default function SongDetailScreen() {
       display_artist: s.display_artist ?? null,
       byline: s.byline ?? null,
       origin: songOrigin(s.byline_origin),
+      musicOrigin: songPartOrigin(tagRows, 'music'),
+      lyricsOrigin: songPartOrigin(tagRows, 'lyrics'),
       first_line: s.first_line ?? null,
       hook: s.hook ?? null,
       notes: s.notes ?? null,
@@ -590,7 +595,7 @@ export default function SongDetailScreen() {
   const creditLines = songCreditLines({
     composers: song.composers.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
     lyricists: song.lyricists.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
-    musicCultures: song.musicCultures, lyricsCultures: song.lyricsCultures, origin: song.origin,
+    musicCultures: song.musicCultures, lyricsCultures: song.lyricsCultures, origin: song.origin, musicOrigin: song.musicOrigin, lyricsOrigin: song.lyricsOrigin,
     text: song.textRef, tune: song.tuneRef, sources: song.sources,
   });
   const hasMusicalProps = tonalityPills.length > 0 || meterPills.length > 0 || !!song.vibe || song.modeRows.length > 0;
