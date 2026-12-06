@@ -1,6 +1,7 @@
 import { formatSourceRef, scriptureKey, songSourceRefs, type SourceRef } from "./scripture";
 import { traditionalCredit, type CardCredit, type SongOrigin } from "./songSubtitle";
 import { formatYear } from "./yearDisplay";
+import { songTraditionTag, type SongTagRow } from "./songTags";
 
 export type CreditPerson = { name: string; slug?: string | null };
 export type CreditTextRef = { slug: string; year?: number | null; year_precision?: string | null; songs?: { count: number }[] | null; text_sources?: SourceRef[] | null } | null | undefined;
@@ -11,11 +12,21 @@ export type CreditTune = { name: string | null; slug: string; year?: number | nu
 // comma-separated).
 export type SongCreditLine = { label: "Words & music" | "Words" | "Music"; groups: CardCredit[][] };
 
-// A community origin ("Jewish (Sephardi)") names the whole song; otherwise the
-// words and the music each name their own culture.
-function writers(people: CreditPerson[], cultures: string[], origin: SongOrigin | null): CardCredit[] {
+// Where the melody or the words come from when that part has its own tag
+// (song_tags context "music" / "lyrics"), a culture or a community.
+export function songPartOrigin(rows: SongTagRow[] | null | undefined, context: "music" | "lyrics"): SongOrigin | null {
+  const tag = songTraditionTag(rows, context);
+  return tag && (tag.type === "culture" || tag.type === "community") ? { text: tag.name, kind: tag.type, key: tag.name } : null;
+}
+
+// A part with its own tag names it (as the song's origin, "Jewish (Sephardi)",
+// when it's the same tag). Otherwise a community origin names the whole song,
+// and failing that the part names its culture.
+function writers(people: CreditPerson[], cultures: string[], origin: SongOrigin | null, own: SongOrigin | null): CardCredit[] {
   const traditional = people.some((p) => p.name.toLowerCase() === "traditional");
-  const from: SongOrigin | null = origin?.kind === "community" ? origin : cultures[0] ? { text: cultures[0], kind: "culture", key: cultures[0] } : null;
+  const from: SongOrigin | null = own
+    ? (origin?.key === own.key ? origin : own)
+    : origin?.kind === "community" ? origin : cultures[0] ? { text: cultures[0], kind: "culture", key: cultures[0] } : null;
   return [
     ...(traditional ? [traditionalCredit("Traditional", from)] : []),
     ...people.filter((p) => p.name.toLowerCase() !== "traditional").map((p): CardCredit => ({ text: p.name, link: { kind: "person", key: p.slug ?? p.name } })),
@@ -33,6 +44,8 @@ export function songCreditLines(o: {
   musicCultures: string[];
   lyricsCultures: string[];
   origin?: SongOrigin | null;
+  musicOrigin?: SongOrigin | null;
+  lyricsOrigin?: SongOrigin | null;
   text?: CreditTextRef;
   tune?: CreditTune;
   sources?: SourceRef[] | null;
@@ -45,18 +58,18 @@ export function songCreditLines(o: {
   const sourceKey = ref ? scriptureKey(ref) : null;
   const others = Math.max(0, (text?.songs?.[0]?.count ?? 1) - 1);
   const key = (p: CreditPerson[]) => p.map((x) => x.name.toLowerCase()).sort().join("|");
-  if (o.composers.length && key(o.composers) === key(o.lyricists) && !tune && !source && !others && text?.year == null) {
-    return [{ label: "Words & music", groups: [writers(o.composers, o.musicCultures, o.origin ?? null)] }];
+  if (o.composers.length && key(o.composers) === key(o.lyricists) && (o.musicOrigin?.key ?? null) === (o.lyricsOrigin?.key ?? null) && !tune && !source && !others && text?.year == null) {
+    return [{ label: "Words & music", groups: [writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null)] }];
   }
   const words: CardCredit[][] = [
-    writers(o.lyricists, o.lyricsCultures, o.origin ?? null),
+    writers(o.lyricists, o.lyricsCultures, o.origin ?? null, o.lyricsOrigin ?? null),
     yearCredit(text?.year, text?.year_precision),
     source ? [{ text: source, link: sourceKey ? { kind: "scripture" as const, key: sourceKey } : text ? { kind: "text" as const, key: text.slug } : null }] : [],
     others && text ? [{ text: `also sung to ${others} other tune${others === 1 ? "" : "s"}`, link: { kind: "text" as const, key: text.slug } }] : [],
   ].filter((g) => g.length);
   const music: CardCredit[][] = [
     tune ? [{ text: tune.name!, link: { kind: "tune" as const, key: tune.slug } }] : [],
-    writers(o.composers, o.musicCultures, o.origin ?? null),
+    writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null),
     yearCredit(o.tune?.year, o.tune?.year_precision),
   ].filter((g) => g.length);
   return [

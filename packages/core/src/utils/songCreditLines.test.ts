@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { songCreditLines } from "./songCreditLines";
+import { songCreditLines, songPartOrigin } from "./songCreditLines";
 
 const p = (name: string, slug?: string) => ({ name, slug });
 
@@ -93,5 +93,26 @@ describe("songCreditLines", () => {
     expect(lines).toEqual([{ label: "Words & music", groups: [[{ text: "Traditional · Jewish (Sephardi)", link: { kind: "community", key: "Sephardi", traditional: true } }]] }]);
     const irish = songCreditLines({ composers: [p("Traditional")], lyricists: [p("Traditional")], musicCultures: ["Irish"], lyricsCultures: ["Irish"], origin: { text: "Irish", kind: "culture", key: "Irish" } });
     expect(irish[0].groups[0][0].link).toEqual({ kind: "culture", key: "Irish", traditional: true });
+  });
+
+  it("names a part's own tag over the song's community origin, keeping the song's form when it's the same tag", () => {
+    const sephardi = { text: "Jewish (Sephardi)", kind: "community" as const, key: "Sephardi" };
+    const lines = songCreditLines({
+      composers: [p("Traditional")], lyricists: [p("Traditional")], musicCultures: ["Sephardi"], lyricsCultures: ["Jewish"], origin: sephardi,
+      musicOrigin: { text: "Sephardi", kind: "community", key: "Sephardi" }, lyricsOrigin: { text: "Jewish", kind: "community", key: "Jewish" },
+    });
+    expect(lines).toEqual([
+      { label: "Words", groups: [[{ text: "Traditional · Jewish", link: { kind: "community", key: "Jewish", traditional: true } }]] },
+      { label: "Music", groups: [[{ text: "Traditional · Jewish (Sephardi)", link: { kind: "community", key: "Sephardi", traditional: true } }]] },
+    ]);
+  });
+
+  it("reads a part's own origin from its tags", () => {
+    const rows = [
+      { context: "general", tags: { name: "Jewish", type: "community" } },
+      { context: "music", tags: { name: "Sephardi", type: "community" } },
+    ];
+    expect(songPartOrigin(rows, "music")).toEqual({ text: "Sephardi", kind: "community", key: "Sephardi" });
+    expect(songPartOrigin(rows, "lyrics")).toBeNull();
   });
 });

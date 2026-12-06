@@ -1,6 +1,6 @@
 "use client";
 
-import { browsePath, bylineCredits, scoreSiteName, songModeCredits, songOrigin, CONFIDENCE_STYLES, formatJammers, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext } from "@singjam/core";
+import { browsePath, bylineCredits, scoreSiteName, songModeCredits, songOrigin, songPartOrigin, CONFIDENCE_STYLES, formatJammers, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext } from "@singjam/core";
 import { SpotifyEmbed, YouTubeEmbed } from "@/components/MediaEmbeds";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
@@ -342,7 +342,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
   const origin = songOrigin((song as any).byline_origin);
   const creditLines = songCreditLines({
     composers: people(song.song_composers as any[]), lyricists: people(song.song_lyricists as any[]),
-    musicCultures, lyricsCultures, origin, text: (song as any).texts, tune: (song as any).tunes,
+    musicCultures, lyricsCultures, origin, musicOrigin: songPartOrigin(tagRows, "music"), lyricsOrigin: songPartOrigin(tagRows, "lyrics"), text: (song as any).texts, tune: (song as any).tunes,
     sources: (song as any).song_sources,
   });
   const tagLists = (["genre", "form", "occasion", "community", "theme", "language", "culture"] as const)
