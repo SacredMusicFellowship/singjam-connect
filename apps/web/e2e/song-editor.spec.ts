@@ -64,6 +64,39 @@ test("a review's text, tune and notes are applied, and the notes keep their sour
   }
 });
 
+test("the song editor shows where a song's melody and words come from, culture or community, and keeps them on save", async ({ page }) => {
+  const { data: song, error } = await admin.from("songs").insert({ title: `Origin Check ${randomUUID().slice(0, 8)}` }).select("id").single();
+  if (error || !song) throw error;
+  const tag = async (type: string, name: string) => (await admin.from("tags").select("id").eq("type", type).eq("name", name).single()).data!.id;
+  const origins = async () => {
+    const { data } = await admin.from("song_tags").select("context, tags(name, type)").eq("song_id", song.id).neq("context", "general");
+    return (data ?? []).map((r: any) => `${r.context}:${r.tags.type}:${r.tags.name}`).sort();
+  };
+  try {
+    await admin.from("song_tags").insert([
+      { song_id: song.id, tag_id: await tag("community", "Sephardi"), context: "music" },
+      { song_id: song.id, tag_id: await tag("culture", "Scottish"), context: "lyrics" },
+    ]);
+    await openPage(page, `/song-editor/songs/${song.id}`);
+    await expect(page.getByText("Sephardi · community")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove Scottish" })).toBeVisible();
+
+    await (await hydrated(page.getByPlaceholder("Any extra context, performance notes, etc."))).fill("Sung at the Shabbat table.");
+    const save = page.getByRole("button", { name: "Save", exact: true }).first();
+    await save.click();
+    await expect.poll(async () => (await admin.from("songs").select("notes").eq("id", song.id).single()).data?.notes).toBe("Sung at the Shabbat table.");
+    expect(await origins()).toEqual(["lyrics:culture:Scottish", "music:community:Sephardi"]);
+
+    await page.getByRole("button", { name: "Remove Sephardi" }).click();
+    await page.getByRole("textbox", { name: /Where the melody comes from/ }).fill("Ashken");
+    await page.getByRole("button", { name: "Ashkenazi · community" }).click();
+    await save.click();
+    await expect.poll(origins).toEqual(["lyrics:culture:Scottish", "music:community:Ashkenazi"]);
+  } finally {
+    await admin.from("songs").delete().eq("id", song.id);
+  }
+});
+
 test("the recording artist picker offers the artist a misspelling means before creating a new one", async ({ page }) => {
   const { data: song, error } = await admin.from("songs").insert({ title: `Picker Check ${randomUUID().slice(0, 8)}` }).select("id").single();
   if (error || !song) throw error;

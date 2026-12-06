@@ -7,7 +7,7 @@ import ScriptureSourceForm from "@/components/catalog/ScriptureSourceForm";
 import { createText, createTune } from "@/components/catalog/catalogWrites";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { songSavePayload } from "@/lib/songSavePayload";
+import { songSavePayload, type SongOrigin } from "@/lib/songSavePayload";
 import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef, formatSourceRef, scriptureSearchText, songSourceRefs, sortSources } from "@singjam/core";
 import {
   DndContext,
@@ -278,8 +278,10 @@ export default function SongEditor({
   const [pendingRecordingArtists, setPendingRecordingArtists] = useState<{ name: string; year: number | null; spotify_url: string | null }[]>([]);
   const [pendingComposerNames, setPendingComposerNames] = useState<string[]>([]);
   const [pendingLyricistNames, setPendingLyricistNames] = useState<string[]>([]);
-  const [composerTraditionalCulture, setComposerTraditionalCulture] = useState(() => songTraditionTag(song?.song_tags, "music")?.name ?? "");
-  const [lyricistTraditionalCulture, setLyricistTraditionalCulture] = useState(() => songTraditionTag(song?.song_tags, "lyrics")?.name ?? "");
+  const [savedMusicOrigin] = useState(() => songTraditionTag(song?.song_tags, "music") as SongOrigin | null);
+  const [savedLyricsOrigin] = useState(() => songTraditionTag(song?.song_tags, "lyrics") as SongOrigin | null);
+  const [musicOrigin, setMusicOrigin] = useState(savedMusicOrigin);
+  const [lyricsOrigin, setLyricsOrigin] = useState(savedLyricsOrigin);
   // Find or create a person/artist by canonical name. Returns the DB id.
   async function resolvePersonName(
     name: string,
@@ -356,7 +358,7 @@ export default function SongEditor({
     title, displayArtist, firstLine, hook, notes, geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, tonalities, meters, vibe,
     [...composers], [...lyricists], pendingComposerNames, pendingLyricistNames, recordingArtists, pendingRecordingArtists,
     isFromProduction, [...productions], pendingProductionNames, productionYears, genres, themes, cultures, languages,
-    forms, occasions, communities, maqams, usuls, composerTraditionalCulture, lyricistTraditionalCulture, cardLine, textId, tuneId, sources,
+    forms, occasions, communities, maqams, usuls, musicOrigin, lyricsOrigin, cardLine, textId, tuneId, sources,
   ]);
   const [savedSnapshot, setSavedSnapshot] = useState(formSnapshot);
 
@@ -456,8 +458,8 @@ export default function SongEditor({
       { key: "forms", label: "Forms", current: forms.join(", "), suggested: (s.forms ?? []).join(", ") },
       { key: "occasions", label: "Occasions", current: occasions.join(", "), suggested: (s.occasions ?? []).join(", ") },
       { key: "communities", label: "Communities", current: communities.join(", "), suggested: (s.communities ?? []).join(", ") },
-      { key: "music_culture", label: "Music culture", current: composerTraditionalCulture, suggested: s.music_culture ?? "" },
-      { key: "lyric_culture", label: "Lyric culture", current: lyricistTraditionalCulture, suggested: s.lyric_culture ?? "" },
+      { key: "music_culture", label: "Music culture", current: musicOrigin?.name ?? "", suggested: s.music_culture ?? "" },
+      { key: "lyric_culture", label: "Lyric culture", current: lyricsOrigin?.name ?? "", suggested: s.lyric_culture ?? "" },
       { key: "languages", label: "Languages", current: languages.join(", "), suggested: s.languages.join(", ") },
       { key: "additional_recordings", label: "Add recordings", current: "", suggested: s.additional_recordings.filter((r) => newOnly([r.artist], recordingNames).length).map((r) => (r.year ? `${r.artist} (${r.year})` : r.artist)).join(", ") },
       { key: "notes", label: "Notes", current: notes, suggested: s.notes ?? "" },
@@ -529,10 +531,10 @@ export default function SongEditor({
       setCommunities(aiSuggestions.communities);
     }
     if (accept("music_culture") && aiSuggestions.music_culture) {
-      setComposerTraditionalCulture(aiSuggestions.music_culture);
+      setMusicOrigin({ name: aiSuggestions.music_culture, type: "culture" });
     }
     if (accept("lyric_culture") && aiSuggestions.lyric_culture) {
-      setLyricistTraditionalCulture(aiSuggestions.lyric_culture);
+      setLyricsOrigin({ name: aiSuggestions.lyric_culture, type: "culture" });
     }
     if (accept("languages") && aiSuggestions.languages.length) {
       setLanguages(aiSuggestions.languages);
@@ -638,7 +640,9 @@ export default function SongEditor({
             title, displayArtist, firstLine, hook, notes, notesSource: appliedNotes && notes === appliedNotes.text ? appliedNotes.source : undefined,
             geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, tonalities, meters, vibe, knownByRecording, cardLine, textId, tuneId,
             genres, themes, languages, cultures, forms, occasions, communities, modes: maqams, rhythms: usuls, composers, lyricists, pendingComposerNames, pendingLyricistNames,
-            composerTraditionalCulture, lyricistTraditionalCulture, recordingArtists, pendingRecordingArtists,
+            musicOrigin: sameOrigin(musicOrigin, savedMusicOrigin) ? undefined : musicOrigin,
+            lyricsOrigin: sameOrigin(lyricsOrigin, savedLyricsOrigin) ? undefined : lyricsOrigin,
+            recordingArtists, pendingRecordingArtists,
             productions, pendingProductionNames, productionYears,
             hadRecordingArtists: (song?.song_recording_artists.length ?? 0) > 0,
             sources,
@@ -831,59 +835,48 @@ export default function SongEditor({
           </div>
         </div>
 
-        {(() => {
-          const traditionalId = allPeople.find((p) => p.name === "Traditional")?.id;
-          const composerIsTraditional = traditionalId ? composers.has(traditionalId) : false;
-          const lyricistIsTraditional = traditionalId ? lyricists.has(traditionalId) : false;
-          return (
-            <>
-              <PeopleField
-                label="Composers"
-                items={[...composers].map((id) => allPeople.find((p) => p.id === id)).filter((p): p is Lookup => !!p)}
-                query={newComposerName}
-                onQueryChange={setNewComposerName}
-                suggestions={allPeople.filter(
-                  (p) => !composers.has(p.id) && p.name.toLowerCase().includes(newComposerName.toLowerCase().trim())
-                )}
-                onAdd={(p) => { setComposers((prev) => new Set([...prev, p.id])); setNewComposerName(""); }}
-                onRemove={(id) => { setComposers((prev) => { const s = new Set(prev); s.delete(id); return s; }); if (id === traditionalId) setComposerTraditionalCulture(""); }}
-                onAddNew={(name) => { if (!pendingComposerNames.includes(name)) setPendingComposerNames((prev) => [...prev, name]); setNewComposerName(""); }}
-                onRemovePending={(name) => setPendingComposerNames((prev) => prev.filter((n) => n !== name))}
-                pendingItems={pendingComposerNames}
-              />
-              {composerIsTraditional && (
-                <TraditionalCultureField
-                  value={composerTraditionalCulture}
-                  onChange={setComposerTraditionalCulture}
-                  allCultures={allCultures}
-                  label="Music culture (e.g. English, Irish)"
-                />
-              )}
-              <PeopleField
-                label="Lyricists"
-                items={[...lyricists].map((id) => allPeople.find((p) => p.id === id)).filter((p): p is Lookup => !!p)}
-                query={newLyricistName}
-                onQueryChange={setNewLyricistName}
-                suggestions={allPeople.filter(
-                  (p) => !lyricists.has(p.id) && p.name.toLowerCase().includes(newLyricistName.toLowerCase().trim())
-                )}
-                onAdd={(p) => { setLyricists((prev) => new Set([...prev, p.id])); setNewLyricistName(""); }}
-                onRemove={(id) => { setLyricists((prev) => { const s = new Set(prev); s.delete(id); return s; }); if (id === traditionalId) setLyricistTraditionalCulture(""); }}
-                onAddNew={(name) => { if (!pendingLyricistNames.includes(name)) setPendingLyricistNames((prev) => [...prev, name]); setNewLyricistName(""); }}
-                onRemovePending={(name) => setPendingLyricistNames((prev) => prev.filter((n) => n !== name))}
-                pendingItems={pendingLyricistNames}
-              />
-              {lyricistIsTraditional && (
-                <TraditionalCultureField
-                  value={lyricistTraditionalCulture}
-                  onChange={setLyricistTraditionalCulture}
-                  allCultures={allCultures}
-                  label="Lyrics culture (e.g. English, Irish)"
-                />
-              )}
-            </>
-          );
-        })()}
+          <PeopleField
+            label="Composers"
+            items={[...composers].map((id) => allPeople.find((p) => p.id === id)).filter((p): p is Lookup => !!p)}
+            query={newComposerName}
+            onQueryChange={setNewComposerName}
+            suggestions={allPeople.filter(
+              (p) => !composers.has(p.id) && p.name.toLowerCase().includes(newComposerName.toLowerCase().trim())
+            )}
+            onAdd={(p) => { setComposers((prev) => new Set([...prev, p.id])); setNewComposerName(""); }}
+            onRemove={(id) => setComposers((prev) => { const s = new Set(prev); s.delete(id); return s; })}
+            onAddNew={(name) => { if (!pendingComposerNames.includes(name)) setPendingComposerNames((prev) => [...prev, name]); setNewComposerName(""); }}
+            onRemovePending={(name) => setPendingComposerNames((prev) => prev.filter((n) => n !== name))}
+            pendingItems={pendingComposerNames}
+          />
+          <OriginField
+            value={musicOrigin}
+            onChange={setMusicOrigin}
+            cultures={allCultures}
+            communities={allCommunities}
+            label="Where the melody comes from (a culture such as Irish, or a community such as Sephardi)"
+          />
+          <PeopleField
+            label="Lyricists"
+            items={[...lyricists].map((id) => allPeople.find((p) => p.id === id)).filter((p): p is Lookup => !!p)}
+            query={newLyricistName}
+            onQueryChange={setNewLyricistName}
+            suggestions={allPeople.filter(
+              (p) => !lyricists.has(p.id) && p.name.toLowerCase().includes(newLyricistName.toLowerCase().trim())
+            )}
+            onAdd={(p) => { setLyricists((prev) => new Set([...prev, p.id])); setNewLyricistName(""); }}
+            onRemove={(id) => setLyricists((prev) => { const s = new Set(prev); s.delete(id); return s; })}
+            onAddNew={(name) => { if (!pendingLyricistNames.includes(name)) setPendingLyricistNames((prev) => [...prev, name]); setNewLyricistName(""); }}
+            onRemovePending={(name) => setPendingLyricistNames((prev) => prev.filter((n) => n !== name))}
+            pendingItems={pendingLyricistNames}
+          />
+          <OriginField
+            value={lyricsOrigin}
+            onChange={setLyricsOrigin}
+            cultures={allCultures}
+            communities={allCommunities}
+            label="Where the words come from (a culture such as Scottish, or a community such as Jewish)"
+          />
         <RecordingArtistField
           items={recordingArtists}
           allArtists={allArtists}
@@ -1732,28 +1725,32 @@ function TagPillsField({
   );
 }
 
-function TraditionalCultureField({
-  label, value, onChange, allCultures,
+const sameOrigin = (a: SongOrigin | null, b: SongOrigin | null) => (a?.name ?? "") === (b?.name ?? "") && (a?.type ?? "") === (b?.type ?? "");
+
+function OriginField({
+  label, value, onChange, cultures, communities,
 }: {
   label: string;
-  value: string;
-  onChange: (v: string) => void;
-  allCultures: Lookup[];
+  value: SongOrigin | null;
+  onChange: (v: SongOrigin | null) => void;
+  cultures: Lookup[];
+  communities: Lookup[];
 }) {
   const [query, setQuery] = useState("");
-  const isSet = allCultures.some((c) => c.name.toLowerCase() === value.toLowerCase().trim());
-  const trimmed = query.trim();
-  const filtered = allCultures.filter(
-    (c) => c.name.toLowerCase().includes(trimmed.toLowerCase()) && c.name.toLowerCase() !== value.toLowerCase()
-  );
+  const trimmed = query.trim().toLowerCase();
+  const options: (Lookup & { type: SongOrigin["type"] })[] = [
+    ...cultures.map((c) => ({ ...c, type: "culture" as const })),
+    ...communities.map((c) => ({ ...c, type: "community" as const })),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+  const filtered = options.filter((o) => o.name.toLowerCase().includes(trimmed) && !sameOrigin(o, value));
   return (
     <div className="space-y-2 pl-2 border-l-2 border-amber-200">
       <label className="block text-xs font-medium text-slate-500">{label}</label>
       <div className="flex flex-wrap gap-2">
-        {isSet ? (
+        {value?.name ? (
           <span className="flex items-center gap-1 rounded-full border border-amber-500 bg-amber-500 px-3 py-1 text-sm text-white">
-            {value}
-            <button type="button" onClick={() => { onChange(""); setQuery(""); }} className="opacity-70 hover:opacity-100 leading-none">×</button>
+            {value.name}{value.type === "community" ? " · community" : ""}
+            <button type="button" onClick={() => { onChange(null); setQuery(""); }} aria-label={`Remove ${value.name}`} className="opacity-70 hover:opacity-100 leading-none">×</button>
           </span>
         ) : (
           <span className="text-sm text-slate-400">None set.</span>
@@ -1763,18 +1760,20 @@ function TraditionalCultureField({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search cultures…"
+          placeholder="Search cultures and communities…"
+          aria-label={label}
           className="input w-full"
         />
         {trimmed.length > 0 && (
           <ul className="absolute z-10 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-md">
-            {filtered.slice(0, 6).map((c) => (
-              <li key={c.id}>
+            {filtered.slice(0, 6).map((o) => (
+              <li key={o.id}>
                 <button
-                  onMouseDown={() => { onChange(c.name); setQuery(""); }}
+                  type="button"
+                  onMouseDown={() => { onChange({ name: o.name, type: o.type }); setQuery(""); }}
                   className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
                 >
-                  {c.name}
+                  {o.name} <span className="text-slate-400">· {o.type}</span>
                 </button>
               </li>
             ))}

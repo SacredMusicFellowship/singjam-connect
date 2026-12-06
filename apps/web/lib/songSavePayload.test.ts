@@ -7,7 +7,7 @@ const form = (over: Partial<SongForm> = {}): SongForm => ({
   title: "  Twist and Shout ", displayArtist: "", firstLine: "", hook: "", notes: "", geniusUrl: "", chordChartUrl: "", scoreUrl: "", translationUrl: "",
   year: "", yearWritten: "1961", tonalities: ["Major"], meters: [], vibe: null,
   knownByRecording: null, genres: [], themes: [], languages: [], cultures: [], forms: [], occasions: [], communities: [], composers: [], lyricists: [],
-  pendingComposerNames: [], pendingLyricistNames: [], composerTraditionalCulture: "Irish", lyricistTraditionalCulture: "Scottish",
+  pendingComposerNames: [], pendingLyricistNames: [], 
   recordingArtists: [], pendingRecordingArtists: [], productions: [], pendingProductionNames: [], productionYears: {},
   hadRecordingArtists: false, ...over,
 });
@@ -50,10 +50,17 @@ describe("songSavePayload", () => {
     });
   });
 
-  it("sends traditional cultures only for traditional writers", () => {
-    expect(build({ composers: ["p1"] }).music_tag).toBeNull();
-    expect(build({ composers: ["trad"] }).music_tag).toEqual({ type: "culture", name: "Irish" });
-    expect(build({ pendingLyricistNames: ["[traditional]"] })).toMatchObject({ lyric_tag: { type: "culture", name: "Scottish" }, lyricist_names: ["Traditional"] });
+  it("sends where the melody and words come from, whoever wrote them, as a culture or a community", () => {
+    expect(build({ composers: ["p1"], musicOrigin: { name: "Welsh", type: "culture" } }).music_tag).toEqual({ type: "culture", name: "Welsh" });
+    expect(build({ composers: ["trad"], musicOrigin: { name: "Sephardi", type: "community" } }).music_tag).toEqual({ type: "community", name: "Sephardi" });
+    expect(build({ lyricsOrigin: { name: " Scottish ", type: "culture" } }).lyric_tag).toEqual({ type: "culture", name: "Scottish" });
+    expect(build({ musicOrigin: null }).music_tag).toBeNull();
+  });
+
+  it("leaves a saved origin alone when the form doesn't touch it", () => {
+    const p = build();
+    expect(p).not.toHaveProperty("music_tag");
+    expect(p).not.toHaveProperty("lyric_tag");
   });
 
   it("keeps a recording's stored Spotify link unless the form has one", () => {

@@ -1,6 +1,7 @@
 import { scriptureCorpus, type CardLine } from "@singjam/core";
 type Named = { id: string; name: string };
 type Recording = { id: string; year: number | null; youtube_url: string | null; spotify_url?: string | null };
+export type SongOrigin = { name: string; type: "culture" | "community" };
 type PendingRecording = { name: string; year: number | null; spotify_url: string | null };
 
 export type SongForm = {
@@ -37,8 +38,10 @@ export type SongForm = {
   lyricists: Iterable<string>;
   pendingComposerNames: string[];
   pendingLyricistNames: string[];
-  composerTraditionalCulture: string;
-  lyricistTraditionalCulture: string;
+  // Where the melody and the words come from (song_tags context music / lyrics): a
+  // culture or a community. Left as saved when undefined; null clears it.
+  musicOrigin?: SongOrigin | null;
+  lyricsOrigin?: SongOrigin | null;
   recordingArtists: Recording[];
   pendingRecordingArtists: PendingRecording[];
   productions: Iterable<string>;
@@ -59,6 +62,8 @@ function parseYear(v: string | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+const origin = (o: SongOrigin | null) => (o?.name.trim() ? { type: o.type, name: o.name.trim() } : null);
+
 const personName = (n: string) => (/^\[traditional\]$/i.test(n.trim()) ? "Traditional" : n.trim());
 
 // The argument save_song (migrations 200 and 202) takes: the whole editor form in one
@@ -66,9 +71,6 @@ const personName = (n: string) => (/^\[traditional\]$/i.test(n.trim()) ? "Tradit
 export function songSavePayload(form: SongForm, lookups: { people: Named[]; artists: Named[] }) {
   const composerIds = [...form.composers];
   const lyricistIds = [...form.lyricists];
-  const traditionalId = lookups.people.find((p) => p.name === "Traditional")?.id;
-  const isTraditional = (ids: string[], names: string[]) =>
-    (!!traditionalId && ids.includes(traditionalId)) || names.some((n) => personName(n) === "Traditional");
   const artistName = (id: string) => lookups.artists.find((a) => a.id === id)?.name;
   const recordingNames = form.recordingArtists.map((e) => artistName(e.id)).filter((n): n is string => !!n);
   const pending = form.pendingRecordingArtists.filter(
@@ -114,12 +116,8 @@ export function songSavePayload(form: SongForm, lookups: { people: Named[]; arti
     composer_names: form.pendingComposerNames.map(personName),
     lyricist_ids: lyricistIds,
     lyricist_names: form.pendingLyricistNames.map(personName),
-    // Where a traditional melody or text comes from only applies when the
-    // composer or lyricist is "Traditional".
-    music_tag: isTraditional(composerIds, form.pendingComposerNames) && form.composerTraditionalCulture
-      ? { type: "culture", name: form.composerTraditionalCulture } : null,
-    lyric_tag: isTraditional(lyricistIds, form.pendingLyricistNames) && form.lyricistTraditionalCulture
-      ? { type: "culture", name: form.lyricistTraditionalCulture } : null,
+    ...(form.musicOrigin !== undefined ? { music_tag: origin(form.musicOrigin) } : {}),
+    ...(form.lyricsOrigin !== undefined ? { lyric_tag: origin(form.lyricsOrigin) } : {}),
     recordings: [
       // A recording without a spotify_url key keeps the stored link.
       ...form.recordingArtists.map((e) => ({
