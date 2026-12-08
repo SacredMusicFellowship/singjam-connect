@@ -190,6 +190,10 @@ describe("cardRowText", () => {
     expect(cardRowText({ title: "x", displayArtist: null, card })).toMatchObject({ writers: "Yunus Emre", line: "Maqam: Hicaz · Usul: Sofyan" });
     expect(cardRowText({ title: "x", displayArtist: null, card, omitMaqam: true })).toMatchObject({ writers: "Yunus Emre", line: "Usul: Sofyan" });
   });
+  it("names a traditional poet's tradition, as for any traditional song", () => {
+    const card = { composers: ["Traditional"], cultures: ["Israeli"], card_identity: { maqam: "Hicaz", maqam_family: "Maqam", poets: ["Traditional"], origin: "Jewish", origin_kind: "community", origin_key: "Jewish" } };
+    expect(cardRowText({ title: "x", displayArtist: null, card }).writers).toBe("Trad. · Jewish");
+  });
 });
 
 describe("a song's maqam and usul (migration 256)", () => {
@@ -242,6 +246,11 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
       { lead: "Music: ", sep: " · ", text: "R. H. Prichard", link: { kind: "person", key: "Rowland H. Prichard" } },
     ]);
     expect(songRowText({ ...base, identity }).writers).toBe("Words: C. Wesley · Music: R. H. Prichard");
+  });
+
+  it("names a traditional side's tradition, so the dot still only parts words from music", () => {
+    const c = songRowText({ ...base, title: "Canticle of the Turning", composers: ["Rory Cooney", "Traditional"], cultures: ["Irish"], identity: { tune: "Star of County Down", words: ["Rory Cooney"], music: ["Traditional"], origin: "Irish", origin_kind: "culture", origin_key: "Irish" } });
+    expect(c.writers).toBe("Words: R. Cooney · Music: Trad. Irish");
   });
 
   it("lists several writers on each side and shortens Traditional", () => {

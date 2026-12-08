@@ -151,9 +151,9 @@ export function songCardCredits(o: {
   const words = o.identity?.words ?? [];
   const music = o.identity?.music ?? [];
   const writers: CardCredit[] = poets.length
-    ? poets.map((name): CardCredit => ({ text: name, link: { kind: "person", key: name } }))
+    ? poets.map((name): CardCredit => (name.toLowerCase() === "traditional" ? traditionalCredit("Trad.", origin) : { text: name, link: { kind: "person", key: name } }))
     : words.length && music.length && !sameNames(words, music)
-      ? [...labelled("Words: ", words, ""), ...labelled("Music: ", music, " · ")]
+      ? [...labelled("Words: ", words, "", origin), ...labelled("Music: ", music, " · ", origin)]
       : [
           ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
           ...named.map(shortCredit),
@@ -194,8 +194,15 @@ function shortCredit(name: string): CardCredit {
 
 // A tune's writers apart from its words' (song_cards sends both for a song with a named tune):
 // "Words: C. Wesley · Music: R. Prichard", so the tune's composer doesn't read as a co-author of the text.
-function labelled(lead: string, names: string[], sep: string): CardCredit[] {
-  return names.map((name, i) => ({ ...shortCredit(name), ...(i === 0 ? { lead, ...(sep ? { sep } : {}) } : {}) }));
+// A traditional side names its tradition, "Music: Trad. Irish", so the middle dot still only
+// separates the words from the music.
+function labelled(lead: string, names: string[], sep: string, origin: SongOrigin | null): CardCredit[] {
+  return names.map((name, i) => {
+    const credit: CardCredit = name.toLowerCase() === "traditional" && origin
+      ? { text: `Trad. ${origin.text}`, link: { kind: origin.kind, key: origin.key, traditional: true } }
+      : shortCredit(name);
+    return { ...credit, ...(i === 0 ? { lead, ...(sep ? { sep } : {}) } : {}) };
+  });
 }
 
 function sameNames(a: string[], b: string[]): boolean {

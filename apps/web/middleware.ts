@@ -61,6 +61,6 @@ export const config = {
   // getUser(), which refreshes an expired session and, unlike server
   // components, can persist the refreshed cookies on the response.
   matcher: [
-    "/((?!$|api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!$|api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ttf)$).*)",
   ],
 };

@@ -79,6 +79,7 @@ export * from './utils/zonedDateTime';
 export * from './utils/landmarkRecordings';
 export * from './utils/enrichmentMatching';
 export * from './utils/songSubtitle';
+export * from './utils/setExport';
 export * from './utils/smallFormats';
 export * from './utils/songCreditLines';
 export * from './utils/modelCost';

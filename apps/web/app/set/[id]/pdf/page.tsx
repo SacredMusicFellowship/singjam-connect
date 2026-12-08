@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getServerSupabase, getServerUser } from "@/lib/supabase/cached";
-import { attachSongCards, cardRowText, setSongTonality, songSubtitleText } from "@singjam/core";
+import { attachSongCards, setSongExportText, setSongTonality } from "@singjam/core";
 import PDFBuilderLoader from "./PDFBuilderLoader";
 
 const getSet = cache(async (id: string) => {
@@ -30,7 +30,7 @@ export default async function SetPDFPage({ params, searchParams }: { params: Pro
     getSet(id),
     supabase
       .from("set_songs")
-      .select("song_id, position, key_note, leader_user_ids, songs(title, display_artist, byline, song_productions(productions(name)), tonality, song_recording_artists(position, youtube_url), song_composers(people(name)))")
+      .select("song_id, position, key_note, notes, leader_user_ids, songs(title, display_artist, byline, song_productions(productions(name)), tonality, song_recording_artists(position, youtube_url), song_composers(people(name)), song_lyricists(people(name)))")
       .eq("set_id", id)
       .order("position", { ascending: true }),
     user
@@ -54,7 +54,7 @@ export default async function SetPDFPage({ params, searchParams }: { params: Pro
     if (set.link_sharing === "link" && !user) redirect(`/set/${id}`);
     // "public" falls through
   }
-  // Leader assignments are collaborator-only — hide them from non-collaborator viewers.
+  // Leader assignments and set notes are collaborator-only — hide them from non-collaborator viewers.
   const isPublicViewer = !isOwner && !isCollaborator;
 
   const participantMap = new Map<string, string>();
@@ -68,22 +68,16 @@ export default async function SetPDFPage({ params, searchParams }: { params: Pro
   }
 
   let rawSongs = attachSongCards((songsRes.data ?? []) as any[], cardsRes.data).map((s: any) => {
-    const productions = (s.songs?.song_productions ?? [])
-      .map((sp: any) => sp.productions?.name)
-      .filter(Boolean) as string[];
-    const songwriters = (s.songs?.song_composers ?? [])
-      .map((sc: any) => sc.people?.name)
-      .filter(Boolean) as string[];
+    const { subtitle, songwriters } = setSongExportText({ ...s.songs, title: s.songs?.title ?? "" });
 
     return {
       song_id: s.song_id as string,
       title: (s.songs?.title ?? "") as string,
-      artist: s.songs?.card
-        ? cardRowText({ title: s.songs.title ?? "", displayArtist: s.songs.display_artist ?? null, productions, card: s.songs.card }).line || null
-        : songSubtitleText(productions, s.songs?.byline),
+      subtitle,
       key: (s.key_note ?? null) as string | null,
       tonality: s.songs ? setSongTonality(s.songs) : null,
       songwriters,
+      notes: isPublicViewer ? null : ((s.notes ?? null) as string | null),
       leaders: isPublicViewer
         ? []
         : (((s.leader_user_ids ?? []) as string[])
@@ -103,5 +97,5 @@ export default async function SetPDFPage({ params, searchParams }: { params: Pro
 
   const songs = rawSongs.map(({ song_id: _id, ...rest }, idx) => ({ position: idx + 1, ...rest }));
 
-  return <PDFBuilderLoader setName={set.name} songs={songs} />;
+  return <PDFBuilderLoader setName={set.name} songs={songs} canSeeNotes={!isPublicViewer} />;
 }

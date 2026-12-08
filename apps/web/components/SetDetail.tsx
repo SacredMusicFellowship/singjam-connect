@@ -5,9 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl } from "@singjam/core";
+import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, formatComposersLong, setSongExportText, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { formatComposers } from "@/lib/formatComposers";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import SearchInput from "@/components/SearchInput";
 import SetSongRow from "@/components/SetSongRow";
@@ -43,6 +42,8 @@ const EMPTY_KEYS = new Map<string, string>();
 // Server renders this tab has already shown. The back button replays a cached
 // render, so a render seen before means the page may be out of date.
 const seenRenders = new Set<string>();
+
+const CSV_COLUMNS_KEY = "set-csv-columns";
 
 export default function SetDetail({
   set,
@@ -130,21 +131,26 @@ export default function SetDetail({
   const [editingUgPlaylist, setEditingUgPlaylist] = useState(false);
   const [ugPlaylistInput, setUgPlaylistInput] = useState("");
   const [showCsvOptions, setShowCsvOptions] = useState(false);
-  const [csvColumns, setCsvColumns] = useState<Record<CsvColumnKey, boolean>>({
-    artist: true,
-    year: false,
-    tonality: false,
-    meter: false,
-    key: true,
-    leader: !isPublicViewer,
-    songwriters: false,
-    genres: false,
-    themes: false,
-    singjam: false,
-    youtube: false,
-    spotify: false,
-    chords: false,
+  const [csvColumns, setCsvColumns] = useState<Record<CsvColumnKey, boolean>>(() => {
+    const defaults = Object.fromEntries(CSV_COLUMN_OPTIONS.map(({ key }) => [key, false])) as Record<CsvColumnKey, boolean>;
+    return { ...defaults, subtitle: true, key: true, leader: true };
   });
+  // The columns last chosen in this browser, as the PDF builder keeps its choices.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CSV_COLUMNS_KEY) ?? "null");
+      if (saved && typeof saved === "object") {
+        setCsvColumns((prev) => Object.fromEntries(Object.keys(prev).map((k) => [k, typeof saved[k] === "boolean" ? saved[k] : prev[k as CsvColumnKey]])) as Record<CsvColumnKey, boolean>);
+      }
+    } catch {}
+  }, []);
+  function toggleCsvColumn(key: CsvColumnKey, on: boolean) {
+    setCsvColumns((prev) => {
+      const next = { ...prev, [key]: on };
+      try { localStorage.setItem(CSV_COLUMNS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }
 
   useEffect(() => {
     const token = searchParams.get("invite");
@@ -851,70 +857,47 @@ export default function SetDetail({
   }
 
   function handleCSVDownload() {
-    // Leaders are collaborator-only, so never export them for non-collaborator viewers.
-    const includeLeader = csvColumns.leader && !isPublicViewer;
-    const headers: string[] = ["#", "Title"];
-    if (csvColumns.artist)   headers.push("Artist");
-    if (csvColumns.year)     headers.push("Year");
-    if (csvColumns.tonality) headers.push("Tonality");
-    if (csvColumns.meter)    headers.push("Meter");
-    if (csvColumns.key)      headers.push("Key");
-    if (includeLeader)       headers.push("Leader");
-    if (csvColumns.songwriters) { headers.push("Composers"); headers.push("Lyricists"); }
-    if (csvColumns.genres)      headers.push("Genres");
-    if (csvColumns.themes)      headers.push("Themes");
-    if (csvColumns.singjam)     headers.push("SingJam link");
-    if (csvColumns.youtube)  headers.push("YouTube");
-    if (csvColumns.spotify)  headers.push("Spotify");
-    if (csvColumns.chords)   headers.push("Chord Chart");
+    // Leaders and notes are collaborator-only, so never export them for non-collaborator viewers.
+    const columns = CSV_COLUMN_OPTIONS.filter(({ key, collaboratorsOnly }) => csvColumns[key] && (!collaboratorsOnly || !isPublicViewer));
+    const cell = (v: string | number | null | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    // Songwriters is two spreadsheet columns, with full names: who wrote the words and who wrote the music.
+    const headers = ["#", "Title", ...columns.flatMap(({ key, label }) => (key === "songwriters" ? ["Words", "Music"] : [label]))];
 
     const rows = sortedSongs.map((s, i) => {
-      const cols: (string | number)[] = [i + 1, `"${s.songs.title.replace(/"/g, '""')}"`];
-      if (csvColumns.artist)   cols.push(`"${(s.songs.display_artist ?? "").replace(/"/g, '""')}"`);
-      if (csvColumns.year)     cols.push(s.songs.year ?? "");
-      if (csvColumns.tonality) cols.push(`"${(setSongTonality(s.songs) ?? "").replace(/"/g, '""')}"`);
-      if (csvColumns.meter)    cols.push(s.songs.meter ?? "");
-      if (csvColumns.key)      cols.push(s.key_note ?? "");
-      if (includeLeader) {
-        const leaderNames = (s.leader_user_ids ?? [])
-          .map((uid) => {
-            const p = participants.find((pt) => pt.user_id === uid);
-            return p?.display_name ?? p?.username ?? "";
-          })
-          .filter(Boolean)
-          .join("; ");
-        cols.push(`"${leaderNames.replace(/"/g, '""')}"`);
-      }
-      if (csvColumns.songwriters) {
-        const composerNames = (s.songs.song_composers ?? []).map((c) => c.people?.name).filter(Boolean) as string[];
-        const lyricistNames = (s.songs.song_lyricists ?? []).map((l) => l.people?.name).filter(Boolean) as string[];
-        const musicCultures = songTagNames(s.songs.song_tags, "culture", "music");
-        const lyricCultures = songTagNames(s.songs.song_tags, "culture", "lyrics");
-        const composerStr = formatComposers(composerNames, musicCultures);
-        const lyricistStr = formatComposers(lyricistNames, lyricCultures);
-        cols.push(`"${composerStr.replace(/"/g, '""')}"`);
-        cols.push(`"${lyricistStr.replace(/"/g, '""')}"`);
-      }
-      if (csvColumns.genres) {
-        const names = songTagNames(s.songs.song_tags, "genre").join("; ");
-        cols.push(`"${names.replace(/"/g, '""')}"`);
-      }
-      if (csvColumns.themes) {
-        const names = songTagNames(s.songs.song_tags, "theme").join("; ");
-        cols.push(`"${names.replace(/"/g, '""')}"`);
-      }
-      if (csvColumns.singjam) cols.push(s.songs.slug ? `https://singjam.org/songs/${s.songs.slug}` : "");
-      if (csvColumns.youtube) {
-        const videoId = getPrimaryYoutubeId(s.songs);
-        cols.push(videoId ? `https://www.youtube.com/watch?v=${videoId}` : "");
-      }
-      if (csvColumns.spotify) cols.push(getPrimarySpotifyUrl(s.songs) ?? "");
-      if (csvColumns.chords)  cols.push(s.songs.chord_chart_url ?? "");
-      return cols.join(",");
+      const { subtitle } = setSongExportText(s.songs);
+      const names = (rows: { people?: { name?: string | null } | null }[] | null | undefined) => (rows ?? []).map((r) => r.people?.name).filter(Boolean) as string[];
+      const words = formatComposersLong(names(s.songs.song_lyricists), songTagNames(s.songs.song_tags, "culture", "lyrics"));
+      const music = formatComposersLong(names(s.songs.song_composers), songTagNames(s.songs.song_tags, "culture", "music"));
+      const leaderNames = (s.leader_user_ids ?? [])
+        .map((uid) => {
+          const p = participants.find((pt) => pt.user_id === uid);
+          return p?.display_name ?? p?.username ?? "";
+        })
+        .filter(Boolean)
+        .join(", ");
+      const videoId = getPrimaryYoutubeId(s.songs);
+      const values: Record<Exclude<CsvColumnKey, "songwriters">, string | number | null | undefined> = {
+        subtitle,
+        key: s.key_note,
+        tonality: setSongTonality(s.songs),
+        leader: leaderNames,
+        notes: s.notes,
+        artist: s.songs.display_artist,
+        year: s.songs.year,
+        meter: s.songs.meter,
+        genres: songTagNames(s.songs.song_tags, "genre").join("; "),
+        themes: songTagNames(s.songs.song_tags, "theme").join("; "),
+        singjam: s.songs.slug ? `https://singjam.org/songs/${s.songs.slug}` : "",
+        youtube: videoId ? `https://www.youtube.com/watch?v=${videoId}` : "",
+        spotify: getPrimarySpotifyUrl(s.songs),
+        chords: s.songs.chord_chart_url,
+      };
+      return [i + 1, cell(s.songs.title), ...columns.flatMap(({ key }) => (key === "songwriters" ? [cell(words), cell(music)] : [cell(values[key])]))].join(",");
     });
 
-    const csv = [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
+    // The byte-order mark tells Excel the file is UTF-8, so "·" and accented letters survive.
+    const csv = "\uFEFF" + [headers.map(cell).join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -1523,12 +1506,12 @@ export default function SetDetail({
           <div className="hidden md:block basis-full rounded-xl border border-zinc-200 bg-white px-4 py-3 space-y-3">
             <p className="text-xs font-medium text-zinc-500">Columns to include</p>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
-              {CSV_COLUMN_OPTIONS.filter(({ key }) => key !== "leader" || !isPublicViewer).map(({ key, label }) => (
+              {CSV_COLUMN_OPTIONS.filter(({ collaboratorsOnly }) => !collaboratorsOnly || !isPublicViewer).map(({ key, label }) => (
                 <label key={key} className="flex items-center gap-1.5 text-sm text-zinc-700 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={csvColumns[key]}
-                    onChange={(e) => setCsvColumns((prev) => ({ ...prev, [key]: e.target.checked }))}
+                    onChange={(e) => toggleCsvColumn(key, e.target.checked)}
                     className="rounded border-zinc-300 accent-amber-500"
                   />
                   {label}

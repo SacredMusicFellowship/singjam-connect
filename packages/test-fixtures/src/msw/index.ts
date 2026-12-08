@@ -23,12 +23,14 @@ export const handlers: RequestHandler[] = [
   ...googleHandlers,
 ];
 
-// Local services (the Next server, local Supabase, Metro) pass through untouched.
+// Local services (the Next server, local Supabase, Metro) pass through untouched, and so do blob:
+// and data: URLs, which never leave the browser (WebKit routes them; a generated PDF is a blob).
 // 10.0.2.2 is this machine as the Android emulator sees it.
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1", "0.0.0.0", "host.docker.internal", "10.0.2.2"]);
 
 export function isLocalRequest(url: string | URL): boolean {
-  const { hostname } = new URL(url);
+  const { hostname, protocol } = new URL(url);
+  if (protocol === "blob:" || protocol === "data:") return true;
   return LOCAL_HOSTS.has(hostname) || hostname.endsWith(".localhost");
 }
 

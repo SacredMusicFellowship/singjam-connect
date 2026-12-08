@@ -1,4 +1,4 @@
-import type { SongTagRow } from "@singjam/core";
+import { SET_EXPORT_FIELDS, type SongTagRow } from "@singjam/core";
 import type { SongRowCard } from "@/components/SongRowTitle";
 export { MUSICAL_KEYS } from "@singjam/core";
 
@@ -67,20 +67,18 @@ export type SetData = {
   profiles: { display_name: string | null; last_name: string | null; username: string | null; avatar_url: string | null } | null;
 };
 
+// The PDF's fields first, in its order and with its labels, then what only a spreadsheet needs.
 export const CSV_COLUMN_OPTIONS = [
-  { key: "artist",   label: "Artist" },
-  { key: "year",     label: "Year" },
-  { key: "tonality", label: "Tonality" },
-  { key: "meter",    label: "Meter" },
-  { key: "key",      label: "Key (set)" },
-  { key: "leader",   label: "Leader" },
-  { key: "songwriters", label: "Songwriters" },
-  { key: "genres",      label: "Genres" },
-  { key: "themes",      label: "Themes" },
-  { key: "singjam",     label: "SingJam link" },
-  { key: "youtube",     label: "YouTube link" },
-  { key: "spotify",  label: "Spotify link" },
-  { key: "chords",   label: "Chord chart link" },
+  ...SET_EXPORT_FIELDS,
+  { key: "artist",      label: "Artist", collaboratorsOnly: false },
+  { key: "year",        label: "Year", collaboratorsOnly: false },
+  { key: "meter",       label: "Meter", collaboratorsOnly: false },
+  { key: "genres",      label: "Genres", collaboratorsOnly: false },
+  { key: "themes",      label: "Themes", collaboratorsOnly: false },
+  { key: "singjam",     label: "SingJam link", collaboratorsOnly: false },
+  { key: "youtube",     label: "YouTube link", collaboratorsOnly: false },
+  { key: "spotify",     label: "Spotify link", collaboratorsOnly: false },
+  { key: "chords",      label: "Chord chart link", collaboratorsOnly: false },
 ] as const;
 
 export type CsvColumnKey = typeof CSV_COLUMN_OPTIONS[number]["key"];
