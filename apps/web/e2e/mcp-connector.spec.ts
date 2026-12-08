@@ -40,16 +40,16 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   expect(tools.map((t) => t.name).sort()).toEqual([
     "add_songs_to_set", "create_set", "find_musician_matches", "get_set", "get_song", "my_jam_invites", "my_repertoire", "my_sets", "my_upcoming_jams",
     "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam", "save_to_repertoire", "search_songs",
-    "set_song_notes", "song_filter_options", "suggest_songs", "upcoming_public_jams", "update_set_song", "who_knows_songs_for_jam",
+    "set_song_notes", "song_filter_options", "suggest_songs", "upcoming_public_jams", "update_set", "update_set_song", "who_knows_songs_for_jam",
   ]);
   const writers = [
     "add_songs_to_set", "create_set", "remove_from_repertoire", "remove_song_from_set", "reorder_set", "respond_to_jam_invite", "rsvp_to_jam",
-    "save_to_repertoire", "set_song_notes", "update_set_song",
+    "save_to_repertoire", "set_song_notes", "update_set", "update_set_song",
   ];
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
   for (const tool of tools) expect(tool.annotations?.title, tool.name).toBe(tool.title);
   // Tools that delete or overwrite what the member already has are marked destructive (OpenAI's review checks this).
-  const destructive = ["remove_from_repertoire", "remove_song_from_set", "rsvp_to_jam", "save_to_repertoire", "set_song_notes", "update_set_song"];
+  const destructive = ["remove_from_repertoire", "remove_song_from_set", "rsvp_to_jam", "save_to_repertoire", "set_song_notes", "update_set", "update_set_song"];
   for (const tool of tools) expect(tool.annotations?.destructiveHint, tool.name).toBe(destructive.includes(tool.name));
   // Directory rule: tool descriptions say what the tool does, never how the model should behave or which other tool to call.
   const toolNames = tools.map((t) => t.name);
@@ -60,9 +60,14 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   }
 
   const repertoire = await call(client, "my_repertoire");
-  expect(repertoire.count).toBe(2);
+  expect(repertoire).toMatchObject({ total_count: 2, offset: 0, has_more: false });
   expect(repertoire.songs.map((s: { title: string }) => s.title).sort()).toEqual([first.title, second.title].sort());
   expect(repertoire.songs.find((s: { title: string }) => s.title === first.title)).toMatchObject({ confidence: "lead", your_key: "G" });
+  const firstPage = await call(client, "my_repertoire", { limit: 1 });
+  const secondPage = await call(client, "my_repertoire", { limit: 1, offset: 1 });
+  expect(firstPage).toMatchObject({ total_count: 2, has_more: true });
+  expect(secondPage).toMatchObject({ total_count: 2, has_more: false });
+  expect([...firstPage.songs, ...secondPage.songs].map((s: { song_id: string }) => s.song_id)).toEqual(repertoire.songs.map((s: { song_id: string }) => s.song_id));
 
   const { jams } = await call(client, "my_upcoming_jams");
   expect(jams).toHaveLength(1);
@@ -226,6 +231,11 @@ test("an assistant makes a set, fills and reorders it, and can't edit sets or ja
     expect((await call(client, "update_set_song", { set_id: setId, song_id: a.id, key: "H" })).error).toContain("isn't a key");
     expect((await call(client, "get_set", { set_id: setId })).songs.find((s: { song_id: string }) => s.song_id === a.id)).toMatchObject({ played: false, key: null, notes: "Slow verse" });
 
+    expect(await call(client, "update_set", { set_id: setId, name: "  Renamed Set  ", description: "For Friday" })).toMatchObject({ name: "Renamed Set", description: "For Friday" });
+    expect(await call(client, "update_set", { set_id: setId, description: null })).toMatchObject({ name: "Renamed Set", description: null });
+    expect((await admin.from("sets").select("name, description").eq("id", setId).single()).data).toEqual({ name: "Renamed Set", description: null });
+    expect((await call(client, "update_set", { set_id: setId })).error).toContain("Give a new name");
+
     expect(await call(client, "remove_song_from_set", { set_id: setId, song_id: b.id })).toMatchObject({ removed: b.id });
     expect((await setSongs(setId)).data!.map((r) => r.song_id)).toEqual([a.id]);
 
@@ -233,6 +243,8 @@ test("an assistant makes a set, fills and reorders it, and can't edit sets or ja
     await admin.from("set_songs").insert({ set_id: viewerSet!.id, song_id: a.id, position: 0, added_by_user_id: host.profile.id });
     expect((await call(client, "update_set_song", { set_id: viewerSet!.id, song_id: a.id, played: true })).error).toContain("owner and co-owners");
     expect((await admin.from("set_songs").select("played").eq("set_id", viewerSet!.id).single()).data!.played).toBe(false);
+    expect((await call(client, "update_set", { set_id: viewerSet!.id, name: "Hijacked" })).error).toContain("owner and co-owners");
+    expect((await admin.from("sets").select("name").eq("id", viewerSet!.id).single()).data!.name).toBe("Connector Viewer Set");
     await admin.from("set_songs").delete().eq("set_id", viewerSet!.id);
     expect((await setSongs(viewerSet!.id)).data).toEqual([]);
 

@@ -70,15 +70,21 @@ export async function myUpcomingJams(db: Db, userId: string, siteUrl: string) {
   };
 }
 
-export async function myRepertoire(db: Db, siteUrl: string) {
+export async function myRepertoire(db: Db, siteUrl: string, limit: number, offset: number) {
   const { data, error } = await db.rpc("my_repertoire");
   if (error) fail("your repertoire", error);
   type Row = {
     title: string; slug: string | null; song_id: string; byline: string | null; display_artist: string | null; confidence: string | null; key_note: string | null;
-    genres: string[] | null; vibe: string | null; tonality: string | null; meter: string | null; themes: string[] | null; languages: string[] | null; year: number | null;
+    genres: string[] | null; vibe: string | null; year: number | null;
   };
-  const songs = ((data ?? []) as Row[])
-    .map((s) => ({
+  const rows = ((data ?? []) as Row[]).sort((a, b) => a.title.localeCompare(b.title) || a.song_id.localeCompare(b.song_id));
+  const page = rows.slice(offset, offset + limit);
+  return {
+    total_count: rows.length,
+    limit,
+    offset,
+    has_more: offset + page.length < rows.length,
+    songs: page.map((s) => ({
       song_id: s.song_id,
       title: s.title,
       by: s.byline ?? s.display_artist,
@@ -86,15 +92,10 @@ export async function myRepertoire(db: Db, siteUrl: string) {
       your_key: s.key_note,
       genres: s.genres ?? [],
       vibe: s.vibe,
-      tonality: s.tonality,
-      meter: s.meter,
-      themes: s.themes ?? [],
-      languages: s.languages ?? [],
       year: s.year,
       url: `${siteUrl}/songs/${s.slug ?? s.song_id}`,
-    }))
-    .sort((a, b) => a.title.localeCompare(b.title));
-  return { count: songs.length, songs };
+    })),
+  };
 }
 
 export async function getSet(db: Db, setId: string, siteUrl: string) {

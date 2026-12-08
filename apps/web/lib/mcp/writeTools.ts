@@ -261,6 +261,20 @@ export async function updateSetSong(
   return { set: access.set.name, song_id: row.song_id, title: row.songs?.title ?? null, key: row.key_note, notes: row.notes, played: !!row.played };
 }
 
+export async function updateSet(admin: Db, userId: string, setId: string, input: { name?: string; description?: string | null }, siteUrl: string) {
+  const access = await setRole(admin, setId, userId);
+  if (!access) return { error: NO_SET };
+  if (!canManageSet(access.isOwner, access.role)) return { error: "Only the set's owner and co-owners can rename it or change its description." };
+  if (input.name === undefined && input.description === undefined) return { error: "Give a new name or description." };
+
+  const changes: { name?: string; description?: string | null; updated_at: string } = { updated_at: new Date().toISOString() };
+  if (input.name !== undefined) changes.name = input.name.trim();
+  if (input.description !== undefined) changes.description = input.description?.trim() || null;
+  const { data, error } = await admin.from("sets").update(changes).eq("id", setId).select("id, short_code, name, description").single();
+  if (error) fail("save the set", error);
+  return { set_id: data.id, name: data.name, description: data.description, url: `${siteUrl}${setPath(data)}` };
+}
+
 export async function reorderSet(admin: Db, userId: string, setId: string, songIds: string[]) {
   const access = await setRole(admin, setId, userId);
   if (!access) return { error: NO_SET };
