@@ -9,7 +9,7 @@ import { MAX_PAGE, searchCatalog, songFilterOptions, TAG_FILTERS, type TagFilter
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const changes = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const removes = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
-const songId = z.string().uuid().describe("A song_id from search_songs, get_song or another tool");
+const songId = z.string().uuid().describe("The song's id");
 const nameList = z.array(z.string().trim().min(1).max(120)).max(30).optional();
 
 function asResult(value: unknown) {
@@ -28,7 +28,10 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         "You can't invite people to jams or message them: give the member the musician's SingJam link instead. " +
         "Only songs already on SingJam can be added: find them with search_songs first. You can't add new songs to SingJam; point the member to the site for that. " +
         "Confirm with the member before removing songs or saying they're not going. " +
-        "SingJam doesn't store lyrics: link to a song's page instead of quoting words.",
+        "SingJam doesn't store lyrics: link to a song's page instead of quoting words. " +
+        "Ids come from the other tools: a jam_id from my_upcoming_jams, upcoming_public_jams or my_jam_invites; a set_id from my_sets, my_upcoming_jams or create_set; a song_id from search_songs, get_set, my_repertoire or another song list. " +
+        "To make a set, call create_set, then add_songs_to_set. To suggest a set list for a jam, who_knows_songs_for_jam shows which songs the people going know. " +
+        "For exact search_songs filter values, and for counts across the library (how many songs, the most common genres), use song_filter_options or search_songs' total_count rather than paging through every song.",
     },
   );
 
@@ -56,7 +59,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     "get_set",
     {
       title: "Get a set",
-      description: "The songs in a set, in order, with each song's key and notes. Use a set_id from my_sets or my_upcoming_jams.",
+      description: "The songs in a set, in order, with each song's key and notes.",
       inputSchema: { set_id: z.string().uuid().describe("The set's id") },
       annotations: { ...readOnly, title: "Get a set" },
     },
@@ -69,8 +72,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Who going knows which songs",
       description:
         "For a jam, the songs the most people going know, most first, with who can lead and who can support each one, whether the member knows it, and whether it's already in the jam's set. " +
-        "Counts and names cover only people going; whether the member knows a song comes from their own repertoire, even before they say they're going. " +
-        "Use it to suggest a set list. Use the jam_id from my_upcoming_jams.",
+        "Counts and names cover only people going; whether the member knows a song comes from their own repertoire, even before they say they're going.",
       inputSchema: {
         jam_id: z.string().uuid().describe("The jam's id"),
         limit: z.number().int().min(1).max(200).default(50).describe("How many songs to return"),
@@ -95,8 +97,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "Get a song",
       description:
-        "A song's details: credits, first line, year, tonality, meter, vibe, tags, notes, links to recordings and charts, how many members know it, and whether the member knows it, in what key, and their own notes. " +
-        "Pass a song_id from another tool, or the song's SingJam address.",
+        "A song's details: credits, first line, year, tonality, meter, vibe, tags, notes, links to recordings and charts, how many members know it, and whether the member knows it, in what key, and their own notes.",
       inputSchema: { song: z.string().trim().min(1).max(300).describe("The song's id, its slug, or its singjam.org/songs/ address") },
       annotations: { ...readOnly, title: "Get a song" },
     },
@@ -135,9 +136,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       description:
         "Search and filter the whole SingJam song library. Give a query to search titles, first lines, artists, composers, tunes and tags, filters to narrow the library, or both; with neither it lists every song. " +
         "Within one filter, songs match any of the values; across filters, they must match all of them. Tag filters also match narrower kinds (Folk finds kinds of folk). " +
-        "Get the exact filter values, and how many songs have each, from song_filter_options. " +
-        "Results come a page at a time: total_count says how many songs match, and has_more says to call again with offset + limit for the next page. " +
-        "For counts (how many songs, the most common genres), use total_count or song_filter_options rather than paging through everything.",
+        "Results come a page at a time: total_count is how many songs match, and has_more is true when there's another page at offset + limit.",
       inputSchema: {
         query: z.string().trim().max(200).optional().describe("What to search for. Leave out to browse by filters, or to list every song"),
         ...Object.fromEntries(
@@ -167,8 +166,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "Song library filters and counts",
       description:
-        "How many songs SingJam has, and every value search_songs can filter by (genres, themes, forms, cultures, communities, languages, occasions, modes, rhythms, vibes, tonalities, meters), each with how many songs have it, most first. " +
-        "Use it to find exact filter values and to answer questions about the library as a whole.",
+        "How many songs SingJam has, and every value the song library can be filtered by (genres, themes, forms, cultures, communities, languages, occasions, modes, rhythms, vibes, tonalities, meters), each with how many songs have it, most first.",
       annotations: { ...readOnly, title: "Song library filters and counts" },
     },
     async () => asResult(await songFilterOptions(db)),
@@ -180,7 +178,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Add to or update my repertoire",
       description:
         `Adds songs that are already on SingJam to the member's repertoire, or changes how well they know them (lead, support or learn) and their key. Up to ${MAX_SONGS_PER_CALL} songs a call. ` +
-        "Find each song with search_songs first. This can't create new songs.",
+        "This can't create new songs.",
       inputSchema: {
         songs: z.array(z.object({
           song_id: songId,
@@ -197,7 +195,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     "remove_from_repertoire",
     {
       title: "Remove from my repertoire",
-      description: `Removes songs from the member's repertoire, with their notes on them. Up to ${MAX_SONGS_PER_CALL} songs a call. Confirm with the member first.`,
+      description: `Removes songs from the member's repertoire, with their notes on them. Up to ${MAX_SONGS_PER_CALL} songs a call.`,
       inputSchema: { song_ids: z.array(songId).min(1).max(MAX_SONGS_PER_CALL) },
       annotations: { ...removes, title: "Remove from my repertoire" },
     },
@@ -221,9 +219,9 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "RSVP to a jam",
       description:
         "Says the member is going to a jam, or no longer going. Works for free jams; for a ticketed event it returns the ticket page instead. " +
-        "The host is told, as when RSVPing on the site. Confirm with the member before saying they're not going.",
+        "The host is told, as when RSVPing on the site.",
       inputSchema: {
-        jam_id: z.string().uuid().describe("A jam_id from my_upcoming_jams, upcoming_public_jams or my_jam_invites"),
+        jam_id: z.string().uuid().describe("The jam's id"),
         going: z.boolean().describe("true: going; false: not going any more"),
       },
       annotations: { ...removes, title: "RSVP to a jam" },
@@ -246,7 +244,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "Answer a jam invite",
       description: "Accepts or declines the member's invite to a jam. Accepting RSVPs them. Whoever invited them is told, as on the site.",
-      inputSchema: { jam_id: z.string().uuid().describe("A jam_id from my_jam_invites"), accept: z.boolean() },
+      inputSchema: { jam_id: z.string().uuid().describe("The jam's id"), accept: z.boolean().describe("true: accept; false: decline") },
       annotations: { ...changes, title: "Answer a jam invite" },
     },
     async ({ jam_id, accept }) => asResult(await respondToJamInvite(admin, userId, jam_id, accept)),
@@ -257,12 +255,11 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "Create a set",
       description:
-        "Creates a new, empty set owned by the member. Give a jam_id to make it that jam's set list: only for a jam the member runs, and a jam has one set list. " +
-        "Then add songs with add_songs_to_set.",
+        "Creates a new, empty set owned by the member. Give a jam_id to make it that jam's set list: only for a jam the member runs, and a jam has one set list.",
       inputSchema: {
         name: z.string().trim().min(1).max(120).describe("The set's name"),
         description: z.string().max(1000).optional(),
-        jam_id: z.string().uuid().optional().describe("A jam_id from my_upcoming_jams, to make this the jam's set list"),
+        jam_id: z.string().uuid().optional().describe("The id of a jam the member runs, to make this its set list"),
       },
       annotations: { ...changes, idempotentHint: false, title: "Create a set" },
     },
@@ -275,7 +272,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Add songs to a set",
       description: `Adds songs that are already on SingJam to the end of a set the member owns or can edit. Up to ${MAX_SONGS_PER_CALL} songs a call; songs already in the set are skipped. This can't create new songs.`,
       inputSchema: {
-        set_id: z.string().uuid().describe("A set_id from my_sets, my_upcoming_jams or create_set"),
+        set_id: z.string().uuid().describe("The set's id"),
         song_ids: z.array(songId).min(1).max(MAX_SONGS_PER_CALL),
       },
       annotations: { ...changes, title: "Add songs to a set" },
@@ -287,8 +284,8 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     "remove_song_from_set",
     {
       title: "Remove a song from a set",
-      description: "Removes one song from a set. Owners and co-owners can remove any song; editors only the songs they added. Confirm with the member first.",
-      inputSchema: { set_id: z.string().uuid(), song_id: songId },
+      description: "Removes one song from a set. Owners and co-owners can remove any song; editors only the songs they added.",
+      inputSchema: { set_id: z.string().uuid().describe("The set's id"), song_id: songId },
       annotations: { ...removes, title: "Remove a song from a set" },
     },
     async ({ set_id, song_id }) => asResult(await removeSongFromSet(admin, userId, set_id, song_id)),
@@ -300,9 +297,9 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Change a song in a set",
       description:
         "Changes one song in a set: mark it played (or not), set its key, or replace its set notes. Give only what changes. " +
-        "Owners and co-owners only. Use a set_id from my_sets and a song_id from get_set.",
+        "Owners and co-owners only.",
       inputSchema: {
-        set_id: z.string().uuid(),
+        set_id: z.string().uuid().describe("The set's id"),
         song_id: songId,
         played: z.boolean().optional().describe("true: played; false: not played yet"),
         key: z.string().nullable().optional().describe("The set's key for the song, like G or Bb; null clears it"),
@@ -318,8 +315,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "Musicians who share my songs",
       description:
-        "Members who know the most of the same songs as the member, most first, as on SingJam's Find jammers page: their name, neighborhood, singing, instruments, how many songs they share and some of them, shared genres, and a link to their profile. " +
-        "You can't invite or message them; give the member the profile link.",
+        "Members who know the most of the same songs as the member, most first, as on SingJam's Find jammers page: their name, neighborhood, singing, instruments, how many songs they share and some of them, shared genres, and a link to their profile. SingJam can't invite or message them from here.",
       inputSchema: { limit: z.number().int().min(1).max(30).default(15).describe("How many musicians to return") },
       annotations: { ...readOnly, title: "Musicians who share my songs" },
     },
@@ -331,7 +327,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "Reorder a set",
       description: "Puts a set's songs in a new order: list the song_ids in the order wanted. Songs left out keep their order after the ones listed. Owners and co-owners only.",
-      inputSchema: { set_id: z.string().uuid(), song_ids: z.array(songId).min(1).max(500) },
+      inputSchema: { set_id: z.string().uuid().describe("The set's id"), song_ids: z.array(songId).min(1).max(500) },
       annotations: { ...changes, title: "Reorder a set" },
     },
     async ({ set_id, song_ids }) => asResult(await reorderSet(admin, userId, set_id, song_ids)),

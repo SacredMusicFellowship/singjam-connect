@@ -48,6 +48,13 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   ];
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
   for (const tool of tools) expect(tool.annotations?.title, tool.name).toBe(tool.title);
+  // Directory rule: tool descriptions say what the tool does, never how the model should behave or which other tool to call.
+  const toolNames = tools.map((t) => t.name);
+  for (const tool of tools) {
+    const text = [tool.description ?? "", ...Object.values((tool.inputSchema?.properties ?? {}) as Record<string, { description?: string }>).map((p) => p.description ?? "")].join(" ");
+    expect(toolNames.filter((n) => n !== tool.name && text.includes(n)), tool.name).toEqual([]);
+    expect(text, tool.name).not.toMatch(/confirm with|use it to|give the member|\bthen (call|add)|with search_songs/i);
+  }
 
   const repertoire = await call(client, "my_repertoire");
   expect(repertoire.count).toBe(2);
