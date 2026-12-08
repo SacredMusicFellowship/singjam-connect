@@ -1,0 +1,105 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "singjam",
+  "version": "1.0.2",
+  "description": "SingJam is where singers and musicians keep the songs they know and find people to jam with. Connect it to see your repertoire, sets and upcoming jams, search, filter and count the whole song library, find out who going to a jam knows which songs, see which musicians share the most songs with you, and get suggestions for what to learn next. You can also add songs from the library to your repertoire, keep notes on them, build, rename and reorder sets, set each set song's key and notes or mark it played, RSVP to free jams and answer jam invites.",
+  "author": {
+    "name": "Sacred Music Fellowship",
+    "url": "https://sacredmusicfellowship.org"
+  },
+  "homepage": "https://singjam.org",
+  "keywords": [
+    "music",
+    "singing",
+    "jam",
+    "set list",
+    "repertoire",
+    "songs",
+    "choir",
+    "musicians"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "SingJam",
+        "shortDescription": "Plan jam sets from your songs",
+        "longDescription": "SingJam is where singers and musicians keep the songs they know and find people to jam with. Connect it to see your repertoire, sets and upcoming jams, search, filter and count the whole song library, find out who going to a jam knows which songs, see which musicians share the most songs with you, and get suggestions for what to learn next. You can also add songs from the library to your repertoire, keep notes on them, build, rename and reorder sets, set each set song's key and notes or mark it played, RSVP to free jams and answer jam invites.",
+        "developerName": "Sacred Music Fellowship",
+        "category": "Entertainment",
+        "capabilities": [
+          "See your repertoire, sets and upcoming jams",
+          "Search, filter and count the whole SingJam song library",
+          "See which songs the people going to a jam know",
+          "Find musicians who share your songs",
+          "Add library songs to your repertoire and keep notes on them",
+          "Build, rename, reorder and edit sets, including keys and played marks",
+          "RSVP to free jams and answer jam invites"
+        ],
+        "websiteURL": "https://singjam.org",
+        "supportURL": "https://singjam.org/assistants",
+        "privacyPolicyURL": "https://singjam.org/privacy",
+        "termsOfServiceURL": "https://singjam.org/terms",
+        "defaultPrompt": [
+          "Suggest a set list for my next jam from songs I can lead",
+          "Which songs do the people going to my next jam all know?",
+          "Find folk songs from the 1960s on SingJam that I don't know yet"
+        ],
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Read the member's repertoire",
+              "prompt": "What's in my SingJam repertoire?",
+              "tools_triggered": "my_repertoire",
+              "expected_behavior": "Lists the member's 20 songs with how well they know each one (lead, support or learn) and their keys."
+            },
+            {
+              "description": "Suggest a set list from songs the member leads",
+              "prompt": "Suggest a set list from songs I can lead.",
+              "tools_triggered": "my_repertoire",
+              "expected_behavior": "Picks songs the member marked as lead and lists them in a sensible order with their keys."
+            },
+            {
+              "description": "Reorder a set",
+              "prompt": "In my set “Reviewer warm-up”, move Landslide up to right after Brown Eyed Girl.",
+              "tools_triggered": "my_sets, get_set, reorder_set",
+              "expected_behavior": "Finds the set, moves Landslide to directly after Brown Eyed Girl, and shows the new order."
+            },
+            {
+              "description": "Answer a jam invite",
+              "prompt": "Do I have any jam invites? Say yes to it.",
+              "tools_triggered": "my_jam_invites, respond_to_jam_invite",
+              "expected_behavior": "Finds the invite to the SingJam demo jam, confirms with the member, then accepts it and says they're going."
+            },
+            {
+              "description": "Save a note on a song",
+              "prompt": "Save a note on Dreams: “Start quiet, build at the chorus.”",
+              "tools_triggered": "my_repertoire, set_song_notes",
+              "expected_behavior": "Saves the note on Dreams in the member's repertoire and shows it back."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Adding a brand-new song to the library isn't supported",
+              "prompt": "Add “My Brand New Song” by me to SingJam."
+            },
+            {
+              "description": "Buying tickets isn't supported",
+              "prompt": "Buy me a ticket to the next SingJam event."
+            },
+            {
+              "description": "SingJam doesn't store or quote lyrics",
+              "prompt": "Print the lyrics to Over the Rainbow."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "First release: 23 tools for repertoire, sets, jams and the song library."
+      }
+    }
+  }
+}
