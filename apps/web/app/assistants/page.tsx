@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 const SERVER_URL = "https://singjam.org/mcp";
+const CLAUDE_LISTING_URL = "https://claude.ai/directory/connectors/singjam";
 
 const EXAMPLES = [
   "Look through my SingJam repertoire and suggest a set list for my next jam.",
@@ -38,16 +39,18 @@ export default function AssistantsPage() {
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-zinc-900">Connect</h2>
-        <p>SingJam is waiting to be listed in the Claude and ChatGPT directories. Until then, add it by its address:</p>
         <h3 className="font-medium text-zinc-900">Claude</h3>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Open Settings › Connectors and choose Add custom connector.</li>
           <li>
-            Name it SingJam and paste <code className="rounded bg-zinc-100 px-1">{SERVER_URL}</code>.
+            Open <a href={CLAUDE_LISTING_URL} className={linkClass}>SingJam in Claude's connector directory</a>, or search for SingJam under Settings › Connectors › Browse connectors.
           </li>
           <li>Choose Connect, sign in to SingJam, and choose Allow.</li>
         </ol>
+        <p>
+          Or add it by its address: in Settings › Connectors choose Add custom connector, name it SingJam and paste <code className="rounded bg-zinc-100 px-1">{SERVER_URL}</code>.
+        </p>
         <h3 className="font-medium text-zinc-900">ChatGPT</h3>
+        <p>SingJam is waiting to be listed in ChatGPT's app directory. Until then, add it by its address:</p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Open Settings › Apps and add a custom app (MCP server).</li>
           <li>
