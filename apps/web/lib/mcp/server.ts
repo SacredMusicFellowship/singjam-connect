@@ -8,7 +8,7 @@ import { MAX_PAGE, searchCatalog, songFilterOptions, TAG_FILTERS, type TagFilter
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const changes = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
-const removes = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
+const destructive = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
 const songId = z.string().uuid().describe("The song's id");
 const nameList = z.array(z.string().trim().min(1).max(120)).max(30).optional();
 
@@ -186,7 +186,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
           key: z.string().nullable().optional().describe("The member's key, like G or Bb. Leave out to keep the saved one; null clears it"),
         })).min(1).max(MAX_SONGS_PER_CALL),
       },
-      annotations: { ...changes, title: "Add to or update my repertoire" },
+      annotations: { ...destructive, title: "Add to or update my repertoire" },
     },
     async ({ songs }) => asResult(await saveToRepertoire(db, admin, userId, songs, siteUrl)),
   );
@@ -197,7 +197,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Remove from my repertoire",
       description: `Removes songs from the member's repertoire, with their notes on them. Up to ${MAX_SONGS_PER_CALL} songs a call.`,
       inputSchema: { song_ids: z.array(songId).min(1).max(MAX_SONGS_PER_CALL) },
-      annotations: { ...removes, title: "Remove from my repertoire" },
+      annotations: { ...destructive, title: "Remove from my repertoire" },
     },
     async ({ song_ids }) => asResult(await removeFromRepertoire(admin, userId, song_ids)),
   );
@@ -208,7 +208,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Save my notes on a song",
       description: "Replaces the member's private notes on a song in their repertoire. Only they see them. An empty text deletes the notes.",
       inputSchema: { song_id: songId, notes: z.string().max(4000).describe("The whole note, up to 2000 characters") },
-      annotations: { ...changes, title: "Save my notes on a song" },
+      annotations: { ...destructive, title: "Save my notes on a song" },
     },
     async ({ song_id, notes }) => asResult(await setSongNotes(db, admin, userId, song_id, notes)),
   );
@@ -224,7 +224,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         jam_id: z.string().uuid().describe("The jam's id"),
         going: z.boolean().describe("true: going; false: not going any more"),
       },
-      annotations: { ...removes, title: "RSVP to a jam" },
+      annotations: { ...destructive, title: "RSVP to a jam" },
     },
     async ({ jam_id, going }) => asResult(await setJamRsvp(db, admin, userId, jam_id, going, siteUrl)),
   );
@@ -286,7 +286,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Remove a song from a set",
       description: "Removes one song from a set. Owners and co-owners can remove any song; editors only the songs they added.",
       inputSchema: { set_id: z.string().uuid().describe("The set's id"), song_id: songId },
-      annotations: { ...removes, title: "Remove a song from a set" },
+      annotations: { ...destructive, title: "Remove a song from a set" },
     },
     async ({ set_id, song_id }) => asResult(await removeSongFromSet(admin, userId, set_id, song_id)),
   );
@@ -305,7 +305,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         key: z.string().nullable().optional().describe("The set's key for the song, like G or Bb; null clears it"),
         notes: z.string().max(1000).nullable().optional().describe(`The whole set note, up to ${SET_SONG_NOTE_MAX} characters; null or empty clears it`),
       },
-      annotations: { ...changes, title: "Change a song in a set" },
+      annotations: { ...destructive, title: "Change a song in a set" },
     },
     async ({ set_id, song_id, ...input }) => asResult(await updateSetSong(admin, userId, set_id, song_id, input)),
   );
