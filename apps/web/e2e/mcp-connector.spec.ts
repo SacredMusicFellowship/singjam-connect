@@ -47,6 +47,7 @@ test("an assistant reads the member's repertoire, next jam and its set through t
     "save_to_repertoire", "set_song_notes", "update_set_song",
   ];
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
+  for (const tool of tools) expect(tool.annotations?.title, tool.name).toBe(tool.title);
 
   const repertoire = await call(client, "my_repertoire");
   expect(repertoire.count).toBe(2);

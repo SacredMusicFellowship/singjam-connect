@@ -37,7 +37,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "My upcoming jams",
       description: `The jams the member is hosting, co-hosting, going to or waitlisted for in the next 60 days, soonest first, with how many are going and the jam's set if it has one.`,
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "My upcoming jams" },
     },
     async () => asResult(await myUpcomingJams(db, userId, siteUrl)),
   );
@@ -47,7 +47,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "My repertoire",
       description: "Every song in the member's repertoire with their confidence (how well they know it), their key, and the song's genres, vibe, tonality, meter, themes and languages.",
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "My repertoire" },
     },
     async () => asResult(await myRepertoire(db, siteUrl)),
   );
@@ -58,7 +58,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Get a set",
       description: "The songs in a set, in order, with each song's key and notes. Use a set_id from my_sets or my_upcoming_jams.",
       inputSchema: { set_id: z.string().uuid().describe("The set's id") },
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Get a set" },
     },
     async ({ set_id }) => asResult(await getSet(db, set_id, siteUrl)),
   );
@@ -75,7 +75,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         jam_id: z.string().uuid().describe("The jam's id"),
         limit: z.number().int().min(1).max(200).default(50).describe("How many songs to return"),
       },
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Who going knows which songs" },
     },
     async ({ jam_id, limit }) => asResult(await whoKnowsSongsForJam(db, jam_id, limit, siteUrl)),
   );
@@ -85,7 +85,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "My sets",
       description: "The sets the member owns or was invited to work on, newest first, with their role in each (owner, co-owner, editor or viewer) and the jam each is for.",
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "My sets" },
     },
     async () => asResult(await mySets(db, userId, siteUrl)),
   );
@@ -98,7 +98,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         "A song's details: credits, first line, year, tonality, meter, vibe, tags, notes, links to recordings and charts, how many members know it, and whether the member knows it, in what key, and their own notes. " +
         "Pass a song_id from another tool, or the song's SingJam address.",
       inputSchema: { song: z.string().trim().min(1).max(300).describe("The song's id, its slug, or its singjam.org/songs/ address") },
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Get a song" },
     },
     async ({ song }) => asResult(await getSong(db, userId, song, siteUrl)),
   );
@@ -109,7 +109,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Upcoming public jams and events",
       description: "Official events and community jams anyone can join, soonest first, with how many are going, whether they're ticketed (and the lowest price), and the member's RSVP if they have one.",
       inputSchema: { days: z.number().int().min(1).max(180).default(60).describe("How many days ahead to look") },
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Upcoming public jams and events" },
     },
     async ({ days }) => asResult(await upcomingPublicJams(db, userId, days, siteUrl)),
   );
@@ -123,7 +123,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         limit: z.number().int().min(1).max(50).default(20).describe("How many songs to return"),
         offset: z.number().int().min(0).max(1000).default(0).describe("How many to skip, for the next page"),
       },
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Songs to learn next" },
     },
     async ({ limit, offset }) => asResult(await suggestSongs(db, userId, limit, offset, siteUrl)),
   );
@@ -157,7 +157,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         limit: z.number().int().min(1).max(MAX_PAGE).default(25).describe("Songs per page"),
         offset: z.number().int().min(0).max(100000).default(0).describe("How many to skip, for the next page"),
       },
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Search songs" },
     },
     async (input) => asResult(await searchCatalog(db, userId, input, siteUrl)),
   );
@@ -169,7 +169,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       description:
         "How many songs SingJam has, and every value search_songs can filter by (genres, themes, forms, cultures, communities, languages, occasions, modes, rhythms, vibes, tonalities, meters), each with how many songs have it, most first. " +
         "Use it to find exact filter values and to answer questions about the library as a whole.",
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Song library filters and counts" },
     },
     async () => asResult(await songFilterOptions(db)),
   );
@@ -188,7 +188,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
           key: z.string().nullable().optional().describe("The member's key, like G or Bb. Leave out to keep the saved one; null clears it"),
         })).min(1).max(MAX_SONGS_PER_CALL),
       },
-      annotations: changes,
+      annotations: { ...changes, title: "Add to or update my repertoire" },
     },
     async ({ songs }) => asResult(await saveToRepertoire(db, admin, userId, songs, siteUrl)),
   );
@@ -199,7 +199,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Remove from my repertoire",
       description: `Removes songs from the member's repertoire, with their notes on them. Up to ${MAX_SONGS_PER_CALL} songs a call. Confirm with the member first.`,
       inputSchema: { song_ids: z.array(songId).min(1).max(MAX_SONGS_PER_CALL) },
-      annotations: removes,
+      annotations: { ...removes, title: "Remove from my repertoire" },
     },
     async ({ song_ids }) => asResult(await removeFromRepertoire(admin, userId, song_ids)),
   );
@@ -210,7 +210,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Save my notes on a song",
       description: "Replaces the member's private notes on a song in their repertoire. Only they see them. An empty text deletes the notes.",
       inputSchema: { song_id: songId, notes: z.string().max(4000).describe("The whole note, up to 2000 characters") },
-      annotations: changes,
+      annotations: { ...changes, title: "Save my notes on a song" },
     },
     async ({ song_id, notes }) => asResult(await setSongNotes(db, admin, userId, song_id, notes)),
   );
@@ -226,7 +226,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         jam_id: z.string().uuid().describe("A jam_id from my_upcoming_jams, upcoming_public_jams or my_jam_invites"),
         going: z.boolean().describe("true: going; false: not going any more"),
       },
-      annotations: removes,
+      annotations: { ...removes, title: "RSVP to a jam" },
     },
     async ({ jam_id, going }) => asResult(await setJamRsvp(db, admin, userId, jam_id, going, siteUrl)),
   );
@@ -236,7 +236,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     {
       title: "My jam invites",
       description: "Invites to upcoming jams the member hasn't answered yet, newest first, with who invited them.",
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "My jam invites" },
     },
     async () => asResult(await myJamInvites(admin, userId, siteUrl)),
   );
@@ -247,7 +247,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Answer a jam invite",
       description: "Accepts or declines the member's invite to a jam. Accepting RSVPs them. Whoever invited them is told, as on the site.",
       inputSchema: { jam_id: z.string().uuid().describe("A jam_id from my_jam_invites"), accept: z.boolean() },
-      annotations: changes,
+      annotations: { ...changes, title: "Answer a jam invite" },
     },
     async ({ jam_id, accept }) => asResult(await respondToJamInvite(admin, userId, jam_id, accept)),
   );
@@ -264,7 +264,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         description: z.string().max(1000).optional(),
         jam_id: z.string().uuid().optional().describe("A jam_id from my_upcoming_jams, to make this the jam's set list"),
       },
-      annotations: { ...changes, idempotentHint: false },
+      annotations: { ...changes, idempotentHint: false, title: "Create a set" },
     },
     async (input) => asResult(await createSetFor(admin, userId, input, siteUrl)),
   );
@@ -278,7 +278,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         set_id: z.string().uuid().describe("A set_id from my_sets, my_upcoming_jams or create_set"),
         song_ids: z.array(songId).min(1).max(MAX_SONGS_PER_CALL),
       },
-      annotations: changes,
+      annotations: { ...changes, title: "Add songs to a set" },
     },
     async ({ set_id, song_ids }) => asResult(await addSongsToSet(db, admin, userId, set_id, song_ids, siteUrl)),
   );
@@ -289,7 +289,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Remove a song from a set",
       description: "Removes one song from a set. Owners and co-owners can remove any song; editors only the songs they added. Confirm with the member first.",
       inputSchema: { set_id: z.string().uuid(), song_id: songId },
-      annotations: removes,
+      annotations: { ...removes, title: "Remove a song from a set" },
     },
     async ({ set_id, song_id }) => asResult(await removeSongFromSet(admin, userId, set_id, song_id)),
   );
@@ -308,7 +308,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         key: z.string().nullable().optional().describe("The set's key for the song, like G or Bb; null clears it"),
         notes: z.string().max(1000).nullable().optional().describe(`The whole set note, up to ${SET_SONG_NOTE_MAX} characters; null or empty clears it`),
       },
-      annotations: changes,
+      annotations: { ...changes, title: "Change a song in a set" },
     },
     async ({ set_id, song_id, ...input }) => asResult(await updateSetSong(admin, userId, set_id, song_id, input)),
   );
@@ -321,7 +321,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         "Members who know the most of the same songs as the member, most first, as on SingJam's Find jammers page: their name, neighborhood, singing, instruments, how many songs they share and some of them, shared genres, and a link to their profile. " +
         "You can't invite or message them; give the member the profile link.",
       inputSchema: { limit: z.number().int().min(1).max(30).default(15).describe("How many musicians to return") },
-      annotations: readOnly,
+      annotations: { ...readOnly, title: "Musicians who share my songs" },
     },
     async ({ limit }) => asResult(await findMusicianMatches(db, userId, limit, siteUrl)),
   );
@@ -332,7 +332,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Reorder a set",
       description: "Puts a set's songs in a new order: list the song_ids in the order wanted. Songs left out keep their order after the ones listed. Owners and co-owners only.",
       inputSchema: { set_id: z.string().uuid(), song_ids: z.array(songId).min(1).max(500) },
-      annotations: changes,
+      annotations: { ...changes, title: "Reorder a set" },
     },
     async ({ set_id, song_ids }) => asResult(await reorderSet(admin, userId, set_id, song_ids)),
   );
