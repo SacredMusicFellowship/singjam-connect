@@ -2,13 +2,14 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { SET_SONG_NOTE_MAX } from "@singjam/core";
-import { addSongsToSet, createSetFor, MAX_SONGS_PER_CALL, myJamInvites, removeSongFromSet, reorderSet, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes, updateSetSong } from "./writeTools";
+import { addSongsToSet, createSetFor, MAX_SONGS_PER_CALL, myJamInvites, removeSongFromSet, reorderSet, removeFromRepertoire, respondToJamInvite, saveToRepertoire, setJamRsvp, setSongNotes, updateSet, updateSetSong } from "./writeTools";
 import { findMusicianMatches, getSet, getSong, myRepertoire, mySets, myUpcomingJams, suggestSongs, upcomingPublicJams, whoKnowsSongsForJam } from "./tools";
 import { MAX_PAGE, searchCatalog, songFilterOptions, TAG_FILTERS, type TagFilter } from "./catalog";
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const changes = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const destructive = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
+const MAX_REPERTOIRE_PAGE = 200;
 const songId = z.string().uuid().describe("The song's id");
 const nameList = z.array(z.string().trim().min(1).max(120)).max(30).optional();
 
@@ -24,14 +25,15 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       instructions:
         "SingJam is where singers and musicians keep the songs they know and find people to jam with. " +
         "Use these tools to read the signed-in member's repertoire, their sets, their upcoming jams, public jams and official events, who going to a jam knows which songs, musicians who share their songs, a song's details, and songs to learn next, and to search, filter and count the whole song library. " +
-        "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, answer jam invites, and make and edit sets, including each song's key, notes and played mark. " +
+        "The member can also ask you to add songs to their repertoire, change or remove them, keep notes on them, RSVP to free jams, answer jam invites, and make and edit sets, including their name and description and each song's key, notes and played mark. " +
         "You can't invite people to jams or message them: give the member the musician's SingJam link instead. " +
         "Only songs already on SingJam can be added: find them with search_songs first. You can't add new songs to SingJam; point the member to the site for that. " +
         "Confirm with the member before removing songs or saying they're not going. " +
         "SingJam doesn't store lyrics: link to a song's page instead of quoting words. " +
         "Ids come from the other tools: a jam_id from my_upcoming_jams, upcoming_public_jams or my_jam_invites; a set_id from my_sets, my_upcoming_jams or create_set; a song_id from search_songs, get_set, my_repertoire or another song list. " +
         "To make a set, call create_set, then add_songs_to_set. To suggest a set list for a jam, who_knows_songs_for_jam shows which songs the people going know. " +
-        "For exact search_songs filter values, and for counts across the library (how many songs, the most common genres), use song_filter_options or search_songs' total_count rather than paging through every song.",
+        "For exact search_songs filter values, and for counts across the library (how many songs, the most common genres), use song_filter_options or search_songs' total_count rather than paging through every song. " +
+        "my_repertoire comes a page at a time; to find songs in a large repertoire by genre, confidence or other filters, use search_songs with repertoire set to mine, lead, support or learn.",
     },
   );
 
@@ -49,10 +51,16 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
     "my_repertoire",
     {
       title: "My repertoire",
-      description: "Every song in the member's repertoire with their confidence (how well they know it), their key, and the song's genres, vibe, tonality, meter, themes and languages.",
+      description:
+        "The songs in the member's repertoire, A–Z, a page at a time, with their confidence (how well they know it), their key, and the song's genres, vibe and year. " +
+        "total_count is the whole repertoire; has_more says whether another page follows.",
+      inputSchema: {
+        limit: z.number().int().min(1).max(MAX_REPERTOIRE_PAGE).default(100).describe(`Songs per page, up to ${MAX_REPERTOIRE_PAGE}`),
+        offset: z.number().int().min(0).default(0).describe("How many songs to skip, for the next page"),
+      },
       annotations: { ...readOnly, title: "My repertoire" },
     },
-    async () => asResult(await myRepertoire(db, siteUrl)),
+    async ({ limit, offset }) => asResult(await myRepertoire(db, siteUrl, limit, offset)),
   );
 
   server.registerTool(
@@ -264,6 +272,21 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       annotations: { ...changes, idempotentHint: false, title: "Create a set" },
     },
     async (input) => asResult(await createSetFor(admin, userId, input, siteUrl)),
+  );
+
+  server.registerTool(
+    "update_set",
+    {
+      title: "Rename a set",
+      description: "Changes a set's name or description. Give only what changes. Owners and co-owners only.",
+      inputSchema: {
+        set_id: z.string().uuid().describe("The set's id"),
+        name: z.string().trim().min(1).max(120).optional().describe("The set's new name"),
+        description: z.string().max(1000).nullable().optional().describe("The set's new description; null or empty clears it"),
+      },
+      annotations: { ...destructive, title: "Rename a set" },
+    },
+    async ({ set_id, ...input }) => asResult(await updateSet(admin, userId, set_id, input, siteUrl)),
   );
 
   server.registerTool(
