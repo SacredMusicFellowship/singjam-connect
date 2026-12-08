@@ -48,6 +48,9 @@ test("an assistant reads the member's repertoire, next jam and its set through t
   ];
   for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
   for (const tool of tools) expect(tool.annotations?.title, tool.name).toBe(tool.title);
+  // Tools that delete or overwrite what the member already has are marked destructive (OpenAI's review checks this).
+  const destructive = ["remove_from_repertoire", "remove_song_from_set", "rsvp_to_jam", "save_to_repertoire", "set_song_notes", "update_set_song"];
+  for (const tool of tools) expect(tool.annotations?.destructiveHint, tool.name).toBe(destructive.includes(tool.name));
   // Directory rule: tool descriptions say what the tool does, never how the model should behave or which other tool to call.
   const toolNames = tools.map((t) => t.name);
   for (const tool of tools) {
