@@ -140,6 +140,8 @@ describe("safety net", () => {
   it("lets local services through", () => {
     expect(isLocalRequest("http://127.0.0.1:54321/rest/v1/jams")).toBe(true);
     expect(isLocalRequest("http://localhost:3000/")).toBe(true);
+    expect(isLocalRequest("blob:http://localhost:3100/0b6c4e2a-9f1d-4c4e-8f43-2d1b7a9e5c10")).toBe(true);
+    expect(isLocalRequest("data:application/pdf;base64,JVBERi0=")).toBe(true);
     expect(isLocalRequest("https://api.stripe.com/v1")).toBe(false);
   });
 

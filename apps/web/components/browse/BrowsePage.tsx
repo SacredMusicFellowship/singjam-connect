@@ -124,7 +124,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
 export async function browseMetadata(kind: BrowseKind, slug: string, traditional = false) {
   const entity = await loadBrowseEntity(kind, decodeURIComponent(slug), traditional);
   if (!entity) return { title: KIND_LABEL[kind] };
-  const title = `${traditional ? "Traditional · " : ""}${entity.name} | ${entity.label ?? KIND_LABEL[kind]}`;
+  const title = `${traditional ? "Traditional " : ""}${entity.name} | ${entity.label ?? KIND_LABEL[kind]}`;
   const description = `${entity.songIds.length} songs on SingJam: ${KIND_LABEL[kind].toLowerCase()} ${entity.name}. Find people to sing them with.`;
   const canonical = browsePath(kind, entity.slug ?? decodeURIComponent(slug), { traditional });
   return { title, description, alternates: { canonical }, openGraph: { title, description } };

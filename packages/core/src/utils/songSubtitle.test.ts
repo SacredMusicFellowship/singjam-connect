@@ -62,8 +62,8 @@ describe("songCardCredits", () => {
     expect(c.line).toEqual([{ lead: "Tune: ", text: "Nettleton", link: { kind: "tune", key: "nettleton" } }]);
   });
   it("names one culture for a traditional song, linked to that culture's traditional songs", () => {
-    const c = songCardCredits({ title: "Rio Grande", byline: "Traditional · English", displayArtist: null, composers: ["Traditional"], cultures: ["English", "American"], recordingArtists: [], identity: { first_line: "Oh, say were you ever in Rio Grande?" } });
-    expect(c.writers).toEqual([{ text: "Trad. · English", link: { kind: "culture", key: "English", traditional: true } }]);
+    const c = songCardCredits({ title: "Rio Grande", byline: "Traditional English", displayArtist: null, composers: ["Traditional"], cultures: ["English", "American"], recordingArtists: [], identity: { first_line: "Oh, say were you ever in Rio Grande?" } });
+    expect(c.writers).toEqual([{ text: "Trad. English", link: { kind: "culture", key: "English", traditional: true } }]);
     expect(c.line).toEqual([{ text: "“Oh, say were you ever in Rio Grande…”", link: null }]);
   });
   describe("a chosen card line", () => {
@@ -79,12 +79,12 @@ describe("songCardCredits", () => {
       const c = songCardCredits({ ...base, cardLine: "writers" });
       expect(c.writers.map((w) => w.text)).toEqual(["W. Guthrie"]); // its tune carries "Traditional"
       expect(c.line).toEqual([
-        { text: "Traditional · American", link: { kind: "culture", key: "American", traditional: true } },
+        { text: "Traditional American", link: { kind: "culture", key: "American", traditional: true } },
         { text: "Woody Guthrie", link: { kind: "person", key: "Woody Guthrie" } },
       ]);
     });
     it("shows a chosen first line even when it repeats the title", () => {
-      const sevivon = { title: "Sevivon Sov, Sov, Sov", byline: "Traditional · Jewish", displayArtist: null, composers: ["Traditional"], cultures: [], recordingArtists: [], identity: { first_line: "Sevivon sov sov sov" } };
+      const sevivon = { title: "Sevivon Sov, Sov, Sov", byline: "Traditional Jewish", displayArtist: null, composers: ["Traditional"], cultures: [], recordingArtists: [], identity: { first_line: "Sevivon sov sov sov" } };
       expect(songCardCredits({ ...sevivon, cardLine: "first_line" }).line).toEqual([{ text: "“Sevivon sov sov sov…”", link: null }]);
       expect(songCardCredits({ ...sevivon, cardLine: null, knownByRecording: false }).line).toEqual([]);
     });
@@ -110,26 +110,26 @@ describe("songCardCredits", () => {
 
 describe("a traditional song's origin (song_origins, migration 233)", () => {
   const sephardi = { origin: "Jewish (Sephardi)", origin_kind: "community", origin_key: "Sephardi" };
-  const sevivon = { title: "Sevivon Sov, Sov, Sov", byline: "Traditional · Jewish", displayArtist: null, composers: ["Traditional"], cultures: ["Israeli"], recordingArtists: [] };
+  const sevivon = { title: "Sevivon Sov, Sov, Sov", byline: "Traditional Jewish", displayArtist: null, composers: ["Traditional"], cultures: ["Israeli"], recordingArtists: [] };
 
   it("uses the database's origin over the first culture, so cards match the song page", () => {
     const c = songCardCredits({ ...sevivon, identity: { origin: "Jewish", origin_kind: "community", origin_key: "Jewish" } });
-    expect(c.writers).toEqual([{ text: "Trad. · Jewish", link: { kind: "community", key: "Jewish", traditional: true } }]);
+    expect(c.writers).toEqual([{ text: "Trad. Jewish", link: { kind: "community", key: "Jewish", traditional: true } }]);
   });
 
   it("names a sub-community with its faith and links to the sub-community's traditional songs", () => {
     const c = songCardCredits({ ...sevivon, title: "Tzur Mishelo", cultures: [], identity: { ...sephardi, line: "writers" } });
-    expect(c.line).toEqual([{ text: "Traditional · Jewish (Sephardi)", link: { kind: "community", key: "Sephardi", traditional: true } }]);
+    expect(c.line).toEqual([{ text: "Traditional Jewish (Sephardi)", link: { kind: "community", key: "Sephardi", traditional: true } }]);
   });
 
   it("falls back to the first culture for rows from before the origin existed", () => {
     expect(songCardCredits({ ...sevivon, identity: {} }).writers)
-      .toEqual([{ text: "Trad. · Israeli", link: { kind: "culture", key: "Israeli", traditional: true } }]);
+      .toEqual([{ text: "Trad. Israeli", link: { kind: "culture", key: "Israeli", traditional: true } }]);
   });
 
   it("links a song page's Traditional byline to the origin's page", () => {
-    expect(bylineCredits("Traditional · Jewish (Sephardi)", { people: ["Traditional"], artists: [] }, songOrigin({ text: "Jewish (Sephardi)", kind: "community", key: "Sephardi" })))
-      .toEqual([{ text: "Traditional · Jewish (Sephardi)", link: { kind: "community", key: "Sephardi", traditional: true } }]);
+    expect(bylineCredits("Traditional Jewish (Sephardi)", { people: ["Traditional"], artists: [] }, songOrigin({ text: "Jewish (Sephardi)", kind: "community", key: "Sephardi" })))
+      .toEqual([{ text: "Traditional Jewish (Sephardi)", link: { kind: "community", key: "Sephardi", traditional: true } }]);
   });
 
   it("ignores an incomplete origin", () => {
@@ -151,8 +151,11 @@ describe("bylineCredits", () => {
     expect(bylineCredits("Some Choir", { people: [], artists: [] })).toEqual([{ text: "Some Choir", link: null }]);
   });
   it("links a traditional line to that culture's traditional songs, or to all of them", () => {
+    expect(bylineCredits("Traditional Irish", { people: ["Traditional"], artists: [] }))
+      .toEqual([{ text: "Traditional Irish", link: { kind: "culture", key: "Irish", traditional: true } }]);
+    // A page cached before migration 282 still has the old dot.
     expect(bylineCredits("Traditional · Irish", { people: ["Traditional"], artists: [] }))
-      .toEqual([{ text: "Traditional · Irish", link: { kind: "culture", key: "Irish", traditional: true } }]);
+      .toEqual([{ text: "Traditional Irish", link: { kind: "culture", key: "Irish", traditional: true } }]);
     expect(traditionalCredit("Traditional", null)).toEqual({ text: "Traditional", link: { kind: "person", key: "Traditional" } });
   });
 });
@@ -164,8 +167,8 @@ describe("songRowText", () => {
   });
   it("leads with the show and keeps the identity line for songs not known by a recording", () => {
     expect(songRowText({ title: "x", displayArtist: "Julie Andrews", byline: "Julie Andrews", composers: [], cultures: [], recordingArtists: [], productions: ["The Sound of Music"] }).line).toBe("from The Sound of Music · Julie Andrews");
-    expect(songRowText({ title: "Rio Grande", byline: "Traditional · English", displayArtist: null, composers: ["Traditional"], cultures: ["English"], recordingArtists: [], identity: { first_line: "Oh, say were you ever in Rio Grande?" } }))
-      .toMatchObject({ writers: "Trad. · English", line: "“Oh, say were you ever in Rio Grande…”" });
+    expect(songRowText({ title: "Rio Grande", byline: "Traditional English", displayArtist: null, composers: ["Traditional"], cultures: ["English"], recordingArtists: [], identity: { first_line: "Oh, say were you ever in Rio Grande?" } }))
+      .toMatchObject({ writers: "Trad. English", line: "“Oh, say were you ever in Rio Grande…”" });
   });
   it("hands the show titles and the credits over separately for italics", () => {
     const r = songRowText({ title: "My Shot", displayArtist: "Original Broadway Cast", composers: ["Lin-Manuel Miranda"], cultures: [], recordingArtists: [{ name: "Original Broadway Cast", year: 2015 }], byline: "Original Broadway Cast", productions: ["Hamilton"] });
@@ -177,7 +180,7 @@ describe("songRowText", () => {
 
 describe("cardRowText", () => {
   it("reads song_cards' card data the way every list and set row shows it", () => {
-    const card = { byline: "Traditional · English", composers: ["Traditional"], cultures: ["English"], recording_artists: [], card_identity: { tune: "New Britain", tune_slug: "new-britain" } };
+    const card = { byline: "Traditional English", composers: ["Traditional"], cultures: ["English"], recording_artists: [], card_identity: { tune: "New Britain", tune_slug: "new-britain" } };
     expect(cardRowText({ title: "Amazing Grace", displayArtist: null, card })).toMatchObject({ writers: "", line: "Tune: New Britain" });
     expect(cardRowText({ title: "My Favorite Things", displayArtist: "Julie Andrews", productions: ["The Sound of Music"], card: { composers: ["Richard Rodgers"], recording_artists: [{ name: "Julie Andrews", year: 1965 }] } }))
       .toMatchObject({ writers: "R. Rodgers", line: "from The Sound of Music · Julie Andrews", shows: ["The Sound of Music"] });
@@ -189,6 +192,10 @@ describe("cardRowText", () => {
     const card = { composers: [], card_identity: { maqam: "Hicaz", maqam_family: "Maqam", usul: "Sofyan", usul_family: "Usul", poets: ["Yunus Emre"] } };
     expect(cardRowText({ title: "x", displayArtist: null, card })).toMatchObject({ writers: "Yunus Emre", line: "Maqam: Hicaz · Usul: Sofyan" });
     expect(cardRowText({ title: "x", displayArtist: null, card, omitMaqam: true })).toMatchObject({ writers: "Yunus Emre", line: "Usul: Sofyan" });
+  });
+  it("names a traditional poet's tradition, as for any traditional song", () => {
+    const card = { composers: ["Traditional"], cultures: ["Israeli"], card_identity: { maqam: "Hicaz", maqam_family: "Maqam", poets: ["Traditional"], origin: "Jewish", origin_kind: "community", origin_key: "Jewish" } };
+    expect(cardRowText({ title: "x", displayArtist: null, card }).writers).toBe("Trad. Jewish");
   });
 });
 
@@ -242,6 +249,11 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
       { lead: "Music: ", sep: " · ", text: "R. H. Prichard", link: { kind: "person", key: "Rowland H. Prichard" } },
     ]);
     expect(songRowText({ ...base, identity }).writers).toBe("Words: C. Wesley · Music: R. H. Prichard");
+  });
+
+  it("names a traditional side's tradition, so the dot still only parts words from music", () => {
+    const c = songRowText({ ...base, title: "Canticle of the Turning", composers: ["Rory Cooney", "Traditional"], cultures: ["Irish"], identity: { tune: "Star of County Down", words: ["Rory Cooney"], music: ["Traditional"], origin: "Irish", origin_kind: "culture", origin_key: "Irish" } });
+    expect(c.writers).toBe("Words: R. Cooney · Music: Trad. Irish");
   });
 
   it("lists several writers on each side and shortens Traditional", () => {

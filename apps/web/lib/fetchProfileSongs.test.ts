@@ -99,12 +99,12 @@ describe("fetchProfileSongs", () => {
       shared: [{ song_id: "s0", title: "Shared", display_artist: "Someone", slug: "shared" }],
       theirSongs,
       songDetails: theirSongs.map((r) => ({ id: r.song_id, title: r.song_id, display_artist: null, byline: null, slug: null })),
-      bylines: [{ song_id: "s0", byline: "Traditional · Irish" }],
+      bylines: [{ song_id: "s0", byline: "Traditional Irish" }],
     });
 
     const { sharedSongs, additionalSongs } = await fetchProfileSongs(supabase, "profile-1");
 
-    expect(sharedSongs[0].byline).toBe("Traditional · Irish");
+    expect(sharedSongs[0].byline).toBe("Traditional Irish");
     expect(additionalSongs).toHaveLength(1199);
   });
 });

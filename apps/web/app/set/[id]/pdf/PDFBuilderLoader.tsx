@@ -9,9 +9,11 @@ const PDFBuilder = dynamic(() => import("./PDFBuilder"), { ssr: false });
 export default function PDFBuilderLoader({
   setName,
   songs,
+  canSeeNotes,
 }: {
   setName: string;
   songs: PDFSong[];
+  canSeeNotes: boolean;
 }) {
-  return <PDFBuilder setName={setName} songs={songs} />;
+  return <PDFBuilder setName={setName} songs={songs} canSeeNotes={canSeeNotes} />;
 }
