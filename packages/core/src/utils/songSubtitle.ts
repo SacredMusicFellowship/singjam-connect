@@ -67,7 +67,7 @@ export function songModeCredits(identity: CardIdentity, omitMaqam = false): Card
 }
 
 // Where a traditional song comes from (song_origins, migration 233): the text
-// after "Traditional · " and the community or culture page it opens.
+// after "Traditional " and the community or culture page it opens.
 export type SongOrigin = { text: string; kind: "community" | "culture"; key: string };
 
 export function songOrigin(o: { text?: string | null; kind?: string | null; key?: string | null } | null | undefined): SongOrigin | null {
@@ -127,7 +127,7 @@ export function songCardIdentity(identity: CardIdentity, title: string): CardCre
 // list), and under it the line a song editor chose (`cardLine` previews the
 // editor's choice; otherwise identity.line). With no choice, the recordings
 // for a song known by them, or what tells the song apart otherwise.
-// A traditional song names one culture ("Trad. · Irish"); when the song has a
+// A traditional song names one culture ("Trad. Irish"); when the song has a
 // named tune, "Traditional" is that tune's credit and the tune line says it.
 // `knownByRecording` decides the automatic line outright (the editor's
 // preview); otherwise the byline says.
@@ -246,24 +246,26 @@ export function cardRowText(o: { title: string; displayArtist: string | null; pr
   });
 }
 
-// "Traditional" or "Traditional · Jewish (Sephardi)" as a link: to the
+// "Traditional" or "Traditional Jewish (Sephardi)" as a link: to the
 // Traditional page, or to that community's or culture's traditional songs.
 // `lead` is "Traditional" or "Trad.".
 export function traditionalCredit(lead: string, origin: SongOrigin | null): CardCredit {
   return origin
-    ? { text: `${lead} · ${origin.text}`, link: { kind: origin.kind, key: origin.key, traditional: true } }
+    ? { text: `${lead} ${origin.text}`, link: { kind: origin.kind, key: origin.key, traditional: true } }
     : { text: lead, link: { kind: "person", key: "Traditional" } };
 }
 
 // The line under a song's title (byline(), migration 204) as linked parts:
-// "Traditional · Irish" as one link, and each writer or recording artist named
+// "Traditional Irish" as one link, and each writer or recording artist named
 // in it linked to their page. Names are matched whole, longest first, so
 // "Peter, Paul and Mary" stays one artist.
 export function bylineCredits(byline: string | null | undefined, known: { people: string[]; artists: string[] }, origin?: SongOrigin | null): CardCredit[] {
   const text = byline?.trim();
   if (!text) return [];
-  if (/^Traditional( · |$)/.test(text)) {
-    const named = text.split(" · ")[1]?.trim();
+  // "Traditional Irish" (migration 282), or "Traditional · Irish" from a page cached before it.
+  const traditional = text.match(/^Traditional(?:(?: · | )(.+))?$/);
+  if (traditional) {
+    const named = traditional[1]?.trim();
     return [traditionalCredit("Traditional", origin ?? cultureOrigin(named))];
   }
   const names = [

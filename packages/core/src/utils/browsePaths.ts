@@ -22,7 +22,7 @@ export const TAG_PATH_TYPE: Record<string, TagType> = Object.fromEntries(
 
 export type BrowseKind = TagType | "person" | "artist" | "show" | "tune" | "text" | "scripture";
 
-// `traditional` narrows a page to its traditional songs ("Trad. · American"
+// `traditional` narrows a page to its traditional songs ("Trad. American"
 // on a song card opens /cultures/American/traditional). A path, not a query:
 // the pages are cached (ISR), and reading the query made them fail to render.
 export function browsePath(kind: BrowseKind, slug: string, opts: { traditional?: boolean } = {}): string {

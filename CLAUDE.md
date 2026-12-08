@@ -34,7 +34,7 @@ Same rule on web and native:
 ## Punctuation in UI text
 
 Same rules on web, native and in emails:
-- **Middle dot ` · `** (spaced) separates independent facts on one line: `3 songs · 2 jams`, `Traditional · Jewish`, a title and its artist (`Jolene · Dolly Parton`), `Filters · 2`
+- **Middle dot ` · `** (spaced) separates independent facts on one line: `3 songs · 2 jams`, a title and its artist (`Jolene · Dolly Parton`), `Words: C. Wesley · Music: Trad. Irish`, `Filters · 2`. A tradition is one phrase, not two facts: `Traditional Jewish`, `Trad. Irish`
 - **Em dash ` — `** (spaced) is for a break inside a sentence (`Thanks — a song editor will check it`) and for a name with a subtitle (`Spring Sing — General admission`). A lone `—` marks an empty table cell
 - **En dash `–`** is for ranges: no spaces between numbers or letters (`3–20 characters`, `1987–2015`, `A–Z`), spaced between times (`7:00 PM – 9:00 PM`)
 - **Hyphen `-`** only inside words and codes (`sign-in`, `Lin-Manuel`). Never as a separator
