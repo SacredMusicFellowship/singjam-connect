@@ -104,6 +104,28 @@ describe("jam_song_knowers: who knows which songs follows the same rule as the j
     const { error } = await anonClient().rpc("jam_song_knowers", { jam_id_param: communityUpcoming.id });
     expect(error).not.toBeNull();
   });
+
+  it("tells an invited member who hasn't said they're going which songs they know", async () => {
+    const invite = scenario.jamInvites.find((i) => i.jam_id === privateUpcoming.id && i.status === "pending")!;
+    const invitee = scenario.authUsers.find((u) => u.id === invite.invited_user_id)!;
+    const theirs = new Map(scenario.userSongs.filter((us) => us.user_id === invitee.id).map((us) => [us.song_id, us.confidence]));
+    const asInvitee = await signedInClient(invitee.email);
+    const { data, error } = await asInvitee.rpc("jam_song_knowers", { jam_id_param: privateUpcoming.id, limit_n: 200 });
+    expect(error).toBeNull();
+    expect(data!.some((r: { you_know: boolean }) => r.you_know)).toBe(true);
+    for (const r of data as { song_id: string; you_know: boolean; you_lead: boolean }[]) {
+      const confidence = theirs.get(r.song_id);
+      expect(r.you_know, r.song_id).toBe(confidence === "lead" || confidence === "support");
+      expect(r.you_lead, r.song_id).toBe(confidence === "lead");
+    }
+  });
+
+  it("names people by first and last name", async () => {
+    const { data, error } = await asNewcomer.rpc("jam_song_knowers", { jam_id_param: communityUpcoming.id, limit_n: 200 });
+    expect(error).toBeNull();
+    const names = (data as { leaders: string[]; supporters: string[] }[]).flatMap((r) => [...r.leaders, ...r.supporters]);
+    expect(names).toContain(`${host.profile.display_name} ${host.profile.last_name}`);
+  });
 });
 
 describe("suggest_songs_for_user: a member gets only their own suggestions", () => {

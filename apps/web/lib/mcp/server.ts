@@ -69,6 +69,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
       title: "Who going knows which songs",
       description:
         "For a jam, the songs the most people going know, most first, with who can lead and who can support each one, whether the member knows it, and whether it's already in the jam's set. " +
+        "Counts and names cover only people going; whether the member knows a song comes from their own repertoire, even before they say they're going. " +
         "Use it to suggest a set list. Use the jam_id from my_upcoming_jams.",
       inputSchema: {
         jam_id: z.string().uuid().describe("The jam's id"),
