@@ -198,12 +198,12 @@ export default function UserProfileScreen() {
               Songs you both know ({sharedSongs.length})
             </Text>
             {sharedSongs.map(song => (
-              <View key={song.song_id} className="py-2 border-b border-zinc-50 last:border-0">
+              <TouchableOpacity key={song.song_id} onPress={() => router.push(`/song/${song.song_id}` as any)} className="py-2 border-b border-zinc-50 last:border-0">
                 <Text className="text-zinc-900 font-medium" numberOfLines={1}>{song.title}</Text>
                 {song.byline ? (
                   <Text className="text-sm text-zinc-400" numberOfLines={1}>{song.byline}</Text>
                 ) : null}
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
         )}
@@ -215,12 +215,12 @@ export default function UserProfileScreen() {
               {isOwnProfile ? 'Your repertoire' : 'Their repertoire'} ({additionalSongs.length})
             </Text>
             {additionalSongs.slice(0, 20).map(song => (
-              <View key={song.song_id} className="py-2 border-b border-zinc-50 last:border-0">
+              <TouchableOpacity key={song.song_id} onPress={() => router.push(`/song/${song.song_id}` as any)} className="py-2 border-b border-zinc-50 last:border-0">
                 <Text className="text-zinc-900" numberOfLines={1}>{song.title}</Text>
                 {song.byline ? (
                   <Text className="text-sm text-zinc-400" numberOfLines={1}>{song.byline}</Text>
                 ) : null}
-              </View>
+              </TouchableOpacity>
             ))}
             {additionalSongs.length > 20 && (
               <Text className="text-zinc-400 text-sm mt-3">
