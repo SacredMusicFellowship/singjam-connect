@@ -162,11 +162,11 @@ export default function ProfileDisplay({
             <ul className="space-y-1">
               {sharedSongs.map((s) => (
                 <li key={s.song_id} className={`text-sm ${s.confidence === "lead" ? "font-semibold text-zinc-900" : "text-zinc-700"}`}>
-                  <a href={`/songs/${s.slug ?? s.song_id}`} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  <Link href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
                     {titleCounts[s.title] > 1 && s.byline
                       ? `${s.title} (${s.byline})`
                       : s.title}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -184,9 +184,9 @@ export default function ProfileDisplay({
           <ul className="space-y-1">
             {additionalSongs.map((s) => (
               <li key={s.song_id} className={`text-sm ${s.confidence === "lead" ? "font-semibold text-zinc-900" : "text-zinc-700"}`}>
-                <a href={`/songs/${s.slug ?? s.song_id}`} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                <Link href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
                   {s.title}{s.byline ? ` · ${s.byline}` : ""}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -202,9 +202,9 @@ export default function ProfileDisplay({
           <ul className="space-y-1">
             {wantsToLearnSongs.map((s) => (
               <li key={s.song_id} className="text-sm text-zinc-700">
-                <a href={`/songs/${s.slug ?? s.song_id}`} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                <Link href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
                   {s.title}{s.byline ? ` · ${s.byline}` : ""}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
