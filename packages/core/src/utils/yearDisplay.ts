@@ -16,3 +16,24 @@ export function formatYear(year: number | null | undefined, precision?: string |
   if (precision === "century") return `${ordinal(Math.floor((year - 1) / 100) + 1)} c.`;
   return String(year);
 }
+
+// First year a dated span could start: "19th c." starts in 1801, "1840s" in 1840.
+export function yearSpanStart(year: number, precision?: string | null): number {
+  if (precision === "decade") return year - (year % 10);
+  if (precision === "century") return Math.floor((year - 1) / 100) * 100 + 1;
+  return year;
+}
+
+// The song header's date: the written date when it comes first, else the earliest recording year.
+export function earliestSongDate(
+  yearWritten: number | null | undefined,
+  precision: string | null | undefined,
+  otherYears: (number | null | undefined)[],
+): string | null {
+  const others = otherYears.filter((y): y is number => !!y);
+  const firstOther = others.length > 0 ? Math.min(...others) : null;
+  if (yearWritten && (firstOther == null || yearSpanStart(yearWritten, precision) <= firstOther)) {
+    return formatYear(yearWritten, precision);
+  }
+  return firstOther == null ? null : String(firstOther);
+}

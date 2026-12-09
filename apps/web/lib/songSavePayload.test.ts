@@ -21,6 +21,12 @@ describe("songSavePayload", () => {
     expect(p.fields.year).toBeNull();
   });
 
+  it("sends how exact the written year is, exact when there is no year, and leaves it alone when absent", () => {
+    expect(build({ yearWritten: "1850", yearWrittenPrecision: "century" }).fields).toMatchObject({ year_written: 1850, year_written_precision: "century" });
+    expect(build({ yearWritten: "", yearWrittenPrecision: "century" }).fields).toMatchObject({ year_written: null, year_written_precision: "exact" });
+    expect(build({}).fields).not.toHaveProperty("year_written_precision");
+  });
+
   it("sends the linked text and tune, clearing them with null and leaving them alone when absent", () => {
     expect(build({ textId: "t1", tuneId: "" }).fields).toMatchObject({ text_id: "t1", tune_id: null });
     expect(build({}).fields).not.toHaveProperty("text_id");

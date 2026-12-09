@@ -8,7 +8,7 @@ import { createText, createTune } from "@/components/catalog/catalogWrites";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { songSavePayload, type SongOrigin } from "@/lib/songSavePayload";
-import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef, formatSourceRef, scriptureSearchText, songSourceRefs, sortSources } from "@singjam/core";
+import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef, type YearPrecision, formatSourceRef, formatYear, scriptureSearchText, songSourceRefs, sortSources } from "@singjam/core";
 import {
   DndContext,
   PointerSensor,
@@ -80,6 +80,7 @@ type Song = {
   translation_url: string | null;
   year: number | null;
   year_written: number | null;
+  year_written_precision?: string | null;
   tonality: string | null;
   meter: string | null;
   vibe: "Banger" | "Ballad" | null;
@@ -186,6 +187,7 @@ export default function SongEditor({
   const translationHref = webHref(translationUrl);
   const [year, setYear] = useState(song?.year?.toString() ?? "");
   const [yearWritten, setYearWritten] = useState(song?.year_written?.toString() ?? "");
+  const [yearWrittenPrecision, setYearWrittenPrecision] = useState<YearPrecision>((song?.year_written_precision as YearPrecision) ?? "exact");
   const [tonalities, setTonalities] = useState<string[]>(() =>
     song?.tonality ? song.tonality.split(",").map((s) => s.trim()).filter(Boolean) : []
   );
@@ -355,7 +357,7 @@ export default function SongEditor({
   });
 
   const formSnapshot = JSON.stringify([
-    title, displayArtist, firstLine, hook, notes, geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, tonalities, meters, vibe,
+    title, displayArtist, firstLine, hook, notes, geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, yearWrittenPrecision, tonalities, meters, vibe,
     [...composers], [...lyricists], pendingComposerNames, pendingLyricistNames, recordingArtists, pendingRecordingArtists,
     isFromProduction, [...productions], pendingProductionNames, productionYears, genres, themes, cultures, languages,
     forms, occasions, communities, maqams, usuls, musicOrigin, lyricsOrigin, cardLine, textId, tuneId, sources,
@@ -482,6 +484,7 @@ export default function SongEditor({
     const accept = (field: string) => acceptedFields.has(field) && visible.has(field);
     if (accept("year_written") && aiSuggestions.year_written != null) {
       setYearWritten(aiSuggestions.year_written.toString());
+      setYearWrittenPrecision("exact");
     }
     if (accept("first_line") && aiSuggestions.first_line) {
       setFirstLine(aiSuggestions.first_line);
@@ -638,7 +641,7 @@ export default function SongEditor({
         p: songSavePayload(
           {
             title, displayArtist, firstLine, hook, notes, notesSource: appliedNotes && notes === appliedNotes.text ? appliedNotes.source : undefined,
-            geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, tonalities, meters, vibe, knownByRecording, cardLine, textId, tuneId,
+            geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, yearWrittenPrecision, tonalities, meters, vibe, knownByRecording, cardLine, textId, tuneId,
             genres, themes, languages, cultures, forms, occasions, communities, modes: maqams, rhythms: usuls, composers, lyricists, pendingComposerNames, pendingLyricistNames,
             musicOrigin: sameOrigin(musicOrigin, savedMusicOrigin) ? undefined : musicOrigin,
             lyricsOrigin: sameOrigin(lyricsOrigin, savedLyricsOrigin) ? undefined : lyricsOrigin,
@@ -946,15 +949,32 @@ export default function SongEditor({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">Year written</label>
-          <input
-            type="number"
-            value={yearWritten}
-            onChange={(e) => setYearWritten(e.target.value)}
-            placeholder="e.g. 1929"
-            className="w-32 rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:border-amber-400 focus:outline-none"
-          />
-          <p className="mt-1 text-xs text-slate-400">Only set if different from the first recording year</p>
+          <label htmlFor="year-written" className="block text-xs font-medium text-slate-600 mb-1">Year written</label>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="year-written"
+              type="number"
+              value={yearWritten}
+              onChange={(e) => setYearWritten(e.target.value)}
+              placeholder="e.g. 1929"
+              className="w-32 rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:border-amber-400 focus:outline-none"
+            />
+            <select
+              aria-label="How exact"
+              value={yearWrittenPrecision}
+              onChange={(e) => setYearWrittenPrecision(e.target.value as YearPrecision)}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-amber-400 focus:outline-none"
+            >
+              <option value="exact">Exact year</option>
+              <option value="circa">About (c.)</option>
+              <option value="decade">That decade</option>
+              <option value="century">That century</option>
+            </select>
+            {yearWrittenPrecision !== "exact" && Number(yearWritten) > 0 && (
+              <span className="text-sm text-slate-500">Shows as {formatYear(Number(yearWritten), yearWrittenPrecision)}</span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-slate-400">Only set if different from the first recording year. For a decade or century, any year in it will do</p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

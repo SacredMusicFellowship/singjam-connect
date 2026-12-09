@@ -33,7 +33,9 @@ import {
   songOrigin,
   songPartOrigin,
   type SongOrigin,
+  earliestSongDate,
   formatJammers,
+  formatYear,
   songTagNames,
   TAG_TYPE_LABELS,
   type SongTagRow,
@@ -96,6 +98,7 @@ type SongDetail = {
   enrichment_finished_at?: string | null;
   year: number | null;
   year_written: number | null;
+  year_written_precision: string | null;
   tonality: string | null;
   meter: string | null;
   vibe: string | null;
@@ -314,7 +317,7 @@ export default function SongDetailScreen() {
         .select(`
           id, slug, title, display_artist, byline, byline_origin, first_line, hook, notes,
           genius_url, chord_chart_url, score_url, translation_url, card,
-          year, year_written, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
+          year, year_written, year_written_precision, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
           song_alternate_titles(title),
           song_composers(people(name, slug)),
           song_lyricists(people(name, slug)),
@@ -378,6 +381,7 @@ export default function SongDetailScreen() {
       enrichment_finished_at: s.enrichment_finished_at ?? null,
       year: s.year ?? null,
       year_written: s.year_written ?? null,
+      year_written_precision: s.year_written_precision ?? null,
       tonality: s.tonality ?? null,
       meter: s.meter ?? null,
       vibe: s.vibe ?? null,
@@ -588,9 +592,7 @@ export default function SongDetailScreen() {
   // Web only names the artist when there is more than one recording to tell apart.
   const showMediaLabels = mediaEntries.length > 1;
 
-  const allYears = [song.year_written, song.year, ...song.recordingArtists.map(ra => ra.year)]
-    .filter((y): y is number => !!y);
-  const earliestYear = allYears.length > 0 ? Math.min(...allYears) : null;
+  const earliestYear = earliestSongDate(song.year_written, song.year_written_precision, [song.year, ...song.recordingArtists.map(ra => ra.year)]);
 
   const creditLines = songCreditLines({
     composers: song.composers.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
@@ -850,7 +852,7 @@ export default function SongDetailScreen() {
             {song.year_written ? (
               <Text className="text-sm text-slate-600 mb-3">
                 <Text className="font-medium text-slate-700">Written: </Text>
-                {song.year_written}
+                {formatYear(song.year_written, song.year_written_precision)}
               </Text>
             ) : null}
             {song.recordingArtists.length > 0 ? (

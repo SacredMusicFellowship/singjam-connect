@@ -4,6 +4,7 @@ import { songTagNames, type SongTagRow } from "./songTags";
 type SongForJsonLd = {
   title: string;
   year_written?: number | null;
+  year_written_precision?: string | null;
   song_composers?: { people: { name: string } | null }[] | null;
   song_lyricists?: { people: { name: string } | null }[] | null;
   song_alternate_titles?: { title: string | null }[] | null;
@@ -35,7 +36,7 @@ export function songJsonLd(song: SongForJsonLd, url: string) {
     ...(alternateName.length ? { alternateName } : {}),
     ...(composer.length ? { composer } : {}),
     ...(lyricist.length ? { lyricist } : {}),
-    ...(song.year_written ? { dateCreated: String(song.year_written) } : {}),
+    ...(song.year_written && (song.year_written_precision ?? "exact") === "exact" ? { dateCreated: String(song.year_written) } : {}),
     ...(recordedAs.length ? { recordedAs } : {}),
     ...(genre.length ? { genre } : {}),
   };

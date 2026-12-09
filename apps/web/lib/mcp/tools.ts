@@ -198,7 +198,7 @@ export async function getSong(db: Db, userId: string, song: string, siteUrl: str
   if (!songId) return { error: "No song with that id or address. Use search_songs to find it." };
   const [songRes, cards, tags, popularity, mine, notes] = await Promise.all([
     db.from("songs")
-      .select("id, slug, title, first_line, display_artist, year, year_written, tonality, meter, vibe, notes, chord_chart_url, genius_url, score_url, translation_url")
+      .select("id, slug, title, first_line, display_artist, year, year_written, year_written_precision, tonality, meter, vibe, notes, chord_chart_url, genius_url, score_url, translation_url")
       .eq("id", songId).maybeSingle(),
     db.rpc("song_cards", { p_song_ids: [songId] }),
     db.rpc("song_tag_arrays", { p_song_ids: [songId] }),
@@ -223,6 +223,7 @@ export async function getSong(db: Db, userId: string, song: string, siteUrl: str
     first_line: s.first_line,
     year: s.year,
     year_written: s.year_written,
+    year_written_precision: s.year_written_precision,
     tonality: s.tonality,
     meter: s.meter,
     vibe: s.vibe,

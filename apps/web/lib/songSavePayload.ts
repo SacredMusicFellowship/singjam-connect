@@ -1,4 +1,4 @@
-import { scriptureCorpus, type CardLine } from "@singjam/core";
+import { scriptureCorpus, type CardLine, type YearPrecision } from "@singjam/core";
 type Named = { id: string; name: string };
 type Recording = { id: string; year: number | null; youtube_url: string | null; spotify_url?: string | null };
 export type SongOrigin = { name: string; type: "culture" | "community" };
@@ -18,6 +18,7 @@ export type SongForm = {
   translationUrl: string;
   year: string;
   yearWritten: string;
+  yearWrittenPrecision?: YearPrecision;
   tonalities: string[];
   meters: string[];
   vibe: "Banger" | "Ballad" | null;
@@ -92,6 +93,9 @@ export function songSavePayload(form: SongForm, lookups: { people: Named[]; arti
       translation_url: form.translationUrl,
       year: parseYear(form.year),
       year_written: parseYear(form.yearWritten),
+      ...(form.yearWrittenPrecision !== undefined
+        ? { year_written_precision: parseYear(form.yearWritten) == null ? "exact" : form.yearWrittenPrecision }
+        : {}),
       tonality: form.tonalities.join(", "),
       meter: form.meters.join(", "),
       vibe: form.vibe,
