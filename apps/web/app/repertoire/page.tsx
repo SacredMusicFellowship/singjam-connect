@@ -27,6 +27,7 @@ import { SongRowLine } from "@/components/SongRowTitle";
 import SearchInput from "@/components/SearchInput";
 import Select from "@/components/Select";
 import FiltersButton from "@/components/FiltersButton";
+import { REPERTOIRE_ACTION_GRID, REPERTOIRE_ACTION_INDENT } from "@/components/songActionGrid";
 
 const CONFIDENCE_LEVELS = [
   { key: "lead", label: "Lead" },
@@ -211,6 +212,7 @@ type RowActions = {
 
 const RepertoireRow = memo(function RepertoireRow({
   it,
+  card,
   selectable,
   selected,
   userSets,
@@ -219,6 +221,7 @@ const RepertoireRow = memo(function RepertoireRow({
   actions,
 }: {
   it: Item;
+  card: boolean;
   selectable: boolean;
   selected: boolean;
   userSets: { id: string; name: string }[];
@@ -239,7 +242,8 @@ const RepertoireRow = memo(function RepertoireRow({
   return (
   <div
     className={`flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between transition-colors ${
-      !selectable ? "rounded-md border" : selected ? "bg-amber-50/60" : ""
+      card ? "rounded-md border" : ""
+    } ${selected ? "bg-amber-50/60" : ""
     }`}
   >
     <div className="flex min-w-0 items-start gap-3">
@@ -250,7 +254,7 @@ const RepertoireRow = memo(function RepertoireRow({
         className="mt-1 h-4 w-4 flex-shrink-0 cursor-pointer rounded border-zinc-300 accent-amber-500"
         aria-label={`Select ${it.title}`}
       />}
-      <div className="min-w-0">
+      <div className="min-w-0 max-sm:flex-1">
         <div className="line-clamp-2 font-medium">
           <Link href={`/songs/${it.slug ?? it.song_id}`} onClick={() => actions.saveScroll()} className="hover:text-amber-600">
             {it.title}
@@ -262,12 +266,18 @@ const RepertoireRow = memo(function RepertoireRow({
           <div className="text-xs text-zinc-400">{formatJammers(it.popularity ?? 0)}</div>
         )}
       </div>
+      {/* On phones the role sits beside the title, like a status; from sm up it leads the row of actions. */}
+      <span className="shrink-0 sm:hidden">
+        <RoleSelect value={it.confidence ?? "learn"} onChange={(level) => actions.updateConfidence(it.song_id, level)} size="md" label={`Role for ${it.title}`} />
+      </span>
     </div>
 
-    <div className="relative flex flex-wrap items-center gap-1 sm:gap-2 sm:shrink-0">
-      <RoleSelect value={it.confidence ?? "learn"} onChange={(level) => actions.updateConfidence(it.song_id, level)} size="md" label={`Role for ${it.title}`} fill />
+    <div className={`relative flex flex-wrap items-center gap-1 sm:gap-2 sm:shrink-0 ${REPERTOIRE_ACTION_GRID} ${selectable ? REPERTOIRE_ACTION_INDENT : "max-sm:-ml-1.5"}`}>
+      <span className="max-sm:hidden">
+        <RoleSelect value={it.confidence ?? "learn"} onChange={(level) => actions.updateConfidence(it.song_id, level)} size="md" label={`Role for ${it.title}`} fill />
+      </span>
 
-      <MyKeySelect value={it.key_note} tonality={it.tonality} onChange={(k) => actions.updateKey(it.song_id, k)} size="md" label={`My key for ${it.title}`} />
+      <MyKeySelect value={it.key_note} tonality={it.tonality} onChange={(k) => actions.updateKey(it.song_id, k)} size="md" label={`My key for ${it.title}`} fullLabel />
 
       {userSets.length > 0 && (
         <AddToSetPanel
@@ -277,6 +287,7 @@ const RepertoireRow = memo(function RepertoireRow({
           onOpen={() => actions.loadSetMemberships(it.song_id)}
           onAdded={(setId) => actions.addedToSet(it.song_id, setId)}
           onSetCreated={(set) => actions.setCreated(set)}
+          fullLabel
         />
       )}
 
@@ -286,6 +297,7 @@ const RepertoireRow = memo(function RepertoireRow({
         score={it.score_url}
         canAdd={canAddCharts}
         size="md"
+        fullLabel
         onAdded={(url) => actions.chartAdded(it.song_id, url)}
       />
 
@@ -517,11 +529,12 @@ export default function RepertoirePage() {
   );
 
   // One row for a song already in the repertoire, used by both the list and
-  // search results so the two can't drift apart. Selection is list-only.
-  const renderRepertoireRow = (it: Item, selectable: boolean) => (
+  // search results so the two can't drift apart. In search results it's a card of its own.
+  const renderRepertoireRow = (it: Item, selectable: boolean, card = false) => (
     <RepertoireRow
       key={it.song_id}
       it={it}
+      card={card}
       selectable={selectable}
       selected={selectable && selectedIds.has(it.song_id)}
       userSets={userSets}
@@ -850,6 +863,135 @@ export default function RepertoirePage() {
     );
   }
 
+  // Search results that are already in the repertoire: only these can be selected.
+  const searchRepIds = sortedSearchResults.map((r) => r.song_id).filter((id) => repertoireMap.has(id));
+  const searchAllSelected = searchRepIds.length > 0 && searchRepIds.every((id) => selectedIds.has(id));
+  const searchSomeSelected = searchRepIds.some((id) => selectedIds.has(id));
+  function toggleSelectAllSearch() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of searchRepIds) {
+        if (searchAllSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  // The bulk action bar, over the list and over search results alike.
+  const bulkBar = selectedIds.size > 0 && (
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <span className="text-sm font-medium text-amber-800">
+          {selectedIds.size} selected
+        </span>
+        <button
+          onClick={() => setSelectedIds(new Set())}
+          className="text-xs text-amber-700 underline underline-offset-2"
+        >
+          Deselect all
+        </button>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {bulkStatus ? (
+            <span
+              role={bulkStatus.ok ? undefined : "alert"}
+              className={`text-xs ${bulkStatus.ok ? "text-green-700" : "text-red-600"}`}
+            >
+              {bulkStatus.text}
+            </span>
+          ) : null}
+          {userSets.length > 0 && (
+            bulkCreatingSet ? (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={newSetName}
+                  onChange={(e) => setNewSetName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && newSetName.trim()) createSetAndBulkAdd(newSetName.trim());
+                    if (e.key === "Escape") { setBulkCreatingSet(false); setNewSetName(""); }
+                  }}
+                  placeholder="Set name…"
+                  autoFocus
+                  className="w-28 rounded-xl border border-zinc-300 px-2 py-1.5 text-sm focus:border-amber-400 focus:outline-none"
+                />
+                <button
+                  onClick={() => { if (newSetName.trim()) createSetAndBulkAdd(newSetName.trim()); }}
+                  disabled={!newSetName.trim()}
+                  className="rounded-full border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs text-amber-700 hover:bg-amber-100 transition-colors disabled:opacity-40"
+                >
+                  Create
+                </button>
+                <button
+                  onClick={() => { setBulkCreatingSet(false); setNewSetName(""); }}
+                  className="text-zinc-400 hover:text-zinc-600 text-sm"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <Select
+                value={bulkSetId}
+                onChange={(e) => {
+                  if (e.target.value === "__new__") { setBulkCreatingSet(true); setBulkSetId(""); }
+                  else if (e.target.value) bulkAddToSet(e.target.value);
+                }}
+                shape="pill"
+                size="sm"
+              >
+                <option value="">Add to set…</option>
+                {userSets.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+                <option value="__new__">+ New set…</option>
+              </Select>
+            )
+          )}
+          <Select
+            value={bulkConfidenceLevel}
+            onChange={(e) => { if (e.target.value) bulkUpdateConfidence(e.target.value); }}
+            shape="pill"
+            size="sm"
+          >
+            <option value="">Change role…</option>
+            {CONFIDENCE_LEVELS.map((l) => (
+              <option
+                key={l.key}
+                value={l.key}
+              >
+                {l.label}
+              </option>
+            ))}
+          </Select>
+          {bulkRemoveConfirm ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-red-700">
+                Remove {selectedIds.size} song{selectedIds.size === 1 ? "" : "s"}?
+              </span>
+              <button
+                onClick={bulkRemove}
+                className="rounded-full border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 transition-colors"
+              >
+                Confirm
+              </button>
+              <button
+                onClick={() => setBulkRemoveConfirm(false)}
+                className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 hover:bg-zinc-50 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setBulkRemoveConfirm(true)}
+              className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition-colors"
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+    );
+
   return (
     <div className="space-y-4">
       <div>
@@ -899,6 +1041,19 @@ export default function RepertoirePage() {
           <div className="text-sm text-zinc-500 px-1">
             {searchLoading ? "Searching…" : `${sortedSearchResults.length} result${sortedSearchResults.length === 1 ? "" : "s"}`}
           </div>
+          {bulkBar}
+          {!searchLoading && searchRepIds.length > 1 && (
+            <label className="flex w-fit cursor-pointer items-center gap-3 px-[17px]">
+              <input
+                type="checkbox"
+                checked={searchAllSelected}
+                ref={(el) => { if (el) el.indeterminate = searchSomeSelected && !searchAllSelected; }}
+                onChange={toggleSelectAllSearch}
+                className="h-4 w-4 cursor-pointer rounded border-zinc-300 accent-amber-500"
+              />
+              <span className="text-xs text-zinc-400">Select all {searchRepIds.length} of your songs</span>
+            </label>
+          )}
           <div
             className="grid gap-2"
             onClickCapture={(e) => {
@@ -945,7 +1100,7 @@ export default function RepertoirePage() {
                   );
                 }
 
-                return renderRepertoireRow(inRep, false);
+                return renderRepertoireRow(inRep, true, true);
               })
             )}
           </div>
@@ -989,118 +1144,7 @@ export default function RepertoirePage() {
               spacing is a sibling selector, so inserting the bar as a sibling of
               the list made the browser restyle every row (~1.2s on a phone). */}
           <div className="contents">
-            {selectedIds.size > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                <span className="text-sm font-medium text-amber-800">
-                  {selectedIds.size} selected
-                </span>
-                <button
-                  onClick={() => setSelectedIds(new Set())}
-                  className="text-xs text-amber-700 underline underline-offset-2"
-                >
-                  Deselect all
-                </button>
-                <div className="ml-auto flex flex-wrap items-center gap-2">
-                  {bulkStatus ? (
-                    <span
-                      role={bulkStatus.ok ? undefined : "alert"}
-                      className={`text-xs ${bulkStatus.ok ? "text-green-700" : "text-red-600"}`}
-                    >
-                      {bulkStatus.text}
-                    </span>
-                  ) : null}
-                  {userSets.length > 0 && (
-                    bulkCreatingSet ? (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={newSetName}
-                          onChange={(e) => setNewSetName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && newSetName.trim()) createSetAndBulkAdd(newSetName.trim());
-                            if (e.key === "Escape") { setBulkCreatingSet(false); setNewSetName(""); }
-                          }}
-                          placeholder="Set name…"
-                          autoFocus
-                          className="w-28 rounded-xl border border-zinc-300 px-2 py-1.5 text-sm focus:border-amber-400 focus:outline-none"
-                        />
-                        <button
-                          onClick={() => { if (newSetName.trim()) createSetAndBulkAdd(newSetName.trim()); }}
-                          disabled={!newSetName.trim()}
-                          className="rounded-full border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs text-amber-700 hover:bg-amber-100 transition-colors disabled:opacity-40"
-                        >
-                          Create
-                        </button>
-                        <button
-                          onClick={() => { setBulkCreatingSet(false); setNewSetName(""); }}
-                          className="text-zinc-400 hover:text-zinc-600 text-sm"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ) : (
-                      <Select
-                        value={bulkSetId}
-                        onChange={(e) => {
-                          if (e.target.value === "__new__") { setBulkCreatingSet(true); setBulkSetId(""); }
-                          else if (e.target.value) bulkAddToSet(e.target.value);
-                        }}
-                        shape="pill"
-                        size="sm"
-                      >
-                        <option value="">Add to set…</option>
-                        {userSets.map((s) => (
-                          <option key={s.id} value={s.id}>{s.name}</option>
-                        ))}
-                        <option value="__new__">+ New set…</option>
-                      </Select>
-                    )
-                  )}
-                  <Select
-                    value={bulkConfidenceLevel}
-                    onChange={(e) => { if (e.target.value) bulkUpdateConfidence(e.target.value); }}
-                    shape="pill"
-                    size="sm"
-                  >
-                    <option value="">Change role…</option>
-                    {CONFIDENCE_LEVELS.map((l) => (
-                      <option
-                        key={l.key}
-                        value={l.key}
-                      >
-                        {l.label}
-                      </option>
-                    ))}
-                  </Select>
-                  {bulkRemoveConfirm ? (
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-red-700">
-                        Remove {selectedIds.size} song{selectedIds.size === 1 ? "" : "s"}?
-                      </span>
-                      <button
-                        onClick={bulkRemove}
-                        className="rounded-full border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 transition-colors"
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        onClick={() => setBulkRemoveConfirm(false)}
-                        className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 hover:bg-zinc-50 transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setBulkRemoveConfirm(true)}
-                      className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition-colors"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
+            {bulkBar}
           </div>
 
           <ActiveFilterChips filters={filters} />

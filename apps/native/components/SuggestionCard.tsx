@@ -174,17 +174,18 @@ function SuggestionCard({ song, onAdd, onView, confidence, context, onOpenBrowse
       <View className="mt-3 flex-row flex-wrap items-center" style={{ gap: 6 }}>
         {confidence && tools ? (
           <>
-            <RolePill level={confidence} onPress={handleAddTap} size="md" fill />
+            <RolePill level={confidence} onPress={handleAddTap} size="md" />
             <MyKeyChip value={mine?.key ?? null} tonality={mine?.tonality} onPress={() => tools.openKey(song.song_id)} size="md" />
             <TouchableOpacity
               onPress={() => tools.openAddToSet(song)}
               className="flex-row items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-1.5"
-              style={{ flexGrow: 1 }}
+              style={{ flex: 1 }}
               accessibilityLabel="Add to set"
             >
-              <Text className="text-slate-600 text-sm">+ Set</Text>
+              <Text numberOfLines={1} className="text-slate-600 text-sm">+ Set</Text>
             </TouchableOpacity>
-            {mine?.chart ? <ChordsChip url={mine.chart} /> : mine?.score ? <ChordsChip url={mine.score} kind="score" /> : null}
+            {/* With no chart its column stays empty, so My key and + Set line up from song to song. */}
+            {mine?.chart ? <ChordsChip url={mine.chart} /> : mine?.score ? <ChordsChip url={mine.score} kind="score" /> : <View style={{ flex: 1 }} />}
           </>
         ) : confidence ? (
           <>

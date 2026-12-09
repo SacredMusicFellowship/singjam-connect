@@ -10,6 +10,7 @@ import MyKeySelect from "@/components/MyKeySelect";
 import AddToSetPanel from "@/components/AddToSetPanel";
 import ChordChartSlot from "@/components/ChordChartSlot";
 import type { MySongTools } from "@/hooks/useSongCardActions";
+import { SONG_ACTION_GRID } from "@/components/songActionGrid";
 
 export const LEVELS = [
   { key: "lead", label: "Lead" },
@@ -204,7 +205,7 @@ function SongCard({
           )}
         </div>
       )}
-      <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1 sm:gap-1.5">
+      <div className={`relative z-10 mt-3 flex flex-wrap items-center gap-1 sm:gap-1.5 ${inRepertoire && !askingLeadVoice ? SONG_ACTION_GRID : ""}`}>
         {inRepertoire && !askingLeadVoice ? (
           <>
             <RoleSelect

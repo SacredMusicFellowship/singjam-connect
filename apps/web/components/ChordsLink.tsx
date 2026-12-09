@@ -8,12 +8,15 @@ export default function ChordsLink({
   kind = "chords",
   size = "sm",
   pill = false,
+  fullLabel = false,
 }: {
   href: string;
   kind?: "chords" | "score";
   size?: "sm" | "md";
   /** On phones, an outlined pill just wide enough for the icon. */
   pill?: boolean;
+  /** The icon + label pill on phones too, where the row has room for it. */
+  fullLabel?: boolean;
 }) {
   // Chart links are typed in by members, so only an http(s) address becomes a link.
   if (!/^https?:\/\//i.test(href)) return null;
@@ -21,26 +24,26 @@ export default function ChordsLink({
   const icon = kind === "score" ? <ScoreIcon /> : <UltimateGuitarIcon />;
   return (
     <>
-      <a
+      {!fullLabel && <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={`sm:hidden shrink-0 transition-opacity hover:opacity-80 ${pill ? "inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white px-2.5 py-0.5" : "rounded-lg p-1.5"}`}
+        className={`sm:hidden shrink-0 transition-opacity hover:opacity-80 ${pill ? "inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 max-sm:col-start-4" : "rounded-lg p-1.5"}`}
         title={label}
         aria-label={label}
       >
         {icon}
-      </a>
+      </a>}
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={`hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white pl-1.5 pr-3 transition-colors hover:border-zinc-300 hover:bg-zinc-50 ${size === "md" ? "py-1.5" : "py-1"}`}
+        className={`${fullLabel ? "inline-flex justify-center max-sm:col-start-4" : "hidden sm:inline-flex"} shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white pl-1.5 pr-3 transition-colors hover:border-zinc-300 hover:bg-zinc-50 ${size === "md" ? (fullLabel ? "py-0.5 sm:py-1.5" : "py-1.5") : "py-1"}`}
         title={label}
       >
         {icon}
         {/* "Chords" hidden under "Score" so both pills are the same width */}
-        <span className={`grid justify-items-center font-medium text-zinc-600 ${size === "md" ? "text-sm" : "text-xs"}`}>
+        <span className={`grid justify-items-center font-medium text-zinc-600 ${size === "md" ? (fullLabel ? "text-xs sm:text-sm" : "text-sm") : "text-xs"}`}>
           <span className="col-start-1 row-start-1">{kind === "score" ? "Score" : "Chords"}</span>
           {kind === "score" && <span aria-hidden="true" className="invisible col-start-1 row-start-1">Chords</span>}
         </span>

@@ -15,6 +15,7 @@ export default function ChordChartSlot({
   canAdd,
   onAdded,
   size = "sm",
+  fullLabel = false,
 }: {
   songId: string;
   url: string | null | undefined;
@@ -22,6 +23,8 @@ export default function ChordChartSlot({
   canAdd: boolean;
   onAdded: (url: string) => void;
   size?: "sm" | "md";
+  // The icon + label pill on phones too, where the row has room for it.
+  fullLabel?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const [input, setInput] = useState("");
@@ -31,11 +34,11 @@ export default function ChordChartSlot({
   const [notice, setNotice] = useState<string | null>(null);
 
   if (url) {
-    return <ChordsLink href={url} size={size} pill />;
+    return <ChordsLink href={url} size={size} pill fullLabel={fullLabel} />;
   }
-  if (score) return <ChordsLink href={score} kind="score" size={size} pill />;
+  if (score) return <ChordsLink href={score} kind="score" size={size} pill fullLabel={fullLabel} />;
 
-  if (notice) return <span className="text-xs text-zinc-500">{notice}</span>;
+  if (notice) return <span className="whitespace-normal text-xs text-zinc-500 max-sm:col-span-full">{notice}</span>;
 
   if (!canAdd) return null;
 
@@ -68,24 +71,24 @@ export default function ChordChartSlot({
 
   return (
     <>
-      <button
+      {!fullLabel && <button
         onClick={() => (adding ? close() : setAdding(true))}
-        className={`sm:hidden inline-flex shrink-0 items-center justify-center rounded-full border px-2.5 py-0.5 transition-all ${adding ? "opacity-100 border-zinc-400" : "opacity-50 border-dashed border-zinc-400 hover:opacity-80 hover:border-zinc-500"}`}
+        className={`sm:hidden inline-flex shrink-0 items-center justify-center rounded-full border px-2.5 py-0.5 transition-all max-sm:col-start-4 ${adding ? "opacity-100 border-zinc-400" : "opacity-50 border-dashed border-zinc-400 hover:opacity-80 hover:border-zinc-500"}`}
         title="Add chord chart"
         aria-label="Add chord chart"
       >
         <UltimateGuitarIcon />
-      </button>
+      </button>}
       <button
         onClick={() => (adding ? close() : setAdding(true))}
-        className={`hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-dashed pl-1.5 pr-3 transition-all ${size === "md" ? "py-1.5" : "py-1"} ${adding ? "opacity-100 border-zinc-400" : "opacity-50 border-zinc-400 hover:opacity-80 hover:border-zinc-500"}`}
+        className={`${fullLabel ? "inline-flex justify-center max-sm:col-start-4" : "hidden sm:inline-flex"} shrink-0 items-center gap-1.5 rounded-full border border-dashed pl-1.5 pr-3 transition-all ${size === "md" ? (fullLabel ? "py-0.5 sm:py-1.5" : "py-1.5") : "py-1"} ${adding ? "opacity-100 border-zinc-400" : "opacity-50 border-zinc-400 hover:opacity-80 hover:border-zinc-500"}`}
         title="Add chord chart"
       >
         <UltimateGuitarIcon />
-        <span className={`font-medium text-zinc-600 ${size === "md" ? "text-sm" : "text-xs"}`}>Chords</span>
+        <span className={`font-medium text-zinc-600 ${size === "md" ? (fullLabel ? "text-xs sm:text-sm" : "text-sm") : "text-xs"}`}>Chords</span>
       </button>
       {adding && (
-        <div className="basis-full flex items-center gap-2">
+        <div className="basis-full flex items-center gap-2 whitespace-normal max-sm:col-span-full">
           <input
             type="url"
             value={input}
