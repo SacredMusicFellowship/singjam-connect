@@ -16,3 +16,10 @@ export const REPERTOIRE_ACTION_GRID =
 // The empty Role column is zero wide plus one gap; this lines the buttons up with the
 // title, past the checkbox (w-4 + gap-3 = 1.75rem, less the 0.375rem gap).
 export const REPERTOIRE_ACTION_INDENT = "max-sm:pl-[1.375rem]";
+
+// The role beside the title, as wide as one of the three buttons below it, so it lines up
+// with the chart button. Those three share the card's width less the indent and three
+// gaps (1.375rem + 3 × 0.375rem = 2.5rem), or less the -0.375rem pull and three gaps when
+// there's no checkbox (0.75rem).
+export const REPERTOIRE_ROLE_WIDTH = "max-sm:w-[calc((100%-2.5rem)/3)] max-sm:min-w-fit";
+export const REPERTOIRE_ROLE_WIDTH_UNINDENTED = "max-sm:w-[calc((100%-0.75rem)/3)] max-sm:min-w-fit";
