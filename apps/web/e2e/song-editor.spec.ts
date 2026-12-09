@@ -247,3 +247,25 @@ test("a song editor picks a passage in English numbering and it's saved in Hebre
     await admin.from("songs").delete().eq("id", song.id);
   }
 });
+
+test("an editor dates a song to a century and the song page shows it that way", async ({ page }) => {
+  const { data: song, error } = await admin.from("songs").insert({ title: `Century Check ${randomUUID().slice(0, 8)}` }).select("id").single();
+  if (error || !song) throw error;
+  try {
+    await openPage(page, `/song-editor/songs/${song.id}`);
+    await (await hydrated(page.getByLabel("Year written"))).fill("1850");
+    await page.getByLabel("How exact").selectOption("century");
+    await expect(page.getByText("Shows as 19th c.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Save", exact: true }).first().click();
+    await expect.poll(async () => {
+      const { data } = await admin.from("songs").select("year_written, year_written_precision").eq("id", song.id).single();
+      return data;
+    }).toEqual({ year_written: 1850, year_written_precision: "century" });
+
+    await openPage(page, `/songs/${song.id}`);
+    await expect(page.getByText("Written: 19th c.")).toBeVisible();
+  } finally {
+    await admin.from("songs").delete().eq("id", song.id);
+  }
+});

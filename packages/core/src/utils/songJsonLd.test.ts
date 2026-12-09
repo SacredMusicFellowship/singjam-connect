@@ -37,6 +37,11 @@ describe("songJsonLd", () => {
     });
   });
 
+  it("gives a creation date only when the written year is exact", () => {
+    expect(songJsonLd({ title: "Harbour Song", year_written: 1850, year_written_precision: "century" }, URL)).not.toHaveProperty("dateCreated");
+    expect(songJsonLd({ title: "Harbour Song", year_written: 1850, year_written_precision: "exact" }, URL)).toHaveProperty("dateCreated", "1850");
+  });
+
   it("leaves out what a song doesn't have", () => {
     expect(songJsonLd({ title: "Shalom Chaverim" }, URL)).toEqual({
       "@context": "https://schema.org",

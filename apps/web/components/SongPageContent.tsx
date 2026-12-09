@@ -1,6 +1,6 @@
 "use client";
 
-import { browsePath, bylineCredits, scoreSiteName, songModeCredits, songOrigin, songPartOrigin, CONFIDENCE_STYLES, formatJammers, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext } from "@singjam/core";
+import { browsePath, bylineCredits, scoreSiteName, songModeCredits, songOrigin, songPartOrigin, CONFIDENCE_STYLES, earliestSongDate, formatJammers, formatYear, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext } from "@singjam/core";
 import { SpotifyEmbed, YouTubeEmbed } from "@/components/MediaEmbeds";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
@@ -354,8 +354,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
   const songProductions = (song.song_productions as any[])
     .map((x: any) => x.productions)
     .filter((p: any): p is { name: string; year: number | null; slug: string | null } => !!p?.name);
-  const allYears = [song.year_written, song.year, ...recordingArtists.map((a: any) => a.year)].filter(Boolean) as number[];
-  const earliestYear = allYears.length > 0 ? Math.min(...allYears) : null;
+  const earliestYear = earliestSongDate(song.year_written, song.year_written_precision, [song.year, ...recordingArtists.map((a: any) => a.year)]);
   const tonalityPills = song.tonality ? song.tonality.split(",").map((s: string) => s.trim()).filter(Boolean) : [];
   const meterPills = song.meter ? song.meter.split(",").map((s: string) => s.trim()).filter(Boolean) : [];
 
@@ -493,7 +492,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
           {song.year_written && (
             <p className="text-sm text-slate-600">
-              <span className="font-medium text-slate-700">Written:</span> {song.year_written}
+              <span className="font-medium text-slate-700">Written:</span> {formatYear(song.year_written, song.year_written_precision)}
             </p>
           )}
           {recordingArtists.length > 0 && (
