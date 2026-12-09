@@ -619,12 +619,12 @@ export default function SongDetailScreen() {
       <View className="flex-row flex-wrap items-center gap-2 mt-4">
         {myConfidence ? (
           <>
-            <RolePill level={myConfidence} onPress={handleChangeConfidence} size="md" fill />
+            <RolePill level={myConfidence} onPress={handleChangeConfidence} size="md" />
             <MyKeyChip value={myKey} tonality={song?.tonality} onPress={() => setKeyPickerVisible(true)} size="md" />
             <TouchableOpacity
               onPress={() => setAddToSetVisible(true)}
               className="flex-row items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-1.5"
-              style={{ flexGrow: 1 }}
+              style={{ flex: 1 }}
               accessibilityLabel="Add to set"
             >
               <Text className="text-slate-600 text-sm">+ Set</Text>

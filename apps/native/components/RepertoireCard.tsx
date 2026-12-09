@@ -32,6 +32,8 @@ export type RepertoireCardSong = {
 // can hand each row the same functions and let memo skip the untouched ones.
 type Props = {
   song: RepertoireCardSong;
+  // A card of its own (search results), rather than a joined row of the list.
+  card?: boolean;
   selected: boolean;
   isLast: boolean;
   onToggleSelect: (song: RepertoireCardSong) => void;
@@ -41,11 +43,12 @@ type Props = {
   onView: (song: RepertoireCardSong) => void;
 };
 
-// Mirrors the repertoire row card in web's repertoire/page.tsx: checkbox,
-// title + (songwriters), production/artist line, jammer count, then a
-// confidence control, the member's own key + Add to set / View actions.
+// Mirrors the repertoire row in web's repertoire/page.tsx at phone width: checkbox,
+// title + (songwriters) with the role beside it, production/artist line, jammer
+// count, then the member's own key, Add to set and the chart in equal columns,
+// lined up with the title.
 function RepertoireCard({
-  song, selected, isLast,
+  song, card = false, selected, isLast,
   onToggleSelect, onConfidenceChange, onKeyTap, onAddToSet, onView,
 }: Props) {
   function handleConfidenceTap(event: GestureResponderEvent) {
@@ -73,7 +76,7 @@ function RepertoireCard({
 
   return (
     <View
-      className={`mx-4 border-x border-b border-zinc-200 p-4 ${isLast ? 'rounded-b-md' : ''} ${
+      className={`mx-4 border-zinc-200 p-4 ${card ? 'mb-2 rounded-md border' : `border-x border-b ${isLast ? 'rounded-b-md' : ''}`} ${
         selected ? 'bg-amber-50' : 'bg-white'
       }`}
     >
@@ -104,23 +107,24 @@ function RepertoireCard({
             </Text>
           )}
         </View>
+
+        <View className="ml-2">
+          <RolePill level={song.confidence} onPress={handleConfidenceTap} size="md" />
+        </View>
       </View>
 
-      <View className="flex-row flex-wrap items-center gap-2 mt-3 ml-8">
-        <RolePill level={song.confidence} onPress={handleConfidenceTap} size="md" fill />
-        <MyKeyChip value={song.key_note} tonality={song.tonality} onPress={() => onKeyTap(song)} size="md" />
+      <View className="flex-row items-center mt-3 ml-8" style={{ gap: 8 }}>
+        <MyKeyChip value={song.key_note} tonality={song.tonality} onPress={() => onKeyTap(song)} size="md" fullLabel />
         <TouchableOpacity
           onPress={() => onAddToSet(song)}
-          className="items-center rounded-full border border-zinc-200 bg-white px-3 py-1.5"
-          style={{ flexGrow: 1 }}
+          className="items-center justify-center rounded-full border border-zinc-200 bg-white px-2 py-1.5"
+          style={{ flex: 1 }}
           accessibilityLabel="Add to set"
         >
-          <Text className="text-sm text-zinc-600">+ Set</Text>
+          <Text numberOfLines={1} className="text-xs text-zinc-600">Add to set</Text>
         </TouchableOpacity>
-        {song.chord_chart_url ? <ChordsChip url={song.chord_chart_url} /> : song.score_url ? <ChordsChip url={song.score_url} kind="score" /> : null}
-
-
-
+        {/* With no chart its column stays empty, so the buttons line up from song to song. */}
+        {song.chord_chart_url ? <ChordsChip url={song.chord_chart_url} label /> : song.score_url ? <ChordsChip url={song.score_url} kind="score" label /> : <View style={{ flex: 1 }} />}
       </View>
     </View>
   );

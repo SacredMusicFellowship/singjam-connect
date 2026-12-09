@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import RoleSelect from "@/components/RoleSelect";
 import ConfidencePicker from "@/components/ConfidencePicker";
+import { SONG_ACTION_GRID } from "@/components/songActionGrid";
 
 type Level = "lead" | "support" | "learn";
 
@@ -89,7 +90,7 @@ export default function RepertoireButton({
 
   if (confidence !== null) {
     return (
-      <div className="relative flex flex-wrap items-center gap-2 max-sm:grow">
+      <div className={`relative flex flex-wrap items-center gap-2 max-sm:grow ${SONG_ACTION_GRID}`}>
         <RoleSelect
           value={confidence}
           disabled={saving}

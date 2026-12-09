@@ -437,8 +437,9 @@ export default function RepertoireScreen() {
         return (
           <RepertoireCard
             song={owned}
+            card
             selected={selectedIds.has(owned.song_id)}
-              isLast={index === sortedSearchResults.length - 1}
+            isLast={index === sortedSearchResults.length - 1}
             onToggleSelect={toggleSelect}
             onConfidenceChange={handleConfidenceChange}
             onKeyTap={handleKeyTap}
@@ -459,6 +460,44 @@ export default function RepertoireScreen() {
      handleConfidenceChange, handleKeyTap, addOneToSet, viewSong, addFromSuggestion]
   );
 
+
+  // Search results already in the repertoire: only these can be selected.
+  const searchOwnedIds = useMemo(
+    () => sortedSearchResults.map(r => r.song_id).filter(id => songsById.has(id)),
+    [sortedSearchResults, songsById]
+  );
+  const searchAllSelected = searchOwnedIds.length > 0 && searchOwnedIds.every(id => selectedIds.has(id));
+  function toggleSelectAllSearch() {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      for (const id of searchOwnedIds) {
+        if (searchAllSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  // Bulk action bar (mirrors web's amber bulk bar), over the list and over search results alike.
+  const bulkBar = selectedIds.size > 0 && (
+      <View className="mx-4 mt-3 flex-row flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <Text className="text-sm font-medium text-amber-800">{selectedIds.size} selected</Text>
+        <TouchableOpacity onPress={() => setSelectedIds(new Set())}>
+          <Text className="text-xs text-amber-700 underline">Deselect all</Text>
+        </TouchableOpacity>
+        <View className="flex-row items-center gap-2 ml-auto">
+          <TouchableOpacity onPress={handleBulkAddToSet} className="rounded-full border border-zinc-300 bg-white px-2 py-1.5">
+            <Text className="text-xs text-zinc-700">Add to set…</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleBulkConfidence} className="rounded-full border border-zinc-300 bg-white px-2 py-1.5">
+            <Text className="text-xs text-zinc-700">Change role…</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleBulkRemove} className="rounded-full border border-zinc-200 bg-white px-3 py-1.5">
+            <Text className="text-xs text-zinc-500">Remove</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
 
   const listHeader = (
     <View>
@@ -495,11 +534,30 @@ export default function RepertoireScreen() {
 
       {/* Search mode replaces the toolbar with a result count, as on web */}
       {searching ? (
+        <>
         <Text className="mx-4 mt-4 px-1 text-sm text-zinc-500">
           {searchLoading
             ? 'Searching…'
             : `${sortedSearchResults.length} result${sortedSearchResults.length === 1 ? '' : 's'}`}
         </Text>
+        {bulkBar}
+        {!searchLoading && searchOwnedIds.length > 1 && (
+          <TouchableOpacity
+            onPress={toggleSelectAllSearch}
+            className="mx-4 mt-3 flex-row items-center gap-3 self-start px-4"
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: searchAllSelected }}
+          >
+            <Ionicons
+              name={searchAllSelected ? 'checkbox' : 'square-outline'}
+              size={18}
+              color={searchAllSelected ? '#d97706' : '#d4d4d8'}
+            />
+            <Text className="text-xs text-zinc-400">Select all {searchOwnedIds.length} of your songs</Text>
+          </TouchableOpacity>
+        )}
+        <View className="h-2" />
+        </>
       ) : (
       <>
       {/* Count / sort / filters toolbar */}
@@ -518,26 +576,7 @@ export default function RepertoireScreen() {
         </View>
       </View>
 
-      {/* Bulk action bar */}
-      {selectedIds.size > 0 && (
-        <View className="mx-4 mt-3 flex-row flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-          <Text className="text-sm font-medium text-amber-800">{selectedIds.size} selected</Text>
-          <TouchableOpacity onPress={() => setSelectedIds(new Set())}>
-            <Text className="text-xs text-amber-700 underline">Deselect all</Text>
-          </TouchableOpacity>
-          <View className="flex-row items-center gap-2 ml-auto">
-            <TouchableOpacity onPress={handleBulkAddToSet} className="rounded-full border border-zinc-300 bg-white px-2 py-1.5">
-              <Text className="text-xs text-zinc-700">Add to set…</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handleBulkConfidence} className="rounded-full border border-zinc-300 bg-white px-2 py-1.5">
-              <Text className="text-xs text-zinc-700">Change role…</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handleBulkRemove} className="rounded-full border border-zinc-200 bg-white px-3 py-1.5">
-              <Text className="text-xs text-zinc-500">Remove</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
+      {bulkBar}
 
       {/* Select all — top row of the list container */}
       {filtered.length > 0 && (

@@ -14,18 +14,20 @@ export default function MyKeySelect({
   tonality,
   size = "sm",
   label = "My key",
+  fullLabel = false,
 }: {
   value: string | null;
   onChange: (key: string | null) => void;
   tonality?: string | null;
   size?: "sm" | "md";
   label?: string;
+  // "My key Am" on phones too, where the row has room for it.
+  fullLabel?: boolean;
 }) {
   const text = (key: string | null, mode: KeyMode | null) =>
     key ? (
       <>
-        <span className="sm:hidden">Key</span>
-        <span className="hidden sm:inline">My key</span>{" "}
+        {fullLabel ? "My key" : <><span className="sm:hidden">Key</span><span className="hidden sm:inline">My key</span></>}{" "}
         <span className="font-semibold">{keyWithMode(key, mode, "short")}</span>
       </>
     ) : (
@@ -40,7 +42,7 @@ export default function MyKeySelect({
           current="current"
         />
       }
-      pillClassName={`justify-center max-sm:grow ${value ? `${KEY_STYLE.chip} ${KEY_STYLE.text}` : `${KEY_STYLE.emptyChip} ${KEY_STYLE.emptyText}`} ${
+      pillClassName={`justify-center max-sm:grow max-sm:col-start-2 ${value ? `${KEY_STYLE.chip} ${KEY_STYLE.text}` : `${KEY_STYLE.emptyChip} ${KEY_STYLE.emptyText}`} ${
         size === "md" ? "px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm" : "px-2.5 py-1 text-xs"
       }`}
       value={value ?? ""}

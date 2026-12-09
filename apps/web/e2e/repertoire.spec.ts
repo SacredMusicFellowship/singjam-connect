@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, refs, scenario, test } from "./fixtures";
 import { openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
@@ -25,4 +25,25 @@ test("a new member adds a suggested song to their repertoire and removes it", as
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText("0 songs", { exact: true })).toBeVisible();
   await expect.poll(() => repertoireCount(freshMember.id)).toBe(0);
+});
+
+test("a member selects all of their songs in search results and changes their role", async ({ page, freshMember }) => {
+  // Two songs by one songwriter, so a search for the writer returns both.
+  const writerId = scenario.songComposers.find((c) => c.song_id === refs.songs[0].id)!.person_id;
+  const writer = scenario.people.find((p) => p.id === writerId)!;
+  const songIds = [...new Set(scenario.songComposers.filter((c) => c.person_id === writerId).map((c) => c.song_id))].slice(0, 2);
+  expect(songIds).toHaveLength(2);
+  const { error } = await admin.from("user_songs").insert(songIds.map((song_id) => ({ user_id: freshMember.id, song_id, confidence: "learn" })));
+  expect(error).toBeNull();
+
+  await openPage(page, "/repertoire");
+  await page.getByPlaceholder(/^Search by title/).fill(writer.name.split(" ").pop()!);
+  await page.getByRole("checkbox", { name: "Select all 2 of your songs" }).check();
+  await expect(page.getByText("2 selected")).toBeVisible();
+  await page.getByRole("combobox").filter({ has: page.getByRole("option", { name: "Change role…" }) }).selectOption("support");
+
+  await expect.poll(async () => {
+    const { data } = await admin.from("user_songs").select("confidence").eq("user_id", freshMember.id);
+    return (data ?? []).map((r) => r.confidence);
+  }).toEqual(["support", "support"]);
 });

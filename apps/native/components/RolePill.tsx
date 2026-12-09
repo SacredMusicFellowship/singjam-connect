@@ -9,21 +9,19 @@ export default function RolePill({
   level,
   onPress,
   size = 'sm',
-  fill = false,
 }: {
   level: string;
   onPress: (event: GestureResponderEvent) => void;
   size?: 'sm' | 'md';
-  // In a row of song actions: share the row's spare width with the other pills, as on mobile web.
-  fill?: boolean;
 }) {
   const style = confidenceStyle(level);
   return (
     <TouchableOpacity
       onPress={onPress}
-      className={`flex-row items-center ${fill ? 'justify-center' : 'justify-between'} rounded-full border ${size === 'md' ? 'px-3 py-1.5' : 'px-2.5 py-1'} ${style.control}`}
+      // The arrow sits right after the label, as on web.
+      className={`flex-row items-center justify-center rounded-full border ${size === 'md' ? 'px-3 py-1.5' : 'px-2.5 py-1'} ${style.control}`}
       // Wide enough for "Support", so the pill doesn't change size between levels.
-      style={{ minWidth: size === 'md' ? 96 : 82, flexGrow: fill ? 1 : 0 }}
+      style={{ minWidth: size === 'md' ? 96 : 82 }}
       accessibilityLabel="Role"
     >
       <Text className={`${size === 'md' ? 'text-sm' : 'text-xs'} ${style.controlText}`}>{confidenceLabel(level)}</Text>

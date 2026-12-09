@@ -1,7 +1,7 @@
 "use client";
 
 import { CONFIDENCE_LEVEL_OPTIONS, confidenceStyle } from "@singjam/core";
-import PillSelect, { StackedLabels } from "@/components/PillSelect";
+import PillSelect, { Chevron, StackedLabels } from "@/components/PillSelect";
 
 // The member's own Lead / Support / Learn for a song, coloured by level.
 export default function RoleSelect({
@@ -23,11 +23,11 @@ export default function RoleSelect({
   const style = confidenceStyle(value);
   return (
     <PillSelect
-      face={<StackedLabels labels={CONFIDENCE_LEVEL_OPTIONS.map((l) => ({ key: l.key, label: l.label }))} current={value} />}
-      chevron
+      // The arrow is part of each label, so it sits right after the word while the pill keeps one width.
+      face={<StackedLabels center labels={CONFIDENCE_LEVEL_OPTIONS.map((l) => ({ key: l.key, label: <span className="inline-flex items-center gap-1">{l.label}<Chevron /></span> }))} current={value} />}
       pillClassName={`border ${size === "md" ? `${fill ? "px-2.5 sm:px-3" : "px-3"} py-1 text-xs sm:py-1.5 sm:text-sm` : "px-2.5 py-1 text-xs"} ${style.control} ${style.controlText} ${
         disabled ? "opacity-40" : ""
-      } ${fill ? "justify-center max-sm:grow" : ""}`}
+      } ${fill ? "justify-center max-sm:grow max-sm:col-start-1" : ""}`}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
