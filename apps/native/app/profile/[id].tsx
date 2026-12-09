@@ -25,6 +25,34 @@ type Profile = {
 
 type Song = { song_id: string; title: string; display_artist: string | null; byline?: string | null; confidence: string | null };
 
+// A long list opens with its first songs; "Show all" renders the rest on demand.
+const INITIAL_SONGS = 20;
+
+function SongSection({ title, songs, bold, onOpen }: { title: string; songs: Song[]; bold?: boolean; onOpen: (song: Song) => void }) {
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? songs : songs.slice(0, INITIAL_SONGS);
+  return (
+    <View className="px-4 pt-5 pb-4 border-b border-zinc-100">
+      <Text className="text-xs font-semibold uppercase tracking-wide text-zinc-400 mb-3">
+        {title} ({songs.length})
+      </Text>
+      {visible.map(song => (
+        <TouchableOpacity key={song.song_id} onPress={() => onOpen(song)} className="py-2 border-b border-zinc-50 last:border-0">
+          <Text className={bold ? 'text-zinc-900 font-medium' : 'text-zinc-900'} numberOfLines={1}>{song.title}</Text>
+          {song.byline ? (
+            <Text className="text-sm text-zinc-400" numberOfLines={1}>{song.byline}</Text>
+          ) : null}
+        </TouchableOpacity>
+      ))}
+      {!showAll && songs.length > INITIAL_SONGS && (
+        <TouchableOpacity onPress={() => setShowAll(true)} className="mt-3 py-2" accessibilityRole="button">
+          <Text className="text-amber-600 text-sm font-medium">Show all {songs.length} songs</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
 const SINGING_LABEL: Record<string, string> = { lead: 'Lead vocals', backup: 'Backup vocals' };
 const LEVEL_ORDER = ['Professional', 'Advanced', 'Intermediate', 'Beginner'];
 
@@ -58,6 +86,7 @@ export default function UserProfileScreen() {
   const [myId, setMyId] = useState<string | null>(null);
   const [sharedSongs, setSharedSongs] = useState<Song[]>([]);
   const [additionalSongs, setAdditionalSongs] = useState<Song[]>([]);
+  const [wantsToLearnSongs, setWantsToLearnSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
@@ -76,13 +105,16 @@ export default function UserProfileScreen() {
       if (!data) { setNotFound(true); setLoading(false); return; }
       setProfile(data as Profile);
 
-      const { sharedSongs: shared, additionalSongs: additional } = await fetchProfileSongs(supabase, data.id);
+      const { sharedSongs: shared, additionalSongs: additional, wantsToLearnSongs: learning } = await fetchProfileSongs(supabase, data.id);
       setSharedSongs(shared as Song[]);
       setAdditionalSongs(additional as Song[]);
+      setWantsToLearnSongs(learning as Song[]);
       setLoading(false);
     }
     if (id) load();
   }, [id]);
+
+  const openSong = (song: Song) => router.push(`/song/${song.song_id}` as any);
 
   const { session, initialised } = useAuth();
   if (initialised && !session) return <SignInPrompt message="Sign in to view profiles" />;
@@ -133,7 +165,7 @@ export default function UserProfileScreen() {
         onClose={() => setShowInvite(false)}
       />
       <ContentContainer style={{ backgroundColor: 'white' }}>
-      <ScrollView className="flex-1 bg-white">
+      <ScrollView className="flex-1 bg-white" contentContainerStyle={{ paddingBottom: 32 }}>
         {/* Header */}
         <View className="items-center px-4 pt-8 pb-6 border-b border-zinc-100">
           <Avatar profile={profile} />
@@ -193,44 +225,18 @@ export default function UserProfileScreen() {
 
         {/* Shared songs */}
         {!isOwnProfile && sharedSongs.length > 0 && (
-          <View className="px-4 pt-5 pb-4 border-b border-zinc-100">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-zinc-400 mb-3">
-              Songs you both know ({sharedSongs.length})
-            </Text>
-            {sharedSongs.map(song => (
-              <TouchableOpacity key={song.song_id} onPress={() => router.push(`/song/${song.song_id}` as any)} className="py-2 border-b border-zinc-50 last:border-0">
-                <Text className="text-zinc-900 font-medium" numberOfLines={1}>{song.title}</Text>
-                {song.byline ? (
-                  <Text className="text-sm text-zinc-400" numberOfLines={1}>{song.byline}</Text>
-                ) : null}
-              </TouchableOpacity>
-            ))}
-          </View>
+          <SongSection title="Songs you both know" songs={sharedSongs} bold onOpen={openSong} />
         )}
 
-        {/* Their other songs */}
         {additionalSongs.length > 0 && (
-          <View className="px-4 pt-5 pb-8">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-zinc-400 mb-3">
-              {isOwnProfile ? 'Your repertoire' : 'Their repertoire'} ({additionalSongs.length})
-            </Text>
-            {additionalSongs.slice(0, 20).map(song => (
-              <TouchableOpacity key={song.song_id} onPress={() => router.push(`/song/${song.song_id}` as any)} className="py-2 border-b border-zinc-50 last:border-0">
-                <Text className="text-zinc-900" numberOfLines={1}>{song.title}</Text>
-                {song.byline ? (
-                  <Text className="text-sm text-zinc-400" numberOfLines={1}>{song.byline}</Text>
-                ) : null}
-              </TouchableOpacity>
-            ))}
-            {additionalSongs.length > 20 && (
-              <Text className="text-zinc-400 text-sm mt-3">
-                + {additionalSongs.length - 20} more songs
-              </Text>
-            )}
-          </View>
+          <SongSection title={isOwnProfile ? 'Your repertoire' : 'Their repertoire'} songs={additionalSongs} onOpen={openSong} />
         )}
 
-        {sharedSongs.length === 0 && additionalSongs.length === 0 && !isOwnProfile && (
+        {wantsToLearnSongs.length > 0 && (
+          <SongSection title="Want to learn" songs={wantsToLearnSongs} onOpen={openSong} />
+        )}
+
+        {sharedSongs.length === 0 && additionalSongs.length === 0 && wantsToLearnSongs.length === 0 && !isOwnProfile && (
           <View className="items-center py-12 px-8">
             <Ionicons name="musical-notes-outline" size={36} color="#d4d4d8" />
             <Text className="text-zinc-400 text-sm text-center mt-3">
