@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -51,6 +51,8 @@ function RepertoireCard({
   song, card = false, selected, isLast,
   onToggleSelect, onConfidenceChange, onKeyTap, onAddToSet, onView,
 }: Props) {
+  const [buttonWidth, setButtonWidth] = useState<number | null>(null);
+
   function handleConfidenceTap(event: GestureResponderEvent) {
     showOptionsSheet({
       title: song.title,
@@ -108,12 +110,17 @@ function RepertoireCard({
           )}
         </View>
 
-        <View className="ml-2">
+        {/* As wide as the chart button below it, so the two line up. */}
+        <View className="ml-2" style={buttonWidth ? { width: buttonWidth } : undefined}>
           <RolePill level={song.confidence} onPress={handleConfidenceTap} size="md" />
         </View>
       </View>
 
-      <View className="flex-row items-center mt-3 ml-8" style={{ gap: 8 }}>
+      <View
+        className="flex-row items-center mt-3 ml-8"
+        style={{ gap: 8 }}
+        onLayout={(e) => setButtonWidth((e.nativeEvent.layout.width - 2 * 8) / 3)}
+      >
         <MyKeyChip value={song.key_note} tonality={song.tonality} onPress={() => onKeyTap(song)} size="md" fullLabel />
         <TouchableOpacity
           onPress={() => onAddToSet(song)}

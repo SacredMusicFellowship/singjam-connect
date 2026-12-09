@@ -27,7 +27,7 @@ import { SongRowLine } from "@/components/SongRowTitle";
 import SearchInput from "@/components/SearchInput";
 import Select from "@/components/Select";
 import FiltersButton from "@/components/FiltersButton";
-import { REPERTOIRE_ACTION_GRID, REPERTOIRE_ACTION_INDENT } from "@/components/songActionGrid";
+import { REPERTOIRE_ACTION_GRID, REPERTOIRE_ACTION_INDENT, REPERTOIRE_ROLE_WIDTH, REPERTOIRE_ROLE_WIDTH_UNINDENTED } from "@/components/songActionGrid";
 
 const CONFIDENCE_LEVELS = [
   { key: "lead", label: "Lead" },
@@ -266,9 +266,9 @@ const RepertoireRow = memo(function RepertoireRow({
           <div className="text-xs text-zinc-400">{formatJammers(it.popularity ?? 0)}</div>
         )}
       </div>
-      {/* On phones the role sits beside the title, like a status; from sm up it leads the row of actions. */}
-      <span className="shrink-0 sm:hidden">
-        <RoleSelect value={it.confidence ?? "learn"} onChange={(level) => actions.updateConfidence(it.song_id, level)} size="md" label={`Role for ${it.title}`} />
+      {/* On phones the role sits beside the title, like a status, as wide as the chart button below it; from sm up it leads the row of actions. */}
+      <span className={`flex shrink-0 sm:hidden ${selectable ? REPERTOIRE_ROLE_WIDTH : REPERTOIRE_ROLE_WIDTH_UNINDENTED}`}>
+        <RoleSelect value={it.confidence ?? "learn"} onChange={(level) => actions.updateConfidence(it.song_id, level)} size="md" label={`Role for ${it.title}`} fill />
       </span>
     </div>
 
