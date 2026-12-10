@@ -9,13 +9,17 @@ import {
   PLAY_WANTS,
   buildPlayDeck,
   parentEraIndex,
+  parsePlayResult,
+  playRepertoireRows,
   pickPlayGrow,
   pickPlayRiddles,
   summarisePlay,
   type PlayAnswer,
   type PlayCard,
+  type PlayResult,
   type PlayRiddle,
 } from "@singjam/core";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Step = "era" | "sources" | "wants" | "open" | "cards" | "riddles" | "book";
 
@@ -55,8 +59,14 @@ function Progress({ label, at, of }: { label: string; at: number; of: number }) 
   );
 }
 
-export default function PlayGame({ titles }: { titles: Record<string, string> }) {
+type Saved = { added: number; already: number };
+
+export default function PlayGame({ titles, ids }: { titles: Record<string, string>; ids: Record<string, string> }) {
   const [s, setS] = useState<State>(fresh);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const started = useRef(false);
   const available = useMemo(() => new Set(Object.keys(titles)), [titles]);
@@ -67,11 +77,43 @@ export default function PlayGame({ titles }: { titles: Record<string, string> })
     started.current = true;
   }, [s.step, s.i, s.r]);
 
+  const save = async (result: PlayResult, uid: string) => {
+    setSaving(true);
+    setSaveError(false);
+    const rows = playRepertoireRows(result, ids, uid, new Date().toISOString());
+    // Songs already in the repertoire keep the role they have.
+    const { data, error } = rows.length
+      ? await supabaseBrowser().from("user_songs").upsert(rows, { onConflict: "user_id,song_id", ignoreDuplicates: true }).select("song_id")
+      : { data: [], error: null };
+    setSaving(false);
+    if (error) {
+      setSaveError(true);
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...result, savedAt: new Date().toISOString() }));
+    const added = data?.length ?? 0;
+    setSaved({ added, already: rows.length - added });
+  };
+
   useEffect(() => {
-    if (s.step !== "book") return;
-    const known = s.deck.filter((c) => s.answers[c.slug] === "love" || s.answers[c.slug] === "know").map((c) => ({ slug: c.slug, answer: s.answers[c.slug] }));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ era: s.era, sources: s.sources, wants: s.wants, open: s.open, known, at: new Date().toISOString() }));
-  }, [s]);
+    supabaseBrowser().auth.getSession().then(({ data }) => {
+      const uid = data.session?.user.id ?? null;
+      setUserId(uid);
+      const pending = parsePlayResult(localStorage.getItem(STORAGE_KEY));
+      if (uid && pending && !pending.savedAt && pending.known.length) save(pending, uid);
+    });
+  }, []);
+
+  const currentResult = (): PlayResult => ({
+    era: s.era,
+    sources: s.sources,
+    wants: s.wants,
+    open: s.open,
+    known: s.deck.filter((c) => s.answers[c.slug] === "love" || s.answers[c.slug] === "know").map((c) => ({ slug: c.slug, answer: s.answers[c.slug] })),
+    at: new Date().toISOString(),
+  });
+
+  const keepForSignIn = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(currentResult()));
 
   const update = (patch: Partial<State>) => setS((prev) => ({ ...prev, ...patch }));
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -86,6 +128,14 @@ export default function PlayGame({ titles }: { titles: Record<string, string> })
     const i = s.i + 1;
     update({ answers, i: Math.min(i, s.deck.length - 1), step: i >= s.deck.length ? "riddles" : "cards" });
   };
+
+  const savedNote = saved && (
+    <p className="rounded-xl bg-white/10 px-4 py-3 text-sm text-white" role="status">
+      {saved.added ? `Your songbook is saved: ${saved.added} song${saved.added === 1 ? " is" : "s are"} now in your repertoire.` : "Your songbook is saved."}
+      {saved.already ? ` ${saved.already} ${saved.already === 1 ? "was" : "were"} there already.` : ""}{" "}
+      <Link href="/repertoire" className="font-semibold text-amber-400 hover:underline">See your repertoire</Link>
+    </p>
+  );
 
   const h = "text-2xl font-bold leading-tight text-white outline-none sm:text-3xl";
   const hint = "text-sm text-slate-300";
@@ -244,11 +294,16 @@ export default function PlayGame({ titles }: { titles: Record<string, string> })
             </div>
           )}
         </div>
-        <p className={hint}>Save it free to come back to it, watch it grow and see which songs you'd know at a sing near you.</p>
+        {savedNote ?? <p className={hint}>Save it free to come back to it, watch it grow and see which songs you'd know at a sing near you.</p>}
+        {saveError && <p className="text-sm text-red-300" role="alert">Your songbook didn't save. Try again in a moment.</p>}
         <div className="flex flex-wrap gap-2">
-          <Link href="/auth?mode=signup&next=/play" className={primary}>Save my songbook</Link>
+          {saved ? null : userId ? (
+            <button type="button" className={primary} disabled={saving} onClick={() => save(currentResult(), userId)}>{saving ? "Saving…" : "Save my songbook"}</button>
+          ) : (
+            <Link href="/auth?mode=signup&next=/play" className={primary} onClick={keepForSignIn}>Save my songbook</Link>
+          )}
           <Link href="/jams" className={ghost}>Find a sing near me</Link>
-          <button type="button" className={ghost} onClick={() => setS(fresh())}>Play again</button>
+          <button type="button" className={ghost} onClick={() => { setSaved(null); setS(fresh()); }}>Play again</button>
         </div>
       </>
     );
@@ -259,6 +314,8 @@ export default function PlayGame({ titles }: { titles: Record<string, string> })
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-transparent" />
       <div className="relative grid max-w-2xl gap-5">
         <p className="text-sm font-semibold text-amber-400">How do you know the songs you know?</p>
+        {s.step === "era" && savedNote}
+        {s.step === "era" && saveError && <p className="text-sm text-red-300" role="alert">Your songbook didn't save. Play again and tap Save at the end.</p>}
         {body}
       </div>
     </div>

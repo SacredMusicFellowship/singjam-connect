@@ -17,8 +17,9 @@ export const metadata: Metadata = {
 
 export default async function PlayPage() {
   const slugs = playSlugs();
-  const { data, error } = await supabaseAnon().from("songs").select("slug, title").in("slug", slugs);
+  const { data, error } = await supabaseAnon().from("songs").select("id, slug, title").in("slug", slugs);
   if (error) throw error;
   const titles = Object.fromEntries((data ?? []).map((s) => [s.slug, s.title]));
-  return <PlayGame titles={titles} />;
+  const ids = Object.fromEntries((data ?? []).map((s) => [s.slug, s.id]));
+  return <PlayGame titles={titles} ids={ids} />;
 }

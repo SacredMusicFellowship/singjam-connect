@@ -255,3 +255,43 @@ export function summarisePlay(deck: PlayCard[], answers: Record<string, PlayAnsw
   const places = [...byPlace.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
   return { love, know, total: love + know, places };
 }
+
+// A song you love or know from the game goes into the repertoire as Support:
+// you can sing along. Lead is never assumed from a game.
+export const PLAY_SAVE_CONFIDENCE = 'support' as const;
+
+export type PlayResult = {
+  era: number | null;
+  sources: string[];
+  wants: string[];
+  open: boolean | null;
+  known: { slug: string; answer: PlayAnswer }[];
+  at: string;
+  savedAt?: string;
+};
+
+export function parsePlayResult(raw: string | null): PlayResult | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    if (!v || !Array.isArray(v.known) || typeof v.at !== 'string') return null;
+    const known = v.known.filter((k: unknown): k is { slug: string; answer: PlayAnswer } =>
+      !!k && typeof (k as { slug?: unknown }).slug === 'string' && ['love', 'know'].includes((k as { answer?: unknown }).answer as string));
+    return {
+      era: typeof v.era === 'number' ? v.era : null,
+      sources: Array.isArray(v.sources) ? v.sources.filter((s: unknown) => typeof s === 'string') : [],
+      wants: Array.isArray(v.wants) ? v.wants.filter((s: unknown) => typeof s === 'string') : [],
+      open: typeof v.open === 'boolean' ? v.open : null,
+      known,
+      at: v.at,
+      ...(typeof v.savedAt === 'string' ? { savedAt: v.savedAt } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function playRepertoireRows(result: PlayResult, songIds: Record<string, string>, userId: string, now: string) {
+  const ids = [...new Set(result.known.map((k) => songIds[k.slug]).filter((id): id is string => !!id))];
+  return ids.map((song_id) => ({ user_id: userId, song_id, confidence: PLAY_SAVE_CONFIDENCE, updated_at: now }));
+}

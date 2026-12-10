@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlayDeck, pickPlayGrow, pickPlayRiddles, playSlugs, summarisePlay, PLAY_RIDDLES } from './playGame';
+import { buildPlayDeck, parsePlayResult, pickPlayGrow, pickPlayRiddles, playRepertoireRows, playSlugs, summarisePlay, PLAY_RIDDLES } from './playGame';
 
 const all = new Set(playSlugs());
 
@@ -80,5 +80,29 @@ describe('summarisePlay', () => {
     const s = summarisePlay(deck, answers);
     expect(s).toMatchObject({ love: 1, know: 2, total: 3 });
     expect(s.places[0]).toEqual(['camp', 2]);
+  });
+});
+
+describe('parsePlayResult', () => {
+  it('reads a stored result and keeps only loved and known songs', () => {
+    const raw = JSON.stringify({ era: 1990, sources: ['camp'], wants: [], open: true, at: '2026-12-09T00:00:00Z', known: [{ slug: 'a', answer: 'love' }, { slug: 'b', answer: 'new' }, { slug: 3 }] });
+    expect(parsePlayResult(raw)?.known).toEqual([{ slug: 'a', answer: 'love' }]);
+  });
+
+  it('returns null for missing or broken data', () => {
+    expect(parsePlayResult(null)).toBeNull();
+    expect(parsePlayResult('{oops')).toBeNull();
+    expect(parsePlayResult(JSON.stringify({ known: [] }))).toBeNull();
+  });
+});
+
+describe('playRepertoireRows', () => {
+  it('saves every known song once, as Support, and skips songs it cannot find', () => {
+    const result = { era: 1990, sources: [], wants: [], open: null, at: 'x', known: [{ slug: 'a', answer: 'love' as const }, { slug: 'b', answer: 'know' as const }, { slug: 'gone', answer: 'know' as const }] };
+    const rows = playRepertoireRows(result, { a: 'id-a', b: 'id-b' }, 'u1', 'now');
+    expect(rows).toEqual([
+      { user_id: 'u1', song_id: 'id-a', confidence: 'support', updated_at: 'now' },
+      { user_id: 'u1', song_id: 'id-b', confidence: 'support', updated_at: 'now' },
+    ]);
   });
 });
