@@ -44,3 +44,17 @@ test("a member sees a connected app on the Account page and disconnecting it cut
   await page.reload();
   await expect(page.locator("#connected-apps").getByText("No apps are connected.")).toBeVisible();
 });
+
+test("reconnecting an app that registers itself again replaces the old connection instead of adding a second row", async ({ page, freshMember }) => {
+  void freshMember;
+  const first = await connectApp(page, "Reconnecting Assistant");
+  const second = await connectApp(page, "Reconnecting Assistant");
+  expect(second.clientId).not.toBe(first.clientId);
+
+  expect((await askConnector(first.token)).status).toBe(401);
+  expect((await askConnector(second.token)).status).toBe(200);
+
+  await openPage(page, "/account#connected-apps");
+  const section = page.locator("#connected-apps");
+  await expect(section.getByText("Reconnecting Assistant")).toHaveCount(1);
+});
