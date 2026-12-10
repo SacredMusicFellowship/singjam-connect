@@ -260,7 +260,12 @@ export function summarisePlay(deck: PlayCard[], answers: Record<string, PlayAnsw
 // you can sing along. Lead is never assumed from a game.
 export const PLAY_SAVE_CONFIDENCE = 'support' as const;
 
+// The song someone typed for "What's the last song that got stuck in your head?".
+// id is null when it came from Spotify and isn't in the library yet.
+export type PlayStuck = { id: string | null; title: string; artist: string | null; year: number | null; spotify_url: string | null };
+
 export type PlayResult = {
+  stuck?: PlayStuck;
   era: number | null;
   sources: string[];
   wants: string[];
@@ -269,6 +274,17 @@ export type PlayResult = {
   at: string;
   savedAt?: string;
 };
+
+function parseStuck(v: any): PlayStuck | null {
+  if (!v || typeof v.title !== 'string' || !v.title.trim()) return null;
+  return {
+    id: typeof v.id === 'string' ? v.id : null,
+    title: v.title,
+    artist: typeof v.artist === 'string' ? v.artist : null,
+    year: typeof v.year === 'number' ? v.year : null,
+    spotify_url: typeof v.spotify_url === 'string' ? v.spotify_url : null,
+  };
+}
 
 export function parsePlayResult(raw: string | null): PlayResult | null {
   if (!raw) return null;
@@ -284,6 +300,7 @@ export function parsePlayResult(raw: string | null): PlayResult | null {
       open: typeof v.open === 'boolean' ? v.open : null,
       known,
       at: v.at,
+      ...(parseStuck(v.stuck) ? { stuck: parseStuck(v.stuck)! } : {}),
       ...(typeof v.savedAt === 'string' ? { savedAt: v.savedAt } : {}),
     };
   } catch {
@@ -292,6 +309,6 @@ export function parsePlayResult(raw: string | null): PlayResult | null {
 }
 
 export function playRepertoireRows(result: PlayResult, songIds: Record<string, string>, userId: string, now: string) {
-  const ids = [...new Set(result.known.map((k) => songIds[k.slug]).filter((id): id is string => !!id))];
+  const ids = [...new Set([...(result.stuck?.id ? [result.stuck.id] : []), ...result.known.map((k) => songIds[k.slug])].filter((id): id is string => !!id))];
   return ids.map((song_id) => ({ user_id: userId, song_id, confidence: PLAY_SAVE_CONFIDENCE, updated_at: now }));
 }

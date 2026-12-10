@@ -106,3 +106,17 @@ describe('playRepertoireRows', () => {
     ]);
   });
 });
+
+describe('the stuck song', () => {
+  it('is read back from storage and saved first', () => {
+    const raw = JSON.stringify({ era: null, sources: [], wants: [], open: null, at: 'x', known: [{ slug: 'a', answer: 'know' }], stuck: { id: 'id-s', title: 'Espresso', artist: 'Sabrina Carpenter', year: 2024, spotify_url: null } });
+    const result = parsePlayResult(raw)!;
+    expect(result.stuck?.title).toBe('Espresso');
+    expect(playRepertoireRows(result, { a: 'id-a' }, 'u1', 'now').map((r) => r.song_id)).toEqual(['id-s', 'id-a']);
+  });
+
+  it('is left out when it has no title', () => {
+    const raw = JSON.stringify({ at: 'x', known: [], stuck: { title: ' ' } });
+    expect(parsePlayResult(raw)?.stuck).toBeUndefined();
+  });
+});
