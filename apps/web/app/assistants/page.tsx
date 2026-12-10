@@ -50,14 +50,13 @@ export default function AssistantsPage() {
           Or add it by its address: in Settings › Connectors choose Add custom connector, name it SingJam and paste <code className="rounded bg-zinc-100 px-1">{SERVER_URL}</code>.
         </p>
         <h3 className="font-medium text-zinc-900">ChatGPT</h3>
-        <p>SingJam is waiting to be listed in ChatGPT's app directory. Until then, add it by its address:</p>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Open Settings › Apps and add a custom app (MCP server).</li>
-          <li>
-            Name it SingJam, paste <code className="rounded bg-zinc-100 px-1">{SERVER_URL}</code> as the server URL, and choose OAuth sign-in.
-          </li>
-          <li>Sign in to SingJam and choose Allow.</li>
+          <li>In ChatGPT, open Apps and search for SingJam.</li>
+          <li>Choose Connect, sign in to SingJam, and choose Allow.</li>
         </ol>
+        <p>
+          Or add it by its address: in Settings › Apps add a custom app (MCP server), name it SingJam, paste <code className="rounded bg-zinc-100 px-1">{SERVER_URL}</code> as the server URL and choose OAuth sign-in.
+        </p>
         <p>Before you allow it, SingJam shows what the assistant will be able to do. It acts as you, so it sees only what you can see on SingJam.</p>
       </section>
 
