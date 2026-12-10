@@ -82,6 +82,7 @@ export default function StuckGame() {
   const [learned, setLearned] = useState<string[]>([]);
   const [repNote, setRepNote] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [fallback, setFallback] = useState<StuckSongResult[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const draft = useRef<Partial<StuckPlay>>({});
   const songId = useRef<Promise<string | null>>(Promise.resolve(null));
@@ -90,6 +91,10 @@ export default function StuckGame() {
     setSaved(load());
     supabaseBrowser().auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null));
   }, []);
+  useEffect(() => {
+    if (step !== "search") return;
+    fetch("/api/play/anchor").then((r) => r.json()).then((d) => setFallback(d.songs ?? [])).catch(() => {});
+  }, [step]);
   useEffect(() => heading.current?.focus({ preventScroll: true }), [step, i]);
 
   const year = new Date().getFullYear();
@@ -169,7 +174,7 @@ export default function StuckGame() {
   const title = song ? `“${song.title}”` : "";
   let body: React.ReactNode;
   if (step === "search") {
-    body = <StuckSearch fallback={[]} onPick={pick} heading={heading} />;
+    body = <StuckSearch fallback={fallback} onPick={pick} heading={heading} />;
   } else if (step === "reveal" && song) {
     const note = song.id
       ? saved.plays.length ? "Let's see where this one takes you." : undefined

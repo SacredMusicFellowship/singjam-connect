@@ -1,22 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { StuckSong } from "../stuck/route";
 import { artistGenres, dealAnchored, fetchAllRows, isTimeless, STUCK_SOURCES, type CatalogSong, type StuckSource } from "@singjam/core";
 import { supabaseAnon } from "@/lib/supabase/anon";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-let cache: { at: number; songs: CatalogSong[] } | null = null;
+type Song = CatalogSong & { slug: string };
+let cache: { at: number; songs: Song[] } | null = null;
 
-async function catalog(): Promise<CatalogSong[]> {
+async function catalog(): Promise<Song[]> {
   if (cache && Date.now() - cache.at < 3600_000) return cache.songs;
   const sb = supabaseAnon();
   const rows = await fetchAllRows<any>((from, to) =>
-    sb.from("songs").select("id, title, display_artist, year_written, song_tags(tags(type, name)), song_recording_artists(year)").order("id").range(from, to),
+    sb.from("songs").select("id, slug, title, display_artist, year_written, song_tags(tags(type, name)), song_recording_artists(year)").order("id").range(from, to),
   );
   // Only the count per song leaves this function, never who has it.
   const admin = supabaseAdmin();
   const held = await fetchAllRows<{ song_id: string }>((from, to) => admin.from("user_songs").select("song_id").order("user_id").order("song_id").range(from, to));
   const known = new Map<string, number>();
   for (const h of held) known.set(h.song_id, (known.get(h.song_id) ?? 0) + 1);
-  const songs = rows.map((r): CatalogSong => {
+  const songs = rows.map((r): Song => {
     const tags: { type: string; name: string }[] = (r.song_tags ?? []).map((t: any) => t.tags).filter(Boolean);
     const of = (type: string) => [...new Set(tags.filter((t) => t.type === type).map((t) => t.name))];
     // The year a song was everywhere: its earliest recording, which is usually the hit.
@@ -27,6 +29,7 @@ async function catalog(): Promise<CatalogSong[]> {
     const timeless = isTimeless({ genres, forms, recordingYear, writtenYear: r.year_written ?? null });
     return {
       id: r.id,
+      slug: r.slug,
       title: r.title,
       artist: r.display_artist ?? null,
       year: timeless ? null : recordingYear,
@@ -67,4 +70,15 @@ export async function POST(req: NextRequest) {
     source, probe, liked: strings(body.liked, 5), exclude: strings(body.exclude, 1000),
   });
   return NextResponse.json({ song, cards });
+}
+
+// Public: for "Can't think of one?", six of the songs members know best, mixed fresh each time.
+export async function GET() {
+  const top = (await catalog()).filter((s) => (s.known ?? 0) > 0).sort((a, b) => (b.known ?? 0) - (a.known ?? 0)).slice(0, 60);
+  for (let i = top.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [top[i], top[j]] = [top[j], top[i]];
+  }
+  const songs: StuckSong[] = top.slice(0, 6).map((s) => ({ id: s.id, slug: s.slug, title: s.title, artist: s.artist, year: s.year, image: null, spotify_url: null }));
+  return NextResponse.json({ songs }, { headers: { "Cache-Control": "no-store" } });
 }
