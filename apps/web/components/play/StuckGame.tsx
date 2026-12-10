@@ -1,42 +1,51 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   inferPlayer,
-  nextQuestion,
+  probeDecades,
+  STUCK_CONFIDENCE,
   STUCK_FEELINGS,
   STUCK_SOURCES,
-  STUCK_STAGES,
   whatChanged,
   type StuckAnswer,
   type StuckCard,
+  type StuckConfidence,
   type StuckFeeling,
   type StuckPlay,
   type StuckProfile,
-  type StuckReason,
   type StuckSource,
-  type StuckStage,
 } from "@singjam/core";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { StuckReveal, StuckSearch, type StuckSongResult } from "./StuckSong";
 
 const KEY = "singjam.stuck.v1";
 type Mark = { at: string; plays: number; kind: "age" | "genres"; guess: string; right: boolean };
 type Saved = { plays: StuckPlay[]; marks: Mark[] };
-type Step = "search" | "reveal" | "feeling" | "ask" | "cards" | "learned";
+type Step = "search" | "reveal" | "how" | "cards" | "feeling" | "confidence" | "learned";
+type Anchored = { year: number | null; timeless: boolean; genres: string[] };
 
-const REASON: Record<StuckReason, string> = {
-  artist: "Same artist",
-  genre: "Same kind of music",
-  feeling: "Same feeling",
-  years: "From the same years",
-  folk: "A folk song that does the same thing",
-};
+const short = (tag: string) => tag.split(" / ")[0];
+function reasonLabel(c: StuckCard): string {
+  switch (c.reason) {
+    case "artist": return "Same artist";
+    case "form": return c.because ? `Another ${short(c.because).toLowerCase()}` : "The same kind of song";
+    case "occasion": return c.because ? `${short(c.because)} too` : "Sung at the same times";
+    case "culture": return c.because ? `Also ${c.because}` : "From the same place";
+    case "genre": return "Same kind of music";
+    case "years": return "From the same years";
+    case "decade": return "From another decade";
+    case "folk": return "A folk song to try";
+  }
+}
+const CONFIDENCE_SAVED: Record<StuckConfidence, string> = { lead: "Lead", support: "Support", learn: "Learn" };
 
 const chip = "min-h-11 rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 aria-pressed:border-amber-400 aria-pressed:bg-amber-400 aria-pressed:text-slate-900";
 const h = "text-2xl font-bold leading-tight text-white outline-none sm:text-3xl";
 const hint = "text-sm text-slate-300";
 const go = "inline-flex min-h-11 items-center rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-amber-400";
-const ghost = "inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10";
+const skip = "min-h-11 text-sm font-semibold text-amber-400 hover:underline";
 
 function load(): Saved {
   try {
@@ -49,21 +58,38 @@ function load(): Saved {
 const born = (p: StuckProfile) => (p.birth ? (p.birth.from === p.birth.to ? `${p.birth.from}` : `${p.birth.from}–${p.birth.to}`) : null);
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
+// Adds a song we don't have to the library through the usual add-song path,
+// which starts its enrichment. Resolves to its id, or null if it couldn't be added.
+async function addToLibrary(song: StuckSongResult): Promise<string | null> {
+  const res = await fetch("/api/songs/submit", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title: song.title, artist: song.artist, spotify_url: song.spotify_url, release_year: song.year, confirmed: true }),
+  }).catch(() => null);
+  if (!res) return null;
+  const d = await res.json().catch(() => ({}));
+  return res.ok || res.status === 409 ? d.id ?? null : null;
+}
+
 export default function StuckGame() {
   const [saved, setSaved] = useState<Saved>({ plays: [], marks: [] });
+  const [userId, setUserId] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("search");
   const [song, setSong] = useState<StuckSongResult | null>(null);
-  const [feeling, setFeeling] = useState<StuckFeeling | null>(null);
-  const [question, setQuestion] = useState<"stage" | "source">("stage");
   const [cards, setCards] = useState<StuckCard[] | null>(null);
-  const [genres, setGenres] = useState<string[]>([]);
+  const [anchored, setAnchored] = useState<Anchored | null>(null);
   const [i, setI] = useState(0);
   const [learned, setLearned] = useState<string[]>([]);
+  const [repNote, setRepNote] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const draft = useRef<Partial<StuckPlay>>({});
+  const songId = useRef<Promise<string | null>>(Promise.resolve(null));
 
-  useEffect(() => setSaved(load()), []);
+  useEffect(() => {
+    setSaved(load());
+    supabaseBrowser().auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null));
+  }, []);
   useEffect(() => heading.current?.focus({ preventScroll: true }), [step, i]);
 
   const year = new Date().getFullYear();
@@ -76,101 +102,99 @@ export default function StuckGame() {
 
   const pick = (s: StuckSongResult) => {
     setSong(s);
-    setFeeling(null);
     setCards(null);
+    setAnchored(null);
     setI(0);
+    setRepNote(null);
     draft.current = {};
-    setQuestion(nextQuestion(profile, s.year));
+    songId.current = s.id ? Promise.resolve(s.id) : userId ? addToLibrary(s) : Promise.resolve(null);
     setStep("reveal");
   };
 
-  const chooseFeeling = (f: StuckFeeling) => {
-    setFeeling(f);
-    draft.current.feeling = f;
+  const chooseSource = async (source?: StuckSource) => {
+    draft.current.source = source;
+    setStep("cards");
+    const id = await songId.current;
     const seen = saved.plays.flatMap((p) => [...p.cards.map((c) => c.id), ...(p.song.id ? [p.song.id] : [])]);
     fetch("/api/play/anchor", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: song!.id, artist: song!.artist, year: song!.year, feeling: f, liked: profile.genres.slice(0, 3).map((g) => g.name), exclude: seen }),
+      body: JSON.stringify({
+        id, artist: song!.artist, year: song!.year, source,
+        probe: probeDecades(saved.plays, year, song!.year),
+        liked: profile.genres.slice(0, 3).map((g) => g.name),
+        exclude: seen,
+      }),
     })
       .then((r) => r.json())
-      .then((d) => { setCards(d.cards ?? []); setGenres(d.genres ?? []); })
+      .then((d) => { setCards(d.cards ?? []); setAnchored(d.song ?? null); })
       .catch(() => setCards([]));
-    setStep("ask");
-  };
-
-  const finish = (dealt: StuckCard[]) => {
-    const play: StuckPlay = {
-      at: new Date().toISOString(),
-      song: { id: song!.id, title: song!.title, artist: song!.artist, year: song!.year, genres },
-      feeling: draft.current.feeling,
-      stage: draft.current.stage,
-      source: draft.current.source,
-      cards: dealt,
-    };
-    const plays = [...saved.plays, play];
-    setLearned(whatChanged(profile, inferPlayer(plays, year)));
-    persist({ ...saved, plays });
-    setStep("learned");
   };
 
   const answer = (a: StuckAnswer) => {
     const next = cards!.map((c, n) => (n === i ? { ...c, answer: a } : c));
     setCards(next);
     if (i + 1 < next.length) setI(i + 1);
-    else finish(next);
+    else setStep("feeling");
+  };
+
+  const finish = async (confidence?: StuckConfidence) => {
+    draft.current.confidence = confidence;
+    const id = await songId.current;
+    const play: StuckPlay = {
+      at: new Date().toISOString(),
+      song: { id, title: song!.title, artist: song!.artist, year: anchored?.year ?? null, timeless: anchored?.timeless ?? false, genres: anchored?.genres ?? [] },
+      source: draft.current.source,
+      feeling: draft.current.feeling,
+      confidence,
+      cards: cards ?? [],
+    };
+    const plays = [...saved.plays, play];
+    setLearned(whatChanged(profile, inferPlayer(plays, year)));
+    persist({ ...saved, plays });
+    setStep("learned");
+
+    if (!confidence) return;
+    if (!userId) return setRepNote("signin");
+    if (!id) return setRepNote("I couldn't add this song to the library, so it isn't in your repertoire yet.");
+    const { error } = await supabaseBrowser()
+      .from("user_songs")
+      .upsert({ user_id: userId, song_id: id, confidence, updated_at: new Date().toISOString() }, { onConflict: "user_id,song_id" });
+    setRepNote(error ? "Your repertoire didn't save. Try again from the song's page." : `Saved to your repertoire as ${CONFIDENCE_SAVED[confidence]}.`);
   };
 
   const mark = (kind: Mark["kind"], guess: string, right: boolean) =>
     persist({ ...saved, marks: [...saved.marks, { at: new Date().toISOString(), plays: saved.plays.length, kind, guess, right }] });
 
+  const title = song ? `“${song.title}”` : "";
   let body: React.ReactNode;
   if (step === "search") {
     body = <StuckSearch fallback={[]} onPick={pick} heading={heading} />;
   } else if (step === "reveal" && song) {
-    body = <StuckReveal song={song} heading={heading} onNext={() => setStep("feeling")} note={saved.plays.length ? "Let's see where this one takes you." : undefined} />;
-  } else if (step === "feeling") {
+    const note = song.id
+      ? saved.plays.length ? "Let's see where this one takes you." : undefined
+      : userId ? "New to SingJam. I'm adding it to the library now." : "New to SingJam. Sign in and it joins the library.";
+    body = <StuckReveal song={song} heading={heading} onNext={() => setStep("how")} note={note} />;
+  } else if (step === "how") {
     body = (
       <>
-        <h2 ref={heading} tabIndex={-1} className={h}>What does “{song!.title}” do for you?</h2>
-        <div className="flex flex-wrap gap-2">
-          {STUCK_FEELINGS.map((f) => (
-            <button key={f.id} type="button" aria-pressed={feeling === f.id} className={chip} onClick={() => chooseFeeling(f.id)}>{f.label}</button>
-          ))}
-        </div>
-      </>
-    );
-  } else if (step === "ask") {
-    const done = (patch: Partial<StuckPlay>) => { Object.assign(draft.current, patch); setStep("cards"); };
-    body = question === "stage" ? (
-      <>
-        <h2 ref={heading} tabIndex={-1} className={h}>Where were you when this one was everywhere{song!.year ? `, around ${song!.year}` : ""}?</h2>
-        <div className="flex flex-wrap gap-2">
-          {STUCK_STAGES.map((s) => (
-            <button key={s.id} type="button" className={chip} onClick={() => done({ stage: s.id as StuckStage })}>{s.label}</button>
-          ))}
-        </div>
-        <div><button type="button" className="min-h-11 text-sm font-semibold text-amber-400 hover:underline" onClick={() => done({})}>Not sure</button></div>
-      </>
-    ) : (
-      <>
-        <h2 ref={heading} tabIndex={-1} className={h}>Where did this one come from for you?</h2>
+        <h2 ref={heading} tabIndex={-1} className={h}>How do you know {title}?</h2>
         <div className="flex flex-wrap gap-2">
           {STUCK_SOURCES.map((s) => (
-            <button key={s.id} type="button" className={chip} onClick={() => done({ source: s.id as StuckSource })}>{s.label}</button>
+            <button key={s.id} type="button" className={chip} onClick={() => chooseSource(s.id)}>{s.label}</button>
           ))}
         </div>
-        <div><button type="button" className="min-h-11 text-sm font-semibold text-amber-400 hover:underline" onClick={() => done({})}>Not sure</button></div>
+        <div><button type="button" className={skip} onClick={() => chooseSource()}>Not sure</button></div>
       </>
     );
   } else if (step === "cards") {
     if (!cards) {
-      body = <p className={hint} role="status">Finding songs like it…</p>;
+      body = <p className={hint} role="status">Finding songs that go with it…</p>;
     } else if (cards.length === 0) {
       body = (
         <>
           <h2 ref={heading} tabIndex={-1} className={h}>Nothing close to this one in the library yet.</h2>
-          <div><button type="button" className={go} onClick={() => finish([])}>See what I picked up</button></div>
+          <div><button type="button" className={go} onClick={() => setStep("feeling")}>Keep going</button></div>
         </>
       );
     } else {
@@ -180,7 +204,7 @@ export default function StuckGame() {
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">{i + 1} of {cards.length}</span>
           <h2 ref={heading} tabIndex={-1} className={h}>Know it?</h2>
           <div key={c.id} className="grid min-h-36 content-center gap-1 rounded-2xl bg-white p-5 text-zinc-900">
-            <span className="text-xs font-semibold text-amber-700">{REASON[c.reason]}</span>
+            <span className="text-xs font-semibold text-amber-700">{reasonLabel(c)}</span>
             <span className="text-2xl font-bold leading-tight">{c.title}</span>
             <span className="text-zinc-500">{[c.artist, c.year].filter(Boolean).join(" · ")}</span>
           </div>
@@ -192,6 +216,31 @@ export default function StuckGame() {
         </>
       );
     }
+  } else if (step === "feeling") {
+    const pickFeeling = (f?: StuckFeeling) => { draft.current.feeling = f; setStep("confidence"); };
+    body = (
+      <>
+        <h2 ref={heading} tabIndex={-1} className={h}>What does {title} do for you?</h2>
+        <div className="flex flex-wrap gap-2">
+          {STUCK_FEELINGS.map((f) => (
+            <button key={f.id} type="button" className={chip} onClick={() => pickFeeling(f.id)}>{f.label}</button>
+          ))}
+        </div>
+        <div><button type="button" className={skip} onClick={() => pickFeeling()}>Skip</button></div>
+      </>
+    );
+  } else if (step === "confidence") {
+    body = (
+      <>
+        <h2 ref={heading} tabIndex={-1} className={h}>How well do you know {title}?</h2>
+        <div className="flex flex-wrap gap-2">
+          {STUCK_CONFIDENCE.map((c) => (
+            <button key={c.id} type="button" className={chip} onClick={() => finish(c.id)}>{c.label}</button>
+          ))}
+        </div>
+        <div><button type="button" className={skip} onClick={() => finish()}>Skip</button></div>
+      </>
+    );
   } else if (step === "learned") {
     const last = saved.plays.at(-1);
     const answered = last?.cards.filter((c) => c.answer) ?? [];
@@ -205,6 +254,9 @@ export default function StuckGame() {
           </ul>
         )}
         {answered.length > 0 && <p className={hint}>You knew {knew} of the {answered.length} songs I dealt from “{last!.song.title}”.</p>}
+        {repNote === "signin" ? (
+          <p className={hint}><Link href="/auth?next=/play/stuck" className="font-semibold text-amber-400 hover:underline">Sign in</Link> to keep your songs in your repertoire.</p>
+        ) : repNote ? <p className={hint} role="status">{repNote}</p> : null}
         <div><button type="button" className={go} onClick={() => setStep("search")}>Another song stuck?</button></div>
       </>
     );
@@ -237,7 +289,7 @@ function Profile({ profile, saved, mark, onClear, confirmClear }: { profile: Stu
   const Guess = ({ kind, label, guess, detail }: { kind: Mark["kind"]; label: string; guess: string | null; detail?: string }) => (
     <div className="grid gap-2 border-b border-zinc-100 py-4 last:border-b-0">
       <span className="text-sm text-zinc-500">{label}</span>
-      <span className="text-lg font-semibold text-zinc-900">{guess ?? "No guess yet"}</span>
+      <span className="text-lg font-semibold text-zinc-900">{guess ?? "Not enough to guess yet"}</span>
       {detail && <span className="text-sm text-zinc-500">{detail}</span>}
       {guess && (marked(kind, guess) ? (
         <span className="text-sm text-zinc-500">Thanks, noted.</span>
@@ -255,15 +307,15 @@ function Profile({ profile, saved, mark, onClear, confirmClear }: { profile: Stu
       <h2 id="stuck-profile" className="text-xl font-bold text-zinc-900">What I know about you so far</h2>
       <p className="text-sm text-zinc-500">From {profile.plays} song{profile.plays === 1 ? "" : "s"} stuck in your head. Kept in this browser only.</p>
       <div>
-        <Guess kind="age" label="Born around" guess={age} detail={[profile.birth ? `${profile.birth.clues} “where were you” answer${profile.birth.clues === 1 ? "" : "s"}` : null, tallyMarks("age")].filter(Boolean).join(" · ") || undefined} />
+        <Guess kind="age" label="Born around" guess={age} detail={[profile.birth ? `from ${profile.birth.clues} clue${profile.birth.clues === 1 ? "" : "s"}` : null, tallyMarks("age")].filter(Boolean).join(" · ") || undefined} />
         <Guess kind="genres" label="Your kinds of music" guess={top || null} detail={tallyMarks("genres") ?? undefined} />
         <div className="grid gap-1 border-b border-zinc-100 py-4">
-          <span className="text-sm text-zinc-500">What your songs do for you</span>
-          <span className="text-zinc-900">{profile.feelings.map((f) => `${STUCK_FEELINGS.find((x) => x.id === f.id)!.label} · ${f.count}`).join(", ") || "Nothing yet"}</span>
-        </div>
-        <div className="grid gap-1 py-4">
           <span className="text-sm text-zinc-500">Where your songs come from</span>
           <span className="text-zinc-900">{profile.sources.map((s) => `${STUCK_SOURCES.find((x) => x.id === s.id)!.label} · ${s.count}`).join(", ") || "Nothing yet"}</span>
+        </div>
+        <div className="grid gap-1 py-4">
+          <span className="text-sm text-zinc-500">What your songs do for you</span>
+          <span className="text-zinc-900">{profile.feelings.map((f) => `${STUCK_FEELINGS.find((x) => x.id === f.id)!.label} · ${f.count}`).join(", ") || "Nothing yet"}</span>
         </div>
       </div>
       <div className="grid gap-2">
@@ -272,7 +324,9 @@ function Profile({ profile, saved, mark, onClear, confirmClear }: { profile: Stu
           {saved.plays.map((p, n) => (
             <li key={p.at} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl bg-zinc-50 px-4 py-3">
               <span className="min-w-0 font-medium text-zinc-900">{p.song.title}{p.song.artist ? <span className="font-normal text-zinc-500"> · {p.song.artist}</span> : null}</span>
-              <span className="whitespace-nowrap text-sm text-zinc-500">{p.cards.some((c) => c.answer) ? `knew ${pct(profile.hitRates[n])} of its songs` : "no songs dealt"}</span>
+              <span className="whitespace-nowrap text-sm text-zinc-500">
+                {[p.confidence ? CONFIDENCE_SAVED[p.confidence] : null, p.cards.some((c) => c.answer) ? `knew ${pct(profile.hitRates[n])} of its songs` : "no songs dealt"].filter(Boolean).join(" · ")}
+              </span>
             </li>
           ))}
         </ul>

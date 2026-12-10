@@ -28,7 +28,8 @@ export async function GET(req: NextRequest) {
     slug: r.slug,
     title: r.title,
     artist: r.display_artist ?? null,
-    year: r.year ?? null,
+    // Only a recording's year is shown: a library song's own year can be when it was written (Wellerman, 1850).
+    year: null,
     image: null,
     spotify_url: r.spotify_track_id ? `https://open.spotify.com/track/${r.spotify_track_id}` : null,
   }));
@@ -41,7 +42,8 @@ export async function GET(req: NextRequest) {
     });
     const items: any[] = res.ok ? (await res.json()).tracks?.items ?? [] : [];
     const seen = new Set<string>();
-    spotify = items.flatMap((t) => {
+    // Obscure uploads (freestyles, soundalikes) crowd out the song someone means.
+    spotify = items.filter((t) => (t.popularity ?? 0) >= 30).flatMap((t) => {
       const title = String(t.name ?? "").replace(/\s+-\s+.*(remaster|version|edit|mix|live).*$/i, "").trim();
       const artist = t.artists?.[0]?.name ?? null;
       const key = `${title.toLowerCase()}|${(artist ?? "").toLowerCase()}`;
