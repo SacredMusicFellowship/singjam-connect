@@ -90,3 +90,4 @@ export * from './utils/setListFilter';
 export * from './utils/connectedApps';
 export * from './utils/signUpNotice';
 export * from './utils/playGame';
+export * from './utils/stuckGame';

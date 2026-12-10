@@ -82,18 +82,7 @@ export function StuckSearch({ fallback, onPick, heading }: { fallback: Song[]; o
   );
 }
 
-export function StuckReveal({ song, onNext, heading }: { song: Song; onNext: () => void; heading: React.Ref<HTMLHeadingElement> }) {
-  const [knowers, setKnowers] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!song.id) return;
-    fetch(`/api/songs/${song.id}/count`).then((r) => r.json()).then((d) => setKnowers(d.count ?? 0)).catch(() => {});
-  }, [song.id]);
-
-  const line = !song.id
-    ? "New to SingJam. Save your songbook at the end and it joins the library."
-    : knowers === null ? "" : knowers === 0 ? "Nobody on SingJam has it in their songbook yet. You'd be the first." : `${knowers} ${knowers === 1 ? "person" : "people"} on SingJam know it too.`;
-
+export function StuckReveal({ song, onNext, heading, note = "It's the first song in your songbook. Now let's find the rest. You know more than you think." }: { song: Song; onNext: () => void; heading: React.Ref<HTMLHeadingElement>; note?: string }) {
   return (
     <>
       <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold leading-tight text-white outline-none sm:text-3xl">Good one.</h2>
@@ -102,10 +91,9 @@ export function StuckReveal({ song, onNext, heading }: { song: Song; onNext: () 
         <div className="grid min-w-0 gap-1">
           <span className="text-2xl font-bold leading-tight">{song.title}</span>
           <span className="text-zinc-500">{[song.artist, song.year].filter(Boolean).join(" · ")}</span>
-          {line && <span className="text-sm text-amber-800">{line}</span>}
         </div>
       </div>
-      <p className="text-sm text-slate-300">It's the first song in your songbook. Now let's find the rest. You know more than you think.</p>
+      <p className="text-sm text-slate-300">{note}</p>
       <div>
         <button type="button" onClick={onNext} className="inline-flex min-h-11 items-center rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-amber-400">Let's go</button>
       </div>
