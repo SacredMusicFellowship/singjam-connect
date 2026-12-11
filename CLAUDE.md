@@ -64,6 +64,7 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 
 - Every new table also needs `select public.block_connector_writes('public.your_table');` (migration 274), so connected apps such as ChatGPT and Claude stay read-only. Security-definer functions skip RLS: one that writes, deletes or exposes private data must refuse `public.is_connector_token()`
 - Tag changes (add, rename, merge, retire, move in the hierarchy) go in a migration too, never as one-off SQL on prod, and `packages/core/src/utils/songVocabulary.ts` must match: `npm run test:rls` fails when it drifts from the tags table
+- Assistant guides (`assistant_guides`, which Ben's chatbots read with `assistant_guide(slug)`) are edited at `/admin/assistant-guides`, never by a migration. The version line, the reference (tags, allowed values, function keys) and the list of changes are generated when the guide is read (migration 286). A key added to `add_song`, `add_recording`, `update_song` or `update_recording` goes in `assistant_payload_keys`
 - `public.jams` uses **column-level** select grants for `anon`/`authenticated` (migration 175) so `full_address` stays private. A migration that adds a column to `jams` must also `grant select (new_col) on public.jams to anon, authenticated;` if clients read it, and clients must never `select('*')` from `jams`. Clients read the address only through `jam_full_address(jam_id)`
 
 ## Querying Lists
