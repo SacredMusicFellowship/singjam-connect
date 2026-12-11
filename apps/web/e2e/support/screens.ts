@@ -33,4 +33,5 @@ export const SCREENS: Screen[] = [
   { name: "profile", url: "/profile", as: "member" },
   { name: "account", url: "/account", as: "member" },
   { name: "admin", url: "/admin/songs", as: "admin" },
+  { name: "admin-assistant-guide", url: "/admin/assistant-guides/adding-songs", as: "admin" },
 ];

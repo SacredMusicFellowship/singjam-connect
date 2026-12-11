@@ -49,6 +49,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href="/admin/attendance" className="text-slate-600 hover:text-slate-900">
             Attendance
           </Link>
+          <Link href="/admin/assistant-guides" className="text-slate-600 hover:text-slate-900">
+            Assistant guides
+          </Link>
           <Link href="/admin/settings" className="text-slate-600 hover:text-slate-900">
             Settings
           </Link>
