@@ -1,4 +1,5 @@
--- Migration 284: assistant guides in the database, and add_song for assistants.
+-- Migration 284: assistant guides in the database, and add_song and
+-- add_recording for assistants.
 --
 -- Ben adds songs through his own Supabase connection in ChatGPT and Claude.
 -- Those assistants can't read singjam.org word for word (web fetch returns a
@@ -15,8 +16,13 @@
 --    and never created, genre and language required, at most 3 tags a type, no
 --    tag beside its ancestor, at most 4 recordings), plus alternate titles and an
 --    approved chord chart. The caller supplies the id, so a retry of a call that
---    already saved returns the same id. Only the database's admin roles may run
---    it: the assistants connect as postgres; members and connected apps can't.
+--    already saved returns the same id.
+--
+-- 3. public.add_recording(payload jsonb) adds a cover's recording to a song
+--    that's already there, after its other recordings.
+--
+-- Only the database's admin roles may run 2 and 3: the assistants connect as
+-- postgres; members and connected apps can't.
 
 create table if not exists public.assistant_guides (
   slug       text primary key,
@@ -212,6 +218,69 @@ $$;
 revoke all on function public.add_song(jsonb) from public, anon, authenticated;
 grant execute on function public.add_song(jsonb) to service_role;
 
+-- add_recording(payload jsonb): one more recording on an existing song (a
+-- cover), after the ones it has, never replacing the best-known one. An artist
+-- already on the song is reported, not added again, so a retry is safe.
+-- Returns {"position": n, "added": true|false}.
+create or replace function public.add_recording(payload jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  keys constant text[] := array['song_id', 'submitter', 'artist', 'year', 'youtube_url', 'spotify_url'];
+  v_key text;
+  v_song uuid;
+  v_name text;
+  v_artist uuid;
+  v_pos int;
+begin
+  if public.is_connector_token() then
+    raise exception 'Connected apps can''t add recordings.' using errcode = '42501';
+  end if;
+  if payload is null or jsonb_typeof(payload) <> 'object' then
+    raise exception 'The payload must be a JSON object.';
+  end if;
+  for v_key in select jsonb_object_keys(payload) loop
+    if not v_key = any (keys) then raise exception 'Unknown key "%".', v_key; end if;
+  end loop;
+
+  v_song := nullif(trim(payload->>'song_id'), '')::uuid;
+  if v_song is null or not exists (select 1 from public.songs where id = v_song) then
+    raise exception 'No song with id %.', coalesce(v_song::text, '(none)');
+  end if;
+  if not exists (select 1 from public.profiles where username = payload->>'submitter' and role = 'admin') then
+    raise exception 'submitter must be the username of an admin.';
+  end if;
+  v_name := nullif(trim(payload->>'artist'), '');
+  if v_name is null then raise exception 'artist is required.'; end if;
+
+  select id into v_artist from public.artists where lower(name) = lower(v_name) order by name limit 1;
+  if v_artist is not null then
+    select position into v_pos from public.song_recording_artists where song_id = v_song and artist_id = v_artist;
+    if found then return jsonb_build_object('position', v_pos, 'added', false); end if;
+  end if;
+
+  if (select count(*) from public.song_recording_artists where song_id = v_song) >= 4 then
+    raise exception 'This song already has 4 recordings.';
+  end if;
+  if v_artist is null then insert into public.artists (name) values (v_name) returning id into v_artist; end if;
+
+  select coalesce(max(position) + 1, 0) into v_pos from public.song_recording_artists where song_id = v_song;
+  insert into public.song_recording_artists (song_id, artist_id, position, year, youtube_url, spotify_url)
+  values (v_song, v_artist, v_pos, (payload->>'year')::int,
+          nullif(trim(payload->>'youtube_url'), ''), nullif(trim(payload->>'spotify_url'), ''));
+  -- A song added with no recording takes its artist line from its first one.
+  update public.songs set display_artist = (select name from public.artists where id = v_artist), updated_at = now()
+  where id = v_song and display_artist is null and v_pos = 0;
+  return jsonb_build_object('position', v_pos, 'added', true);
+end;
+$$;
+
+revoke all on function public.add_recording(jsonb) from public, anon, authenticated;
+grant execute on function public.add_recording(jsonb) to service_role;
+
 insert into public.assistant_guides (slug, body)
 values ('adding-songs', $guide$# Adding a song to SingJam through Supabase
 
@@ -247,7 +316,7 @@ from public.search_songs('Everlong', 25);
 
 **Same song = same core text and tune lineage, whoever performs it.** These are not evidence of a different song: starting on a different verse, added or dropped verses, small oral-tradition wording changes, a different key or arrangement, an added translator or adapter credit. Compare the chorus or hook and the text overall, not just the opening line.
 
-- **Cover** (same words and tune, new performer): don't add a song. Adding a recording to an existing song isn't covered by this guide yet, so tell Ben which song and recording.
+- **Cover** (same words and tune, new performer): don't add a song. Add the recording to the existing song with `add_recording` (section 5), if the song has fewer than 4. If it's full, tell Ben.
 - **Variant** (folk or oral version, different verse order, minor wording): the same song. Don't add it.
 - **Different song:** an unrelated text that shares a title, or new words set to an existing tune (name the tune in the notes). Add it with `"different_song": true`.
 - **Stop and ask Ben** (catalogue decisions):
@@ -380,6 +449,23 @@ It returns the song's id. It refuses, saving nothing, when:
 - there are more than 4 recordings;
 - the payload has a key it doesn't know, or a chord chart link isn't on Ultimate Guitar.
 
+### A recording for a song that's already there
+
+For a cover (section 2), add the recording to the existing song by its `song_id` from `search_songs`:
+
+```sql
+select public.add_recording($json${
+  "song_id": "00000000-0000-0000-0000-000000000000",
+  "submitter": "bkramarz",
+  "artist": "Johnny Cash",
+  "year": 2002,
+  "youtube_url": "https://www.youtube.com/watch?v=…",
+  "spotify_url": "https://open.spotify.com/track/…"
+}$json$::jsonb);
+```
+
+Only `song_id`, `submitter` and `artist` are required. The recording goes after the song's existing ones; it never replaces the best-known one. The recording rules in section 4 apply. It returns `{"position": n, "added": true}`. If that artist is already on the song, it returns `"added": false` and changes nothing, so a retry never adds the recording twice. It refuses a song that already has 4 recordings, a song id that doesn't exist, a submitter who isn't an admin, and keys it doesn't know. Read it back with section 6's query, using the song's id.
+
 **Retries.** If a call fails, fix what the error names and call again with the same id. If a call seemed to fail (a timeout, a lost connection), call again with the same payload: if the first call had saved the song, `add_song` returns the same id and changes nothing. A different title under that id is refused. Never generate a new id for the same song.
 
 ## 6. Read it back
@@ -414,12 +500,16 @@ Tell Ben:
 
 ## 8. What you may and may not change
 
-**Allowed:** calling `add_song`, which adds one song with its recordings, credits, tags, alternate titles and chart. It also creates `artists` and `people` rows when a name isn't there yet. Reading any song table.
+**Allowed:**
+- Calling `add_song`, which adds one song with its recordings, credits, tags, alternate titles and chart.
+- Calling `add_recording`, which adds one recording to an existing song.
+- Both functions also create `artists` and `people` rows when a name isn't there yet.
+- Reading any song table.
 
 **Never:**
 - Delete anything.
-- Change an existing song, its recordings or its tags.
-- Write SQL that inserts or updates rows yourself instead of calling `add_song`.
+- Change an existing song, its recordings or its tags, beyond adding a recording with `add_recording`.
+- Write SQL that inserts or updates rows yourself instead of calling `add_song` or `add_recording`.
 - Create tags, hymn texts or tunes.
 - Read or change jams, profiles (beyond what `add_song` does), tickets or anything else outside songs.
 - Put lyrics in notes, or credit a writer from a single streaming service.
@@ -428,7 +518,7 @@ Tell Ben:
 
 - The Supabase connection runs as `postgres`, the admin role. It bypasses row-level security and the read-only block on SingJam's own connector, so section 8 is the guard.
 - The Supabase SQL tool shows rows only: no `raise notice` messages. With several statements in one call, it returns only the last one's rows. A value from `select gen_random_uuid()` can be reused in a later call.
-- `add_song` and `assistant_guide` are covered by automated tests on a local database with fake data: a full add and read-back, each refusal listed in section 5, retries with the same id, and two songs with one title.
+- `add_song`, `add_recording` and `assistant_guide` are covered by automated tests on a local database with fake data: a full add and read-back, each refusal listed in section 5, retries, two songs with one title, and recordings added to an existing song.
 - ChatGPT's Supabase connection wasn't tested directly. These checks were made through Supabase's own SQL tool as Claude uses it.
 
 ## Changes
@@ -436,6 +526,7 @@ Tell Ben:
 - **Version 3, 2026-12-11:**
   - The guide now lives in the database (`assistant_guide`).
   - Songs are added with `add_song` instead of a pasted block, and retries reuse the same id.
+  - Covers are added to the existing song with `add_recording`.
   - New song identity rules (covers, variants, when to ask).
   - Two-source rule for the first line and hook.
   - Chord charts.

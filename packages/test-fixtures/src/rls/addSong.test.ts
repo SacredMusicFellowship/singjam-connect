@@ -162,3 +162,73 @@ describe("add_song (migration 284)", () => {
     }
   });
 });
+
+describe("add_recording (migration 284)", () => {
+  let songId: string;
+
+  beforeAll(async () => {
+    const { id, error } = await addSong(payload({ different_song: true, title: `${title} Covers`, recordings: [{ artist: `${artist} Original` }] }));
+    if (error) throw error;
+    songId = id!;
+  });
+
+  const addRecording = (p: Record<string, unknown>) =>
+    db.rpc("add_recording", { payload: { song_id: songId, submitter: admin.profile.username, ...p } });
+
+  async function recordings() {
+    const { data } = await db.from("song_recording_artists").select("position, year, artists(name)").eq("song_id", songId).order("position");
+    return (data ?? []).map((r: any) => `${r.position}:${r.artists.name}:${r.year ?? ""}`);
+  }
+
+  it("adds a cover after the song's recordings, keeping the best-known one first", async () => {
+    const { data, error } = await addRecording({ artist: `${artist} Cover`, year: 2002 });
+    expect(error).toBeNull();
+    expect(data).toEqual({ position: 1, added: true });
+    expect(await recordings()).toEqual([`0:${artist} Original:`, `1:${artist} Cover:2002`]);
+    const { data: song } = await db.from("songs").select("display_artist").eq("id", songId).single();
+    expect(song!.display_artist).toBe(`${artist} Original`);
+  });
+
+  it("doesn't add the same artist twice, so a retry is safe", async () => {
+    const { data, error } = await addRecording({ artist: `${artist} cover`, year: 2002 });
+    expect(error).toBeNull();
+    expect(data).toEqual({ position: 1, added: false });
+    expect(await recordings()).toHaveLength(2);
+  });
+
+  it("refuses a fifth recording", async () => {
+    for (const n of [3, 4]) expect((await addRecording({ artist: `${artist} Cover ${n}` })).error).toBeNull();
+    const { error } = await addRecording({ artist: `${artist} Cover 5` });
+    expect(error?.message).toContain("already has 4 recordings");
+    expect(await recordings()).toHaveLength(4);
+    const { count } = await db.from("artists").select("id", { count: "exact", head: true }).eq("name", `${artist} Cover 5`);
+    expect(count).toBe(0);
+  });
+
+  it.each([
+    ["a song that doesn't exist", { song_id: randomUUID() }, "No song with id"],
+    ["a submitter who isn't an admin", { submitter: member.profile.username }, "username of an admin"],
+    ["a key it doesn't know", { label: "x" }, 'Unknown key "label"'],
+    ["no artist", { artist: " " }, "artist is required"],
+  ])("refuses %s", async (_label, overrides, message) => {
+    const { error } = await addRecording({ artist: `${artist} Refused`, ...overrides });
+    expect(error?.message).toContain(message);
+  });
+
+  it("gives a song added without a recording its artist line from its first one", async () => {
+    const { id } = await addSong(payload({ different_song: true, title: `${title} Unrecorded`, recordings: [] }));
+    const { data } = await db.rpc("add_recording", { payload: { song_id: id, submitter: admin.profile.username, artist: `${artist} First` } });
+    expect(data).toEqual({ position: 0, added: true });
+    const { data: song } = await db.from("songs").select("display_artist").eq("id", id!).single();
+    expect(song!.display_artist).toBe(`${artist} First`);
+  });
+
+  it("can't be run by a visitor or a signed-in member", async () => {
+    const asMember = await signedInClient(member.auth.email);
+    for (const client of [anonClient(), asMember]) {
+      const { error } = await client.rpc("add_recording", { payload: { song_id: songId, submitter: admin.profile.username, artist: `${artist} Sneaky` } });
+      expect(error?.message).toMatch(/permission denied/i);
+    }
+    expect(await recordings()).toHaveLength(4);
+  });
+});
