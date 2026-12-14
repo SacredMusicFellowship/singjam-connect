@@ -48,7 +48,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
   const { data: currentJam } = await admin
     .from("jams")
-    .select("host_user_id, name, starts_at, ends_at, neighborhood, full_address, timezone, visibility, image_url")
+    .select("host_user_id, name, starts_at, ends_at, neighborhood, full_address, address_public, timezone, visibility, image_url")
     .eq("id", id)
     .maybeSingle();
 
@@ -83,6 +83,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const { error: updateError } = await admin.from("jams").update({
     name, starts_at, ends_at, neighborhood, full_address, notes, visibility,
     guests_can_invite: visibility !== "official" ? guests_can_invite : false,
+    // Older native builds don't send it, so they keep the host's choice.
+    address_public: visibility === "community" && full_address
+      ? (typeof body.address_public === "boolean" ? body.address_public : currentJam.address_public)
+      : false,
     tickets_url: visibility === "official" ? tickets_url : null,
     image_url, image_focal_point, capacity, timezone,
     ...imageCropFields(body, currentJam.image_url),

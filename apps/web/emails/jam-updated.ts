@@ -1,3 +1,4 @@
+import { dropUsCountry, dropVenueRepeatedInTitle } from "@singjam/core";
 import { formatJamTime } from "@/lib/formatJamTime";
 
 export function jamUpdatedHtml({
@@ -38,7 +39,7 @@ export function jamUpdatedHtml({
   ${locationChanged && newLocation ? `
   <div style="margin-top:12px;padding:16px;background:#f4f4f5;border-radius:10px">
     <p style="font-size:13px;font-weight:600;color:#71717a;margin:0 0 4px">New location</p>
-    <p style="font-size:15px;font-weight:500;color:#18181b;margin:0">${newLocation}</p>
+    <p style="font-size:15px;font-weight:500;color:#18181b;margin:0">${dropUsCountry(dropVenueRepeatedInTitle(newLocation, jamName))}</p>
   </div>` : ""}
   <p style="margin-top:20px;font-size:14px;color:#52525b">Your calendar invite is attached — open it to update your calendar app.</p>
   <a href="${jamUrl}"

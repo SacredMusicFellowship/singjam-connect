@@ -21,7 +21,7 @@ export default async function Image({ params }: { params: { id: string } }) {
   const { data } = id
     ? await supabaseAdmin()
         .from("jams")
-        .select("name, visibility, starts_at, ends_at, timezone, neighborhood, full_address, image_url, image_focal_point, image_desktop_url")
+        .select("name, visibility, starts_at, ends_at, timezone, neighborhood, full_address, address_public, image_url, image_focal_point, image_desktop_url")
         .eq("id", id)
         .maybeSingle()
     : { data: null };

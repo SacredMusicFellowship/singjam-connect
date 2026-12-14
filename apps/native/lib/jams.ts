@@ -9,7 +9,7 @@ export async function duplicateJam(jamId: string, userId: string): Promise<strin
   const [{ data: jam }, { data: fullAddress }] = await Promise.all([
     supabase
       .from('jams')
-      .select('name, starts_at, ends_at, neighborhood, notes, visibility, capacity, timezone')
+      .select('name, starts_at, ends_at, neighborhood, notes, visibility, address_public, capacity, timezone')
       .eq('id', jamId)
       .maybeSingle(),
     supabase.rpc('jam_full_address', { jam_id_param: jamId }),
@@ -26,6 +26,7 @@ export async function duplicateJam(jamId: string, userId: string): Promise<strin
     full_address: (fullAddress as string | null) ?? null,
     notes: j.notes,
     visibility: j.visibility === 'official' ? 'community' : j.visibility,
+    address_public: j.visibility === 'community' && !!fullAddress && j.address_public,
     capacity: j.capacity,
     timezone: j.timezone,
     created_at: new Date().toISOString(),

@@ -9,6 +9,29 @@
  * (network, a key without Place Details enabled, no formattedAddress) returns
  * `fallback` — today's behaviour — rather than blocking the pick.
  */
+// Search suggestions spell street types out ("4799 Telegraph Avenue") while
+// the formatted address abbreviates them ("4799 Telegraph Ave"), so both are
+// shortened the same way before checking whether the address already starts
+// with the picked text.
+const STREET_TYPES: Record<string, string> = {
+  avenue: "ave", street: "st", road: "rd", boulevard: "blvd", drive: "dr", lane: "ln",
+  court: "ct", place: "pl", terrace: "ter", parkway: "pkwy", highway: "hwy", square: "sq",
+  north: "n", south: "s", east: "e", west: "w",
+};
+
+function normalizeStreet(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\./g, "")
+    .split(/\s+/)
+    .map((word) => STREET_TYPES[word] ?? word)
+    .join(" ");
+}
+
+function sameStreetStart(formatted: string, mainText: string): boolean {
+  return normalizeStreet(formatted).startsWith(normalizeStreet(mainText));
+}
+
 export async function resolvePlaceAddress({
   placeId,
   mainText,
@@ -33,7 +56,7 @@ export async function resolvePlaceAddress({
     // Parks and other places without a street number of their own come back
     // with a Plus Code in front ("VPG6+FR4, 1300 Rose St, …").
     const formatted = raw.replace(/^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}(\s[^,]*)?,\s*/i, "");
-    return formatted.toLowerCase().startsWith(mainText.toLowerCase()) ? formatted : `${mainText}, ${formatted}`;
+    return sameStreetStart(formatted, mainText) ? formatted : `${mainText}, ${formatted}`;
   } catch {
     return fallback;
   }
