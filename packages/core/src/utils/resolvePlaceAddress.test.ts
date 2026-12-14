@@ -26,6 +26,13 @@ describe('resolvePlaceAddress', () => {
     );
   });
 
+  it('treats a spelled-out street type as the same address', async () => {
+    const fetchImpl = respond({ formattedAddress: '4799 Telegraph Ave, Oakland, CA 94609, USA' });
+    expect(await resolvePlaceAddress({ ...base, mainText: '4799 Telegraph Avenue', fetchImpl })).toBe(
+      '4799 Telegraph Ave, Oakland, CA 94609, USA'
+    );
+  });
+
   it('drops a leading Plus Code', async () => {
     const fetchImpl = respond({ formattedAddress: 'VPG6+FR4, 1300 Rose St, Berkeley, CA 94702, USA' });
     expect(await resolvePlaceAddress({ ...base, mainText: 'Cedar Rose Park', fetchImpl })).toBe(

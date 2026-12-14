@@ -22,7 +22,7 @@ const getJam = cache(async (id: string) => {
   const admin = supabaseAdmin();
   const { data } = await admin
     .from("jams")
-    .select("id, short_code, name, visibility, starts_at, ends_at, timezone, neighborhood, full_address, notes, tickets_url, image_url, image_focal_point, image_desktop_url, image_mobile_url, image_list_url, capacity, host_user_id, guests_can_invite, profiles(display_name, last_name, username)")
+    .select("id, short_code, name, visibility, starts_at, ends_at, timezone, neighborhood, full_address, address_public, notes, tickets_url, image_url, image_focal_point, image_desktop_url, image_mobile_url, image_list_url, capacity, host_user_id, guests_can_invite, profiles(display_name, last_name, username)")
     .eq("id", id)
     .maybeSingle();
   return data as any;

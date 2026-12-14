@@ -25,6 +25,7 @@ export type NewJamInitialData = {
   neighborhood: string;
   capacity: string;
   guestsCanInvite: boolean;
+  addressPublic: boolean;
   ticketsUrl: string;
   images: JamImageFields;
   selectedTagIds: string[];
@@ -65,6 +66,7 @@ export default function NewJamForm({
   const [selectedTags, setSelectedTags] = useState<string[]>(initialData?.selectedTagIds ?? []);
 
   const [guestsCanInvite, setGuestsCanInvite] = useState(initialData?.guestsCanInvite ?? false);
+  const [addressPublic, setAddressPublic] = useState(initialData?.addressPublic ?? false);
   const [name, setName] = useState(initialData?.name ?? "");
   const [ticketsUrl, setTicketsUrl] = useState(initialData?.ticketsUrl ?? "");
   const [date, setDate] = useState("");
@@ -154,6 +156,7 @@ export default function NewJamForm({
       notes: description || null,
       visibility: visibilityForNewJam(visibility, privateOnly),
       guests_can_invite: (visibility === "private" || visibility === "community") ? guestsCanInvite : false,
+      address_public: visibility === "community" && !locationTbd && addressPublic,
       tickets_url: visibility === "official" && ticketsUrl ? ticketsUrl : null,
       ...imageFields,
       capacity: capacity ? parseInt(capacity, 10) : null,
@@ -272,7 +275,7 @@ export default function NewJamForm({
               <input type="radio" name="visibility" value="community" checked={visibility === "community"} onChange={() => setVisibility("community")} disabled={privateOnly} className="mt-0.5" />
               <div>
                 <span className="text-sm font-medium">Community jam</span>
-                <p className="text-xs text-zinc-500">Listed for everyone. The full address goes only to people who RSVP</p>
+                <p className="text-xs text-zinc-500">Listed for everyone. You choose who sees the full address</p>
               </div>
             </label>
             <label className="flex items-start gap-3 cursor-pointer">
@@ -364,15 +367,26 @@ export default function NewJamForm({
               <span className="text-sm text-zinc-500">TBD</span>
             </label>
           </div>
-          {!isOfficial && !locationTbd && (
-            <p className="text-xs text-zinc-400 mt-0.5 mb-1">Exact address is only shared with people who RSVP</p>
-          )}
           {!locationTbd && (
             <LocationAutocomplete
               value={location.fullAddress}
               onChange={setLocation}
               placeholder={isOfficial ? "e.g. Freight & Salvage, Berkeley" : "e.g. Cedar Rose Park, Berkeley"}
             />
+          )}
+          {visibility === "community" && !locationTbd && (
+            <label className="mt-2 flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={addressPublic}
+                onChange={(e) => setAddressPublic(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded"
+              />
+              <div>
+                <span className="text-sm font-medium">Show the full address to everyone</span>
+                <p className="text-xs text-zinc-500">For public places like a park or a bar. Otherwise only people who RSVP see it</p>
+              </div>
+            </label>
           )}
         </div>
 

@@ -31,18 +31,20 @@ export function formatJamTimeRange(
 
 /**
  * Where an event is, as much as anyone holding the link may see: a community
- * jam only shows its neighbourhood until you RSVP, while an official event is
- * public and a private jam's link is itself the invitation.
+ * jam only shows its neighbourhood until you RSVP, unless its host chose to
+ * show the address to everyone, while an official event is public and a
+ * private jam's link is itself the invitation.
  */
 export function jamPreviewPlace(jam: {
   name: string | null;
   visibility: string;
   neighborhood: string | null;
   full_address: string | null;
+  address_public?: boolean | null;
 }): string | null {
   const tbd = (jam.neighborhood === "TBD" && !jam.full_address) || jam.full_address === "TBD";
   if (tbd) return "Location TBD";
-  if (jam.visibility !== "community" && jam.full_address) {
+  if ((jam.visibility !== "community" || jam.address_public) && jam.full_address) {
     return dropUsCountry(dropVenueRepeatedInTitle(jam.full_address, jam.name));
   }
   return jam.neighborhood;

@@ -65,6 +65,12 @@ describe("jamRsvpConfirmedHtml", () => {
     expect(html).toContain("/api/jam/jam-123/ics?rsvp=rsvp-1");
   });
 
+  it("shows a US address without the country, and maps the full one", () => {
+    const html = jamRsvpConfirmedHtml({ ...BASE, address: "4799 Telegraph Ave, Oakland, CA 94609, USA" });
+    expect(html).toContain(">4799 Telegraph Ave, Oakland, CA 94609</a>");
+    expect(html).toContain(encodeURIComponent("4799 Telegraph Ave, Oakland, CA 94609, USA"));
+  });
+
   it("omits address block when address is null", () => {
     const html = jamRsvpConfirmedHtml({ ...BASE, address: null });
     expect(html).not.toContain("Where");

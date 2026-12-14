@@ -15,7 +15,7 @@ export default async function EditJamPage({ params }: { params: Promise<{ id: st
   const [jamRes, tagsRes, addressRes] = await Promise.all([
     supabase
       .from("jams")
-      .select("id, short_code, name, visibility, starts_at, ends_at, neighborhood, notes, tickets_url, image_url, image_focal_point, image_desktop_url, image_mobile_url, image_list_url, image_crops, capacity, host_user_id, guests_can_invite, timezone")
+      .select("id, short_code, name, visibility, starts_at, ends_at, neighborhood, notes, tickets_url, image_url, image_focal_point, image_desktop_url, image_mobile_url, image_list_url, image_crops, capacity, host_user_id, guests_can_invite, address_public, timezone")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("jam_tags").select("tags(id, name, type)").eq("jam_id", id),

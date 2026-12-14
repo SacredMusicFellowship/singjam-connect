@@ -1,3 +1,4 @@
+import { dropUsCountry, dropVenueRepeatedInTitle } from "@singjam/core";
 import { formatJamTime } from "../lib/formatJamTime";
 
 export function jamReminderHtml({
@@ -39,7 +40,7 @@ export function jamReminderHtml({
   <div style="margin-top:12px;padding:16px;background:#f4f4f5;border-radius:10px">
     <p style="font-size:13px;font-weight:600;color:#71717a;margin:0 0 4px">Where</p>
     <a href="https://maps.google.com/?q=${encodeURIComponent(address)}"
-       style="font-size:15px;font-weight:500;color:#18181b;margin:0;text-decoration:underline">${address}</a>
+       style="font-size:15px;font-weight:500;color:#18181b;margin:0;text-decoration:underline">${dropUsCountry(dropVenueRepeatedInTitle(address, jamName))}</a>
   </div>` : ""}
   ${setUrl ? `
   <div style="margin-top:12px;padding:16px;background:#f4f4f5;border-radius:10px">

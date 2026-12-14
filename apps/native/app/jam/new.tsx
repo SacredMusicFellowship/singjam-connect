@@ -17,7 +17,7 @@ const PLACES_KEY = process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY ?? '';
 type PlaceSuggestion = { description: string; neighborhood: string; placeId: string };
 
 const VISIBILITY_OPTIONS: { value: 'community' | 'private'; label: string; desc: string }[] = [
-  { value: 'community', label: 'Community', desc: 'Listed for everyone. The full address goes only to people who RSVP' },
+  { value: 'community', label: 'Community', desc: 'Listed for everyone. You choose who sees the full address' },
   { value: 'private', label: 'Private', desc: 'Unlisted. Anyone with the link can see it, address included, and RSVP' },
 ];
 
@@ -160,6 +160,7 @@ export default function NewJamScreen() {
   const [visibility, setVisibility] = useState<'community' | 'private'>('community');
   const [capacity, setCapacity] = useState('');
   const [guestsCanInvite, setGuestsCanInvite] = useState(false);
+  const [addressPublic, setAddressPublic] = useState(false);
 
   const [date, setDate] = useState<Date>((() => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return d; })());
   const [startTime, setStartTime] = useState<Date>((() => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return d; })());
@@ -230,6 +231,7 @@ export default function NewJamScreen() {
       notes: description.trim() || null,
       visibility,
       guests_can_invite: guestsCanInvite,
+      address_public: visibility === 'community' && !locationTbd && addressPublic,
       capacity: capacity ? parseInt(capacity, 10) : null,
       timezone,
       created_at: new Date().toISOString(),
@@ -482,6 +484,20 @@ export default function NewJamScreen() {
                 </View>
                 <Text className="text-zinc-700 text-sm">Location TBD</Text>
               </TouchableOpacity>
+              {visibility === 'community' && !locationTbd && (
+                <TouchableOpacity
+                  onPress={() => setAddressPublic(!addressPublic)}
+                  className="px-4 py-3 border-t border-zinc-100 flex-row items-center gap-3"
+                >
+                  <View className={`w-5 h-5 rounded border-2 items-center justify-center ${addressPublic ? 'bg-amber-500 border-amber-500' : 'border-zinc-300'}`}>
+                    {addressPublic && <Ionicons name="checkmark" size={12} color="white" />}
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-zinc-900 font-medium">Show the full address to everyone</Text>
+                    <Text className="text-xs text-zinc-400">For public places like a park or a bar. Otherwise only people who RSVP see it</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Visibility & Settings */}

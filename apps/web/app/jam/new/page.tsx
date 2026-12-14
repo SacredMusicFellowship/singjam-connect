@@ -16,7 +16,7 @@ export default async function NewJamPage({ searchParams }: { searchParams: Promi
     const [jamRes, tagsRes, addressRes] = await Promise.all([
       supabase
         .from("jams")
-        .select("name, visibility, notes, neighborhood, capacity, guests_can_invite, tickets_url, image_url, image_focal_point, image_desktop_url, image_mobile_url, image_list_url, image_crops, starts_at, ends_at, timezone")
+        .select("name, visibility, notes, neighborhood, capacity, guests_can_invite, address_public, tickets_url, image_url, image_focal_point, image_desktop_url, image_mobile_url, image_list_url, image_crops, starts_at, ends_at, timezone")
         .eq("id", copy)
         .maybeSingle(),
       supabase.from("jam_tags").select("tags(id, name, type)").eq("jam_id", copy),
@@ -42,6 +42,7 @@ export default async function NewJamPage({ searchParams }: { searchParams: Promi
         neighborhood: jam.neighborhood ?? "",
         capacity: jam.capacity ? String(jam.capacity) : "",
         guestsCanInvite: jam.guests_can_invite ?? false,
+        addressPublic: jam.address_public ?? false,
         ticketsUrl: jam.tickets_url ?? "",
         images: {
           image_url: jam.image_url,
@@ -62,7 +63,7 @@ export default async function NewJamPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{initialData ? "Copy jam" : "Post a jam"}</h1>
-      <p className="text-sm text-zinc-600">Casual. The full address is only shared with people who RSVP.</p>
+      <p className="text-sm text-zinc-600">Casual. You choose who sees the full address.</p>
       <NewJamForm initialData={initialData} privateOnly={devGuardOn()} />
     </div>
   );

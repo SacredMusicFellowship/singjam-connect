@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <div className="max-w-2xl mx-auto py-10 px-4 space-y-6 text-sm text-zinc-700">
       <h1 className="text-2xl font-semibold text-zinc-900">Privacy Policy</h1>
-      <p className="text-zinc-500">Last updated: December 8, 2026</p>
+      <p className="text-zinc-500">Last updated: December 14, 2026</p>
       <p>SingJam is run by <a href="https://sacredmusicfellowship.org" className="text-amber-600 underline" target="_blank" rel="noopener noreferrer">Sacred Music Fellowship</a>. This policy covers the SingJam website (singjam.org), the SingJam app for iPhone and Android, and AI assistants you connect to SingJam.</p>
 
       <section className="space-y-2">
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li><strong>Anyone, including people who aren&apos;t signed in:</strong> public jams, and your name, username and photo where you appear on one as its host or as someone going. The list of who&apos;s going also shows your singing voice and instruments.</li>
           <li><strong>Signed-in members:</strong> your profile (name, username, photo, neighborhood, singing voice, instruments and favorite genres) and your repertoire.</li>
-          <li><strong>Only people going to or invited to a jam:</strong> its exact address. A private jam is shown only to the people invited.</li>
+          <li><strong>Only people going to or invited to a jam:</strong> its exact address, unless the host of a public jam chooses to show the address to everyone (for a park or a bar, say). A private jam is shown only to the people invited.</li>
           <li><strong>The people you share a set with:</strong> that set.</li>
           <li><strong>Only you:</strong> your email address, your notes on songs, your payments and your notifications. The hosts of an event see the names on its tickets.</li>
         </ul>

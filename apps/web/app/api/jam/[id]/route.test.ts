@@ -127,6 +127,28 @@ describe("PUT /api/jam/[id] under next dev", () => {
 });
 
 describe("PUT /api/jam/[id]", () => {
+  it("saves a community jam's choice to show its address to everyone", async () => {
+    await put({ visibility: "community", address_public: true });
+    expect(mockJamUpdate.mock.calls[0][0]).toMatchObject({ address_public: true });
+  });
+
+  it("keeps the saved choice when an older client leaves address_public out", async () => {
+    mockFrom.mockImplementation((table: string) =>
+      table === "jams"
+        ? chain({ data: { ...storedJam, visibility: "community", address_public: true } }, mockJamUpdate)
+        : chain({ data: [] })
+    );
+    await put({ visibility: "community" });
+    expect(mockJamUpdate.mock.calls[0][0]).toMatchObject({ address_public: true });
+  });
+
+  it("clears address_public for jams that aren't community jams, or have no address", async () => {
+    await put({ visibility: "private", address_public: true });
+    await put({ visibility: "community", address_public: true, full_address: null, neighborhood: "TBD" });
+    expect(mockJamUpdate.mock.calls[0][0]).toMatchObject({ address_public: false });
+    expect(mockJamUpdate.mock.calls[1][0]).toMatchObject({ address_public: false });
+  });
+
   it("does not email attendees when the time is re-saved in a different ISO format", async () => {
     const res = await put({});
     expect(res.status).toBe(200);

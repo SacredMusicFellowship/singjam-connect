@@ -35,6 +35,10 @@ describe("jamPreviewPlace", () => {
     expect(jamPreviewPlace({ ...base, visibility: "private" })).toBe("3101 Shattuck Ave., Berkeley, CA 94705");
   });
 
+  it("gives a community jam's address when its host shows it to everyone", () => {
+    expect(jamPreviewPlace({ ...base, visibility: "community", address_public: true })).toBe("3101 Shattuck Ave., Berkeley, CA 94705");
+  });
+
   it("keeps a community jam to its neighbourhood until RSVP", () => {
     expect(jamPreviewPlace({ ...base, visibility: "community" })).toBe("Berkeley, CA");
   });

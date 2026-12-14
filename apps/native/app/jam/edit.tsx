@@ -169,6 +169,7 @@ export default function EditJamScreen() {
   const [visibility, setVisibility] = useState<'community' | 'private' | 'official'>('community');
   const [capacity, setCapacity] = useState('');
   const [guestsCanInvite, setGuestsCanInvite] = useState(false);
+  const [addressPublic, setAddressPublic] = useState(false);
 
   const [date, setDate] = useState<Date>(new Date());
   const [startTime, setStartTime] = useState<Date>(new Date());
@@ -202,7 +203,7 @@ export default function EditJamScreen() {
       const [jamResult, tagOptions, jamTagsResult, addressResult] = await Promise.all([
         supabase
           .from('jams')
-          .select('name, notes, visibility, capacity, guests_can_invite, timezone, starts_at, ends_at, neighborhood, image_url')
+          .select('name, notes, visibility, capacity, guests_can_invite, address_public, timezone, starts_at, ends_at, neighborhood, image_url')
           .eq('id', id)
           .single(),
         loadJamTagOptions().catch(() => [] as JamTagOption[]),
@@ -218,6 +219,7 @@ export default function EditJamScreen() {
       setVisibility(j.visibility);
       setCapacity(j.capacity?.toString() ?? '');
       setGuestsCanInvite(j.guests_can_invite ?? false);
+      setAddressPublic(j.address_public ?? false);
 
       // The pickers show the venue's wall clock, not the device's.
       const tz = j.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -302,6 +304,7 @@ export default function EditJamScreen() {
         notes: description.trim() || null,
         visibility,
         guests_can_invite: guestsCanInvite,
+        address_public: visibility === 'community' && !locationTbd && addressPublic,
         capacity: capacity ? parseInt(capacity, 10) : null,
         timezone,
         tag_ids: selectedTags,
@@ -579,6 +582,20 @@ export default function EditJamScreen() {
                 </View>
                 <Text className="text-zinc-700 text-sm">Location TBD</Text>
               </TouchableOpacity>
+              {visibility === 'community' && !locationTbd && (
+                <TouchableOpacity
+                  onPress={() => setAddressPublic(!addressPublic)}
+                  className="px-4 py-3 border-t border-zinc-100 flex-row items-center gap-3"
+                >
+                  <View className={`w-5 h-5 rounded border-2 items-center justify-center ${addressPublic ? 'bg-amber-500 border-amber-500' : 'border-zinc-300'}`}>
+                    {addressPublic && <Ionicons name="checkmark" size={12} color="white" />}
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-zinc-900 font-medium">Show the full address to everyone</Text>
+                    <Text className="text-xs text-zinc-400">For public places like a park or a bar. Otherwise only people who RSVP see it</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Visibility & Settings */}

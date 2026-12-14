@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { summarizeTicketTiers, type JamTicketSummary, type JamTicketTier } from "@singjam/core";
 import JamEventCard, { type JamEventCardData } from "@/components/JamEventCard";
 import UpcomingJamsCta from "@/components/UpcomingJamsCta";
+import CommunityJams from "@/components/CommunityJams";
 
 const getUpcomingJams = unstable_cache(
   async () => {
@@ -57,32 +58,35 @@ export default async function UpcomingJams() {
   const summaryByJam = new Map((summaries as JamTicketSummary[]).map((s) => [s.jam_id, s]));
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold text-zinc-700">Upcoming events</h2>
-      {jams.length === 0 ? (
-        <div className="flex overflow-hidden rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/50">
-          <div className="shrink-0 w-20 flex items-center justify-center border-r border-dashed border-zinc-300 px-2 py-4">
-            <svg className="w-6 h-6 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-            </svg>
+    <>
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-zinc-700">Upcoming events</h2>
+        {jams.length === 0 ? (
+          <div className="flex overflow-hidden rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/50">
+            <div className="shrink-0 w-20 flex items-center justify-center border-r border-dashed border-zinc-300 px-2 py-4">
+              <svg className="w-6 h-6 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+              </svg>
+            </div>
+            <div className="flex-1 min-w-0 p-4">
+              <p className="font-semibold text-zinc-500">More events coming soon!</p>
+              <p className="text-xs text-zinc-400 mt-0.5">We&apos;ll post here as soon as the next one&apos;s announced.</p>
+              <UpcomingJamsCta />
+            </div>
           </div>
-          <div className="flex-1 min-w-0 p-4">
-            <p className="font-semibold text-zinc-500">More events coming soon!</p>
-            <p className="text-xs text-zinc-400 mt-0.5">We&apos;ll post here as soon as the next one&apos;s announced.</p>
-            <UpcomingJamsCta />
+        ) : (
+          <div className="grid gap-3">
+            {jams.map((jam) => (
+              <JamEventCard
+                key={jam.id}
+                jam={jam as JamEventCardData}
+                ticketSummary={summaryByJam.get(jam.id) ?? null}
+              />
+            ))}
           </div>
-        </div>
-      ) : (
-        <div className="grid gap-3">
-          {jams.map((jam) => (
-            <JamEventCard
-              key={jam.id}
-              jam={jam as JamEventCardData}
-              ticketSummary={summaryByJam.get(jam.id) ?? null}
-            />
-          ))}
-        </div>
-      )}
-    </section>
+        )}
+      </section>
+      <CommunityJams />
+    </>
   );
 }
