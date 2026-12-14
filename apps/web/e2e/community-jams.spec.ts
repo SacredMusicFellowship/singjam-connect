@@ -11,7 +11,7 @@ test("the home page lists community jams to members and a sign-in link to visito
 
   const visitor = await browser.newPage();
   await openPage(visitor, "/");
-  await expect(visitor.getByRole("link", { name: /Sign in to see more jams/ })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: /Sign in to see them/ })).toBeVisible();
   await expect(visitor.getByText(seeded.name!)).toHaveCount(0);
   await visitor.close();
 });

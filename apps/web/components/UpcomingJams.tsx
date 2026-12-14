@@ -20,6 +20,14 @@ const getUpcomingJams = unstable_cache(
       .limit(3);
     const jams = data ?? [];
 
+    // Only whether any exist, so the home page's HTML says nothing more.
+    const { data: community } = await supabase
+      .from("jams")
+      .select("id")
+      .eq("visibility", "community")
+      .gte("starts_at", new Date().toISOString())
+      .limit(1);
+
     // One call for the whole teaser rather than per-tier availability lookups.
     const { data: tiers } = jams.length
       ? await supabase.rpc("jam_ticket_tiers", { jam_ids: jams.map((j) => j.id) })
@@ -28,7 +36,7 @@ const getUpcomingJams = unstable_cache(
     // Folded here rather than at render time so the summaries ride the same
     // 60s cache as the jams and the page does no work per request.
     const summaries = Array.from(summarizeTicketTiers(tiers as JamTicketTier[] | null).values());
-    return { jams, summaries };
+    return { jams, summaries, hasCommunityJams: (community ?? []).length > 0 };
   },
   ["upcoming-jams"],
   { revalidate: 60, tags: ["upcoming-jams"] }
@@ -54,7 +62,7 @@ export function UpcomingJamsSkeleton() {
 }
 
 export default async function UpcomingJams() {
-  const { jams, summaries } = await getUpcomingJams();
+  const { jams, summaries, hasCommunityJams } = await getUpcomingJams();
   const summaryByJam = new Map((summaries as JamTicketSummary[]).map((s) => [s.jam_id, s]));
 
   return (
@@ -86,7 +94,7 @@ export default async function UpcomingJams() {
           </div>
         )}
       </section>
-      <CommunityJams />
+      <CommunityJams hasUpcoming={hasCommunityJams} />
     </>
   );
 }

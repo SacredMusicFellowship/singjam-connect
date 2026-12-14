@@ -97,9 +97,42 @@ function CommunityJamCardSkeleton() {
   );
 }
 
-// Members see the jams themselves; visitors get a sign-in link, so the home
+function PromptCard({ href, title, body, cta }: { href: string; title: string; body: string; cta: string }) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-center gap-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 transition-colors hover:border-amber-300 sm:p-5"
+    >
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-100">
+        <svg className="h-6 w-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+        </svg>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-zinc-900">{title}</p>
+        <p className="mt-0.5 text-sm text-zinc-500">{body}</p>
+        <p className="mt-1.5 text-sm font-medium text-amber-600 group-hover:text-amber-500">{cta} →</p>
+      </div>
+    </Link>
+  );
+}
+
+// With none coming up, anyone is asked to post one rather than promised jams
+// that aren't there.
+function PostAJamCard() {
+  return (
+    <PromptCard
+      href="/jam/new"
+      title="Host a jam"
+      body="Running a jam in a park, pub or living room? List it here so singers can find it."
+      cta="Post a jam"
+    />
+  );
+}
+
+// Members see the jams themselves; visitors get a sign-in card, so the home
 // page's public HTML never carries a community jam's details.
-export default function CommunityJams() {
+export default function CommunityJams({ hasUpcoming }: { hasUpcoming: boolean }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [jams, setJams] = useState<CommunityJam[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -111,7 +144,7 @@ export default function CommunityJams() {
       const { data: { session } } = await supabase.auth.getSession();
       if (cancelled) return;
       setSignedIn(!!session);
-      if (!session) return;
+      if (!session || !hasUpcoming) return;
       const { data, count } = await supabase
         .from("jams")
         .select("id, short_code, name, starts_at, ends_at, timezone, neighborhood, image_url, image_focal_point, image_list_url, host:profiles!jams_host_user_id_fkey(display_name, last_name, username)", { count: "exact" })
@@ -125,27 +158,20 @@ export default function CommunityJams() {
       setTotal(count ?? 0);
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [hasUpcoming]);
 
   if (signedIn === null) return null;
 
+  if (!hasUpcoming) return <PostAJamCard />;
+
   if (!signedIn) {
     return (
-      <Link
+      <PromptCard
         href="/auth?next=/jams"
-        className="group flex items-center gap-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 transition-colors hover:border-amber-300 sm:p-5"
-      >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-100">
-          <svg className="h-6 w-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-          </svg>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-zinc-900">More jams near you</p>
-          <p className="mt-0.5 text-sm text-zinc-500">Members host open jams in parks, pubs and living rooms.</p>
-          <p className="mt-1.5 text-sm font-medium text-amber-600 group-hover:text-amber-500">Sign in to see more jams →</p>
-        </div>
-      </Link>
+        title="Community jams"
+        body="Open jams in parks, pubs and living rooms."
+        cta="Sign in to see them"
+      />
     );
   }
 
@@ -160,7 +186,7 @@ export default function CommunityJams() {
     );
   }
 
-  if (jams.length === 0) return null;
+  if (jams.length === 0) return <PostAJamCard />;
 
   return (
     <section className="space-y-3">
