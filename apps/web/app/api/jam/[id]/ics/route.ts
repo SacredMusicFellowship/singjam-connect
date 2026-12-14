@@ -3,8 +3,9 @@ import { buildIcs } from "@/lib/ics";
 
 // Linked from emails, so there's usually no session. A public jam's full
 // address goes only to someone attending, proven by their RSVP's id, which the
-// confirmation email puts in the link; anyone else gets the neighbourhood, as
-// on the page (jam_full_address, migrations 173-174).
+// confirmation email puts in the link, unless its host shows it to everyone;
+// anyone else gets the neighbourhood, as on the page (jam_full_address,
+// migrations 173-174 and 287).
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -16,7 +17,7 @@ export async function GET(
 
   const { data: jam } = await admin
     .from("jams")
-    .select("name, starts_at, ends_at, full_address, neighborhood, visibility")
+    .select("name, starts_at, ends_at, full_address, address_public, neighborhood, visibility")
     .eq("id", jamId)
     .single();
 
@@ -24,7 +25,7 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
 
-  let showFullAddress = jam.visibility === "official" || jam.visibility === "private";
+  let showFullAddress = jam.visibility === "official" || jam.visibility === "private" || jam.address_public === true;
   if (!showFullAddress && rsvpId && /^[0-9a-f-]{36}$/i.test(rsvpId)) {
     const { data: rsvp } = await admin
       .from("jam_rsvps")

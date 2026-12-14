@@ -40,7 +40,8 @@ const getUpcomingJams = unstable_cache(
     const summaries = Array.from(summarizeTicketTiers(tiers as JamTicketTier[] | null).values());
     return { jams, summaries, hasCommunityJams: (community ?? []).length > 0 };
   },
-  ["upcoming-jams"],
+  // Named apart from the old entries, which have no hasCommunityJams.
+  ["upcoming-jams-v2"],
   { revalidate: 60, tags: ["upcoming-jams"] }
 );
 
