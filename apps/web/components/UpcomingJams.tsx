@@ -11,22 +11,24 @@ const getUpcomingJams = unstable_cache(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
-    const { data } = await supabase
-      .from("jams")
-      .select("id, short_code, name, starts_at, ends_at, timezone, neighborhood, tickets_url, image_url, image_focal_point, image_list_url")
-      .eq("visibility", "official")
-      .gte("starts_at", new Date().toISOString())
-      .order("starts_at", { ascending: true })
-      .limit(3);
+    const now = new Date().toISOString();
+    const [{ data }, { data: community }] = await Promise.all([
+      supabase
+        .from("jams")
+        .select("id, short_code, name, starts_at, ends_at, timezone, neighborhood, tickets_url, image_url, image_focal_point, image_list_url")
+        .eq("visibility", "official")
+        .gte("starts_at", now)
+        .order("starts_at", { ascending: true })
+        .limit(3),
+      // Only whether any exist, so the home page's HTML says nothing more.
+      supabase
+        .from("jams")
+        .select("id")
+        .eq("visibility", "community")
+        .gte("starts_at", now)
+        .limit(1),
+    ]);
     const jams = data ?? [];
-
-    // Only whether any exist, so the home page's HTML says nothing more.
-    const { data: community } = await supabase
-      .from("jams")
-      .select("id")
-      .eq("visibility", "community")
-      .gte("starts_at", new Date().toISOString())
-      .limit(1);
 
     // One call for the whole teaser rather than per-tier availability lookups.
     const { data: tiers } = jams.length
