@@ -142,7 +142,7 @@ export default function CommunityJams() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-zinc-900">More jams near you</p>
-          <p className="mt-0.5 text-sm text-zinc-500">Members host open jams in parks, pubs and living rooms. Come sing and play along.</p>
+          <p className="mt-0.5 text-sm text-zinc-500">Members host open jams in parks, pubs and living rooms.</p>
           <p className="mt-1.5 text-sm font-medium text-amber-600 group-hover:text-amber-500">Sign in to see more jams →</p>
         </div>
       </Link>
