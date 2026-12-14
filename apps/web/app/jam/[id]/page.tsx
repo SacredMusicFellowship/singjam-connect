@@ -12,7 +12,7 @@ import JamView, { type InviteEntry } from "@/components/JamView";
 import ShortUrl from "@/components/ShortUrl";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/stripe";
-import { formatJamLongDate, formatJamTimeRange, jamEventJsonLd, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken } from "@singjam/core";
+import { formatJamLongDate, formatJamTimeRange, jamEventJsonLd, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList } from "@singjam/core";
 import { type JamCardData } from "@/components/JamCard";
 
 // Private jams are unlisted, not access-controlled (migration 160): holding
@@ -163,7 +163,7 @@ export default async function JamPage({
   const isAttending = rsvpStatus === "attending";
   const isHost = jam.host_user_id === userId;
   const isCoHost = !!cohostRes.data;
-  const hasFullAccess = isOfficial || isAttending || canManage;
+  const hasFullAccess = showsJamSetList({ visibility: jam.visibility, isAttending, canManage });
 
   const leaderRows = isOfficial ? await leaderRowsPromise : [];
   const myLeaderRow = userId ? leaderRows.find((r) => r.user_id === userId) : undefined;

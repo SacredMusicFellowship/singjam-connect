@@ -59,6 +59,7 @@ export type SetData = {
   owner_user_id: string;
   jam_id: string | null;
   link_sharing: "private" | "link" | "public";
+  open_join_at?: string | null;
   youtube_playlist_id: string | null;
   youtube_playlist_fingerprint: string | null;
   spotify_playlist_id: string | null;

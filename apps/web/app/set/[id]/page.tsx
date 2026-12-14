@@ -23,7 +23,7 @@ const getSet = cache(async (id: string) => {
   const supabase = await getServerSupabase();
   const { data } = await supabase
     .from("sets")
-    .select("id, short_code, name, description, owner_user_id, jam_id, link_sharing, youtube_playlist_id, youtube_playlist_fingerprint, spotify_playlist_id, spotify_playlist_fingerprint, ultimate_guitar_playlist_url, profiles(display_name, last_name, username, avatar_url)")
+    .select("id, short_code, name, description, owner_user_id, jam_id, link_sharing, open_join_at, youtube_playlist_id, youtube_playlist_fingerprint, spotify_playlist_id, spotify_playlist_fingerprint, ultimate_guitar_playlist_url, profiles(display_name, last_name, username, avatar_url)")
     .eq("id", id)
     .single();
   return data as any;
@@ -83,7 +83,7 @@ export default async function SetPage({
   // same read gives the short code for the "Back to jam" link. Started now so
   // it overlaps the reads below rather than following them.
   const linkedJamPromise = getSet(id).then(async (s) =>
-    s?.jam_id ? (await supabase.from("jams").select("id, short_code").eq("id", s.jam_id).maybeSingle()).data : null
+    s?.jam_id ? (await supabase.from("jams").select("id, short_code, visibility, starts_at, ends_at").eq("id", s.jam_id).maybeSingle()).data : null
   );
 
   const [set, songs, collabRes, requestsRes, profileRes] = await Promise.all([
@@ -249,6 +249,7 @@ export default async function SetPage({
         songKnowledge={songKnowledge}
         canAccessJam={canAccessJam}
         jamShortCode={(linkedJam as any)?.short_code ?? null}
+        linkedJam={linkedJam as any}
         renderId={crypto.randomUUID()}
       />
       {!user && <SetGuestPrompt setId={set.id} shortCode={set.short_code} forEvent={!!set.jam_id} />}

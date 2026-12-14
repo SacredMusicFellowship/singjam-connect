@@ -31,10 +31,18 @@ export const JAM_TAG_TYPES = ["genre", "occasion", "community", "form", "languag
 export const JAM_TAG_TYPE_LABEL: Record<string, string> = { genre: "Genre", occasion: "Occasion", community: "Community", form: "Form", language: "Language", theme: "Theme" };
 export type JamTagOption = { id: string; name: string; type: string };
 
-export function loadJamTagOptions(db: any): Promise<JamTagOption[]> {
-  return fetchAllRows<JamTagOption>((from: number, to: number) =>
+// Every jam is about music, so the catalogue's "Music" theme says nothing on one.
+const NOT_FOR_JAMS = new Set(["theme:Music"]);
+
+export function isJamTagOption(tag: { name: string; type: string }): boolean {
+  return !NOT_FOR_JAMS.has(`${tag.type}:${tag.name}`);
+}
+
+export async function loadJamTagOptions(db: any): Promise<JamTagOption[]> {
+  const tags = await fetchAllRows<JamTagOption>((from: number, to: number) =>
     db.from("tags").select("id, name, type").in("type", JAM_TAG_TYPES).order("name").order("id").range(from, to)
   );
+  return tags.filter(isJamTagOption);
 }
 
 const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

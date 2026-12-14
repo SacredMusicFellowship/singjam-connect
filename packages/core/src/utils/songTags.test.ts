@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jamTags, songTagNames, songTraditionTag, type SongTagRow } from "./songTags";
+import { isJamTagOption, jamTags, songTagNames, songTraditionTag, type SongTagRow } from "./songTags";
 
 const rows: SongTagRow[] = [
   { context: "general", tags: { name: "Rock", type: "genre" } },
@@ -47,5 +47,16 @@ describe("jamTags", () => {
     ];
     expect(jamTags(jam).map((t) => t.name)).toEqual(["Folk", "Shabbat"]);
     expect(jamTags(jam, "genre").map((t) => t.id)).toEqual(["1"]);
+  });
+});
+
+describe("isJamTagOption", () => {
+  it("leaves the catalogue's Music theme out of the jam picker", () => {
+    expect(isJamTagOption({ name: "Music", type: "theme" })).toBe(false);
+  });
+
+  it("keeps other themes and tags", () => {
+    expect(isJamTagOption({ name: "Sea", type: "theme" })).toBe(true);
+    expect(isJamTagOption({ name: "Seasons and holidays", type: "occasion" })).toBe(true);
   });
 });

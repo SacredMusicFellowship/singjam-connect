@@ -12,7 +12,7 @@ import { noteMySong } from '@/lib/mySongsStore';
 import { supabase } from '@/lib/supabase';
 import { setApi } from '@/lib/setApi';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
-import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeRefetchedSetSongs, SET_ROLE_DESCRIPTIONS, reorderSongsForPlayed, attachSongCards, matchesSearch } from '@singjam/core';
+import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeRefetchedSetSongs, SET_ROLE_DESCRIPTIONS, reorderSongsForPlayed, attachSongCards, matchesSearch, setSharingChoices, switchesToOpenJoin, OPEN_JOIN_MINUTES_BEFORE_JAM } from '@singjam/core';
 import SubmitMissingSong from '@/components/SubmitMissingSong';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
@@ -31,6 +31,8 @@ type SetData = {
   description: string | null;
   owner_user_id: string;
   link_sharing: 'private' | 'link' | 'public';
+  open_join_at: string | null;
+  jams: { visibility: string; starts_at: string | null; ends_at: string | null } | null;
   spotify_playlist_id: string | null;
   profiles: { display_name: string | null; last_name: string | null; username: string | null } | null;
 };
@@ -223,6 +225,8 @@ function SetSettingsModal({
   isOwner,
   canManage,
   linkSharing,
+  linkedJam,
+  openJoinAt,
   collaborators,
   onClose,
   onSharingChange,
@@ -237,6 +241,8 @@ function SetSettingsModal({
   isOwner: boolean;
   canManage: boolean;
   linkSharing: string;
+  linkedJam: { visibility: string; starts_at: string | null; ends_at: string | null } | null;
+  openJoinAt: string | null;
   collaborators: Collaborator[];
   onClose: () => void;
   onSharingChange: (mode: 'private' | 'link' | 'public') => void;
@@ -369,7 +375,7 @@ function SetSettingsModal({
 
   const SHARING_OPTIONS: { value: 'private' | 'link' | 'public'; label: string; desc: string }[] = [
     { value: 'private', label: 'Private', desc: 'Only you and collaborators' },
-    { value: 'link', label: 'Open link', desc: 'Anyone with the link can join as viewer' },
+    { value: 'link', label: 'Open join', desc: 'Anyone with the link can join as viewer' },
     { value: 'public', label: 'Public', desc: 'Visible to everyone on SingJam' },
   ];
 
@@ -389,7 +395,7 @@ function SetSettingsModal({
           {canManage && (
             <View className="px-4 pt-5 pb-2">
               <Text className="text-xs font-semibold uppercase tracking-wide text-zinc-400 mb-3">Sharing</Text>
-              {SHARING_OPTIONS.map(opt => (
+              {SHARING_OPTIONS.filter(opt => setSharingChoices(linkedJam?.visibility).includes(opt.value)).map(opt => (
                 <TouchableOpacity
                   key={opt.value}
                   onPress={() => onSharingChange(opt.value)}
@@ -402,6 +408,9 @@ function SetSettingsModal({
                   {linkSharing === opt.value && <Ionicons name="checkmark" size={18} color="#d97706" />}
                 </TouchableOpacity>
               ))}
+              {linkSharing === 'public' && switchesToOpenJoin({ jamVisibility: linkedJam?.visibility, jamStartsAt: linkedJam?.starts_at, jamEndsAt: linkedJam?.ends_at, openJoinAt }) && (
+                <Text className="text-xs text-zinc-400 mt-1">Switches to Open join {OPEN_JOIN_MINUTES_BEFORE_JAM} minutes before the jam starts, so people sign in to see it.</Text>
+              )}
             </View>
           )}
 
@@ -651,6 +660,7 @@ export default function SetDetailScreen() {
                   name: row.name,
                   description: row.description ?? null,
                   link_sharing: row.link_sharing,
+                  open_join_at: row.open_join_at ?? null,
                   spotify_playlist_id: row.spotify_playlist_id ?? null,
                 }
               : prev
@@ -715,7 +725,7 @@ export default function SetDetailScreen() {
     const [setRes, songsRes, collabRes, allCollabRes, cardsRes] = await Promise.all([
       supabase
         .from('sets')
-        .select('id, name, description, owner_user_id, link_sharing, spotify_playlist_id, profiles(display_name, last_name, username)')
+        .select('id, name, description, owner_user_id, link_sharing, open_join_at, spotify_playlist_id, profiles(display_name, last_name, username), jams(visibility, starts_at, ends_at)')
         .eq('id', id)
         .single(),
       supabase
@@ -1172,6 +1182,8 @@ export default function SetDetailScreen() {
         isOwner={isOwner}
         canManage={canManage}
         linkSharing={set.link_sharing ?? 'private'}
+        linkedJam={set.jams ?? null}
+        openJoinAt={set.open_join_at ?? null}
         collaborators={collaborators}
         onClose={() => setSettingsVisible(false)}
         onSharingChange={handleSharingChange}

@@ -15,7 +15,7 @@ import TicketPurchasePanel from "@/components/TicketPurchasePanel";
 import JamLeaderManager from "@/components/JamLeaderManager";
 import LeaderSpotControls from "@/components/LeaderSpotControls";
 import type { ManagedJamLeader, PublicJamLeader } from "@/lib/jamLeaders";
-import { jamPath, ticketedEventAttendance, type JamLeadRole } from "@singjam/core";
+import { jamPath, showsJamSetList, ticketedEventAttendance, type JamLeadRole } from "@singjam/core";
 
 export type InviteEntry = {
   id: string;
@@ -182,7 +182,7 @@ export default function JamView({
               capacity={jam.capacity}
               onStatusChange={(newStatus) => {
                 setRsvpStatus(newStatus);
-                setHasFullAccess(isOfficial || newStatus === "attending" || canManage);
+                setHasFullAccess(showsJamSetList({ visibility: jamCardData.visibility, isAttending: newStatus === "attending", canManage }));
                 // The full address only comes from the server once you're attending.
                 router.refresh();
               }}

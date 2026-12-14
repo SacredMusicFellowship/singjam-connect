@@ -7,7 +7,7 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken } from '@singjam/core';
+import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { duplicateJam } from '@/lib/jams';
 import ContentContainer from '@/components/ContentContainer';
@@ -663,7 +663,7 @@ export default function JamDetailScreen() {
     myUserId ? { id: myUserId, can_host_official: canHostOfficial } : null,
     !!myUserId && cohostIds.has(myUserId),
   );
-  const hasFullAccess = isOfficial || myRsvpStatus === 'attending' || canManage;
+  const hasFullAccess = showsJamSetList({ visibility: jam.visibility, isAttending: myRsvpStatus === 'attending', canManage });
   const { sellsTickets, goingOnTicket } = ticketedEventAttendance({
     hasTicketTiers,
     ticketsUrl: jam.tickets_url,
