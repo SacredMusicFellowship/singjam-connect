@@ -24,7 +24,7 @@ export default function NavMenu() {
   }, [open]);
 
   async function logout() {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     setOpen(false);
     router.refresh();
     router.push("/");

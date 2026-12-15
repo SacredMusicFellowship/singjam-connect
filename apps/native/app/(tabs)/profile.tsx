@@ -158,7 +158,7 @@ export default function ProfileScreen() {
         style: 'destructive',
         onPress: async () => {
           await unregisterPushToken();
-          supabase.auth.signOut();
+          supabase.auth.signOut({ scope: 'local' });
         },
       },
       { text: 'Cancel', style: 'cancel' },

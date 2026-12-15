@@ -8,7 +8,7 @@ export default function LogoutButton({ variant = "dark" }: { variant?: "dark" | 
   const supabase = supabaseBrowser();
 
   const onLogout = async () => {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) {
       alert(error.message);
       return;
