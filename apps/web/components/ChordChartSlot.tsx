@@ -88,13 +88,13 @@ export default function ChordChartSlot({
         <span className={`font-medium text-zinc-600 ${size === "md" ? (fullLabel ? "text-xs sm:text-sm" : "text-sm") : "text-xs"}`}>Chords</span>
       </button>
       {adding && (
-        <div className="basis-full flex items-center gap-2 whitespace-normal max-sm:col-span-full">
+        <div className="basis-full flex flex-wrap items-center gap-2 whitespace-normal max-sm:col-span-full">
           <input
             type="url"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Paste an Ultimate Guitar link…"
-            className="flex-1 rounded-xl border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+            className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
             onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") close(); }}
             autoFocus
           />
@@ -108,7 +108,7 @@ export default function ChordChartSlot({
           <button onClick={close} className="text-xs text-zinc-400 hover:text-zinc-600">
             Cancel
           </button>
-          {error && <span className="text-xs text-red-500">{error}</span>}
+          {error && <span className="basis-full text-xs text-red-500">{error}</span>}
         </div>
       )}
     </>

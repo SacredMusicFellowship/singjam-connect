@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createNotification } from "@/lib/notifications";
-import { canReviewChart, isUltimateGuitarChartUrl, newChartGoesLive, type ChartReviewer } from "@singjam/core";
+import { canReviewChart, chordChartUrlProblem, isUltimateGuitarOfficialUrl, newChartGoesLive, type ChartReviewer } from "@singjam/core";
 
 export class ChartError extends Error {
   constructor(message: string, public status: number) {
@@ -45,7 +45,8 @@ function setLive(db: SupabaseClient, songId: string, url: string | null, pending
 // approved chart, in which case it waits for a reviewer.
 export async function submitChart(db: SupabaseClient, songId: string, rawUrl: string, userId: string) {
   const url = rawUrl.trim();
-  if (!isUltimateGuitarChartUrl(url)) throw new ChartError("Chord charts need to be an Ultimate Guitar tab link.", 400);
+  const problem = chordChartUrlProblem(url);
+  if (problem) throw new ChartError(problem, 400);
   const song = await loadSong(db, songId);
   const live = newChartGoesLive(song);
   await must(db.from("chord_chart_submissions").insert({ song_id: songId, url, submitted_by: userId }));
@@ -62,7 +63,8 @@ export async function setChartAsEditor(db: SupabaseClient, songId: string, rawUr
     if (song.chord_chart_url || song.chord_chart_pending) await setLive(db, songId, null, false);
     return;
   }
-  if (!isUltimateGuitarChartUrl(url)) throw new ChartError("Chord charts need to be an Ultimate Guitar tab link.", 400);
+  const problem = chordChartUrlProblem(url);
+  if (problem) throw new ChartError(problem, 400);
   if (url === song.chord_chart_url && !song.chord_chart_pending) return;
 
   const reviewed = { status: "approved", reviewed_by: editorId, reviewed_at: new Date().toISOString() };
@@ -79,30 +81,21 @@ export async function setChartAsEditor(db: SupabaseClient, songId: string, rawUr
 
 // What the song shows after its live chart is rejected: the newest approved chart,
 // or failing that the newest one still waiting (live as unreviewed, as when added).
+// A UG Official link is never put back up.
 async function fallBack(db: SupabaseClient, songId: string, excludeId: string) {
-  const { data: approved } = await must(
+  const { data } = await must(
     db.from("chord_chart_submissions")
-      .select("url")
+      .select("url, status, reviewed_at")
       .eq("song_id", songId)
-      .eq("status", "approved")
       .neq("id", excludeId)
-      .order("reviewed_at", { ascending: false })
-      .order("id")
-      .limit(1)
-      .maybeSingle(),
-  );
-  if (approved) return setLive(db, songId, approved.url, false);
-  const { data: waiting } = await must(
-    db.from("chord_chart_submissions")
-      .select("url")
-      .eq("song_id", songId)
-      .eq("status", "pending")
-      .neq("id", excludeId)
+      .in("status", ["approved", "pending"])
       .order("created_at", { ascending: false })
-      .order("id")
-      .limit(1)
-      .maybeSingle(),
+      .order("id"),
   );
+  const usable = ((data ?? []) as { url: string; status: string; reviewed_at: string | null }[]).filter((s) => !isUltimateGuitarOfficialUrl(s.url));
+  const approved = usable.filter((s) => s.status === "approved").sort((a, b) => (b.reviewed_at ?? "").localeCompare(a.reviewed_at ?? ""))[0];
+  if (approved) return setLive(db, songId, approved.url, false);
+  const waiting = usable.find((s) => s.status === "pending");
   return setLive(db, songId, waiting?.url ?? null, !!waiting);
 }
 
@@ -119,9 +112,8 @@ export async function reviewChart(
   );
   if (!sub) throw new ChartError("Submission not found", 404);
   if (!canReviewChart(reviewer, sub.submitted_by)) throw new ChartError("Someone other than the person who added this chart needs to review it.", 403);
-  if (action === "replace" && !isUltimateGuitarChartUrl(replacementUrl ?? "")) {
-    throw new ChartError("Chord charts need to be an Ultimate Guitar tab link.", 400);
-  }
+  const problem = action === "replace" ? chordChartUrlProblem(replacementUrl ?? "") : action === "approve" ? chordChartUrlProblem(sub.url) : null;
+  if (problem) throw new ChartError(problem, 400);
   const reviewedAt = new Date().toISOString();
   const song = await loadSong(db, sub.song_id);
   if (reason?.trim()) await addChartComment(db, sub.id, reviewer.id, action, reason);

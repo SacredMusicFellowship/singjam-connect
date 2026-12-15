@@ -23,7 +23,6 @@ export default function JamRsvpButton({
   const [waitlistPosition, setWaitlistPosition] = useState<number | null>(initialWaitlistPosition);
   const [count, setCount] = useState(attendingCount);
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
 
   const spotsLeft = capacity !== null ? capacity - count : null;
   const isFull = capacity !== null && spotsLeft !== null && spotsLeft <= 0;
@@ -57,7 +56,9 @@ export default function JamRsvpButton({
       setStatus(prevStatus);
       setCount(prevCount);
       setWaitlistPosition(prevWaitlistPosition);
+      return;
     }
+    onStatusChange?.("cancelled");
   }
 
   return (
@@ -98,26 +99,9 @@ export default function JamRsvpButton({
             Leave waitlist
           </button>
         </div>
-      ) : confirming ? (
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => { rsvp(); setConfirming(false); }}
-            disabled={busy}
-            className="rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-50 transition-colors"
-          >
-            {isFull ? "Join waitlist" : "I'm going"}
-          </button>
-          <button
-            onClick={() => setConfirming(false)}
-            disabled={busy}
-            className="rounded-full border border-zinc-200 px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-50 transition-colors"
-          >
-            Can't go
-          </button>
-        </div>
       ) : (
         <button
-          onClick={() => setConfirming(true)}
+          onClick={rsvp}
           disabled={busy}
           className="rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-50 transition-colors"
         >

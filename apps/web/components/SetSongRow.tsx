@@ -700,13 +700,13 @@ export default function SetSongRow({
               )}
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="url"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder={placeholders[addingField]}
-              className="flex-1 rounded-xl border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+              className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
               onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") { setAddingField(null); setUrlInput(""); setYoutubeSearchResults([]); } }}
               autoFocus={addingField !== "youtube"}
             />
@@ -717,7 +717,7 @@ export default function SetSongRow({
             >
               {saving ? "Saving…" : "Save"}
             </button>
-            {saveError && <span className="text-xs text-red-500">{saveError}</span>}
+            {saveError && <span className="order-last basis-full text-xs text-red-500">{saveError}</span>}
             <button
               onClick={() => { setAddingField(null); setUrlInput(""); setYoutubeSearchResults([]); }}
               className="text-xs text-zinc-400 hover:text-zinc-600"

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canReviewChart, chartLink, isScoreUrl, isUltimateGuitarChartUrl, newChartGoesLive, scoreSiteName, sortChartQueue, ugReturnTipDue, UG_RETURN_TIP_WINDOW_MS, type ChartQueueRow } from "./chordCharts";
+import { canReviewChart, chartLink, chordChartUrlProblem, isScoreUrl, isUltimateGuitarChartUrl, isUltimateGuitarOfficialUrl, newChartGoesLive, scoreSiteName, sortChartQueue, ugReturnTipDue, UG_RETURN_TIP_WINDOW_MS, type ChartQueueRow } from "./chordCharts";
 
 describe("scoreSiteName", () => {
   it("names the score sites we accept", () => {
@@ -39,6 +39,24 @@ describe("isUltimateGuitarChartUrl", () => {
     expect(isUltimateGuitarChartUrl("https://tabs.ultimate-guitar.com/")).toBe(false);
     expect(isUltimateGuitarChartUrl("javascript:alert(1)")).toBe(false);
     expect(isUltimateGuitarChartUrl("not a url")).toBe(false);
+  });
+});
+
+describe("chordChartUrlProblem", () => {
+  it("accepts a regular chords page", () => {
+    expect(chordChartUrlProblem("https://tabs.ultimate-guitar.com/tab/donny-hathaway/this-christmas-chords-1909409")).toBeNull();
+  });
+  it("turns away UG Official charts with the reason", () => {
+    const url = "https://tabs.ultimate-guitar.com/tab/donny-hathaway/this-christmas-official-5573727";
+    expect(isUltimateGuitarOfficialUrl(url)).toBe(true);
+    expect(isUltimateGuitarChartUrl(url)).toBe(true);
+    expect(chordChartUrlProblem(` ${url}/ `)).toMatch(/“Official” chart/);
+  });
+  it("doesn't mistake a song with “official” in its title", () => {
+    expect(isUltimateGuitarOfficialUrl("https://tabs.ultimate-guitar.com/tab/x/official-girlfriend-chords-123")).toBe(false);
+  });
+  it("still asks for an Ultimate Guitar link first", () => {
+    expect(chordChartUrlProblem("https://example.com/song-official-1")).toMatch(/Ultimate Guitar tab link/);
   });
 });
 
