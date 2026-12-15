@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicat
 import { Redirect, useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { VOICE_BADGE_STYLES } from '@singjam/core';
+import { VOICE_BADGE_STYLES, memberFullName } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { unregisterPushToken } from '@/lib/push';
 import { useAuth } from '@/lib/auth-context';
@@ -165,7 +165,7 @@ export default function ProfileScreen() {
     ]);
   }
 
-  const fullName = [profile?.display_name, profile?.last_name].filter(Boolean).join(' ');
+  const fullName = memberFullName(profile, { orUsername: false });
   const displayName = fullName || email || '';
   const initial = displayName[0]?.toUpperCase() ?? '?';
 

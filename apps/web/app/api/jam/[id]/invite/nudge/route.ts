@@ -7,6 +7,7 @@ import { memberInviteHtml, nonMemberInviteHtml } from "@/emails/jam-invite";
 import { formatJamTime } from "@/lib/formatJamTime";
 import { isJamCohost } from "@/lib/jamCohosts";
 import { jamPathById } from "@/lib/shortRef";
+import { memberFullName } from "@singjam/core";
 
 export async function POST(
   req: Request,
@@ -48,10 +49,10 @@ export async function POST(
   // Get host name for the nudge email
   const { data: hostProfile } = await admin
     .from("profiles")
-    .select("display_name, username")
+    .select("display_name, last_name, username")
     .eq("id", user.id)
     .single();
-  const hostName = (hostProfile as any)?.display_name ?? (hostProfile as any)?.username ?? "Your host";
+  const hostName = memberFullName(hostProfile as any) ?? "Your host";
 
   const jamName = jam.name ?? "a jam";
   const startsAt = formatJamTime(jam.starts_at, jam.timezone);

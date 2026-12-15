@@ -230,7 +230,7 @@ export default function NewJamScreen() {
       full_address: locationTbd ? null : (fullAddress || null),
       notes: description.trim() || null,
       visibility,
-      guests_can_invite: guestsCanInvite,
+      guests_can_invite: visibility === 'private' && guestsCanInvite,
       address_public: visibility === 'community' && !locationTbd && addressPublic,
       capacity: capacity ? parseInt(capacity, 10) : null,
       timezone,
@@ -517,7 +517,7 @@ export default function NewJamScreen() {
                 </View>
               </View>
 
-              <View className="px-4 py-3 border-b border-zinc-100">
+              <View className={`px-4 py-3 ${visibility === 'private' ? 'border-b border-zinc-100' : ''}`}>
                 <Text className="text-xs font-semibold uppercase tracking-wide text-zinc-400 mb-1.5">Capacity (optional)</Text>
                 <TextInput
                   className="text-zinc-900"
@@ -529,18 +529,20 @@ export default function NewJamScreen() {
                 />
               </View>
 
-              <TouchableOpacity
-                onPress={() => setGuestsCanInvite(!guestsCanInvite)}
-                className="px-4 py-3 flex-row items-center gap-3"
-              >
-                <View className={`w-5 h-5 rounded border-2 items-center justify-center ${guestsCanInvite ? 'bg-amber-500 border-amber-500' : 'border-zinc-300'}`}>
-                  {guestsCanInvite && <Ionicons name="checkmark" size={12} color="white" />}
-                </View>
-                <View className="flex-1">
-                  <Text className="text-zinc-900 font-medium">Guests can invite</Text>
-                  <Text className="text-xs text-zinc-400">Attendees can invite other members</Text>
-                </View>
-              </TouchableOpacity>
+              {visibility === 'private' && (
+                <TouchableOpacity
+                  onPress={() => setGuestsCanInvite(!guestsCanInvite)}
+                  className="px-4 py-3 flex-row items-center gap-3"
+                >
+                  <View className={`w-5 h-5 rounded border-2 items-center justify-center ${guestsCanInvite ? 'bg-amber-500 border-amber-500' : 'border-zinc-300'}`}>
+                    {guestsCanInvite && <Ionicons name="checkmark" size={12} color="white" />}
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-zinc-900 font-medium">Guests can invite</Text>
+                    <Text className="text-xs text-zinc-400">Attendees can invite other members</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Tags */}

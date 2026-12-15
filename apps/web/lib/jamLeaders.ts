@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { JAM_LEAD_ROLE_LABEL, jamPath, setPath, type JamLeadRole } from "@singjam/core";
+import { JAM_LEAD_ROLE_LABEL, jamPath, setPath, type JamLeadRole, memberFullName } from "@singjam/core";
 import { markAttending } from "@/lib/jamAttendance";
 import { createNotification } from "@/lib/notifications";
 import { findEventSet } from "@/lib/eventSet";
@@ -54,7 +54,6 @@ const LEADER_COLUMNS = "id, jam_id, user_id, role, name, email, show_publicly, t
 // match the same characters and it runs in linear time on any input.
 const isEmail = (s: string) => s.length <= 254 && /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(s);
 
-const fullName = (p: any) => [p?.display_name, p?.last_name].filter(Boolean).join(" ") || p?.username || null;
 
 export async function jamLeaderRows(admin: SupabaseClient, jamId: string): Promise<JamLeaderRow[]> {
   const { data } = await admin
@@ -117,7 +116,7 @@ export async function describeLeaders(admin: SupabaseClient, rows: JamLeaderRow[
       id: r.id,
       user_id: r.user_id,
       role: r.role,
-      name: fullName(p) ?? r.name ?? JAM_LEAD_ROLE_LABEL[r.role],
+      name: memberFullName(p) ?? r.name ?? JAM_LEAD_ROLE_LABEL[r.role],
       username: p?.username ?? null,
       avatar_url: p?.avatar_url ?? null,
       email: r.email,
@@ -223,7 +222,7 @@ export async function addJamLeader(admin: SupabaseClient, input: AddInput): Prom
       admin.auth.admin.getUserById(userId),
     ]);
     if (!profile) return { ok: false, status: 404, error: "Member not found" };
-    name = fullName(profile);
+    name = memberFullName(profile);
     email = authData.user?.email?.toLowerCase() ?? null;
   }
 

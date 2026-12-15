@@ -2,12 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
   ActivityIndicator, Alert, Image, Modal, TextInput, FlatList,
-  KeyboardAvoidingView, Platform, Linking,
+  KeyboardAvoidingView, Platform, Linking, Share,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList } from '@singjam/core';
+import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite, isPublicJam, jamShareText, shareMessage, memberFullName } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { duplicateJam } from '@/lib/jams';
 import ContentContainer from '@/components/ContentContainer';
@@ -55,6 +55,7 @@ type JamDetail = {
   short_code: string | null;
   capacity: number | null;
   host_id: string | null;
+  guests_can_invite: boolean;
   host_display_name: string | null;
   host_username: string | null;
   host_avatar: string | null;
@@ -363,7 +364,7 @@ export default function JamDetailScreen() {
         .from('jams')
         .select(`
           id, name, visibility, starts_at, ends_at, timezone,
-          neighborhood, notes, image_url, image_mobile_url, tickets_url, short_code, capacity, host_user_id,
+          neighborhood, notes, image_url, image_mobile_url, tickets_url, short_code, capacity, host_user_id, guests_can_invite,
           profiles!host_user_id ( display_name, username, avatar_url ),
           jam_tags ( tags ( name, type ) )
         `)
@@ -412,6 +413,7 @@ export default function JamDetailScreen() {
       short_code: j.short_code ?? null,
       capacity: j.capacity,
       host_id: j.host_user_id,
+      guests_can_invite: j.guests_can_invite ?? false,
       host_display_name: j.profiles?.display_name ?? null,
       host_username: j.profiles?.username ?? null,
       host_avatar: j.profiles?.avatar_url ?? null,
@@ -684,6 +686,29 @@ export default function JamDetailScreen() {
     : othersGoing;
   const timeStr = formatJamTime(jam.starts_at, jam.timezone);
   const isPast = jam.starts_at ? new Date(jam.starts_at) < new Date() : false;
+  const isGoing = myRsvpStatus === 'attending' || myInviteStatus === 'accepted';
+  const canInvite = !isOfficial && (canManage || (isGoing && attendeesCanInvite({ visibility: jam.visibility, guestsCanInvite: jam.guests_can_invite })));
+  // Anyone can share a public jam's page. A private jam is shared as a tracked
+  // invite link, as on web, so only by those who can invite.
+  const isPublic = isPublicJam(jam.visibility);
+  const canShare = isPublic || canInvite;
+
+  async function handleShare() {
+    if (isPublic) {
+      const name = jam!.name ?? (isOfficial ? 'SingJam event' : 'Community jam');
+      const url = `${WEB_URL}${jamPath({ id: jam!.id, short_code: jam!.short_code })}`;
+      Share.share({ message: shareMessage(jamShareText(name, timeStr), url) }).catch(() => {});
+      return;
+    }
+    const res = await jamApiFetch(`/api/jam/${jam!.id}/invite/link`, 'POST');
+    const invite = res?.ok ? await res.json() : null;
+    if (!invite) { Alert.alert('Error', 'Could not create the invite link.'); return; }
+    const result = await Share.share({ message: invite.message }).catch(() => null);
+    // As on web, a link nobody was sent is removed; iOS reports a dismissed sheet, Android can't.
+    if (result?.action === Share.dismissedAction) {
+      jamApiFetch(`/api/jam/${jam!.id}/invite/link`, 'DELETE', { inviteId: invite.inviteId }).catch(() => {});
+    }
+  }
 
   const attendeeIds = new Set(attendees.map(a => a.user_id));
   // One order can cover several people under a single name, so heads and rows differ.
@@ -706,7 +731,7 @@ export default function JamDetailScreen() {
       ? { role: e.g.role ?? 'going', name: e.g.name }
       : {
           role: attendeeRole({ host: e.a.user_id === shownHostId, cohost: cohostIds.has(e.a.user_id), leader: leadRoleOf(e.a.user_id) === 'leader', weaver: leadRoleOf(e.a.user_id) === 'weaver' }),
-          name: [e.a.display_name, e.a.last_name].filter(Boolean).join(' ') || e.a.username || '',
+          name: memberFullName(e.a) || '',
         }
   );
 
@@ -722,17 +747,26 @@ export default function JamDetailScreen() {
         options={{
           title: jam.name ?? 'Jam',
           headerTintColor: '#d97706',
-          headerRight: canEdit ? () => (
+          headerRight: canEdit || canShare ? () => (
             <View className="flex-row gap-4">
-              <TouchableOpacity onPress={handleDuplicate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="copy-outline" size={20} color="#71717a" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => router.push({ pathname: '/jam/edit' as any, params: { id: jam.id } })}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Ionicons name="pencil-outline" size={20} color="#d97706" />
-              </TouchableOpacity>
+              {canShare && (
+                <TouchableOpacity onPress={handleShare} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Share">
+                  <Ionicons name="share-outline" size={20} color="#71717a" />
+                </TouchableOpacity>
+              )}
+              {canEdit && (
+                <TouchableOpacity onPress={handleDuplicate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <Ionicons name="copy-outline" size={20} color="#71717a" />
+                </TouchableOpacity>
+              )}
+              {canEdit && (
+                <TouchableOpacity
+                  onPress={() => router.push({ pathname: '/jam/edit' as any, params: { id: jam.id } })}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name="pencil-outline" size={20} color="#d97706" />
+                </TouchableOpacity>
+              )}
             </View>
           ) : undefined,
         }}
@@ -924,15 +958,26 @@ export default function JamDetailScreen() {
                 <Text className="text-zinc-600 font-semibold">✓ Going · Can't make it?</Text>
               </TouchableOpacity>
             ) : myRsvpStatus === 'attending' || myInviteStatus === 'accepted' ? (
-              <TouchableOpacity
-                onPress={handleCancelRsvp}
-                disabled={rsvpLoading}
-                className="border border-zinc-200 rounded-xl py-3 items-center"
-              >
-                {rsvpLoading ? <ActivityIndicator color="#a1a1aa" /> : (
-                  <Text className="text-zinc-600 font-semibold">✓ Going · Cancel RSVP</Text>
+              <View className="gap-2">
+                <TouchableOpacity
+                  onPress={handleCancelRsvp}
+                  disabled={rsvpLoading}
+                  className="border border-zinc-200 rounded-xl py-3 items-center"
+                >
+                  {rsvpLoading ? <ActivityIndicator color="#a1a1aa" /> : (
+                    <Text className="text-zinc-600 font-semibold">✓ Going · Cancel RSVP</Text>
+                  )}
+                </TouchableOpacity>
+                {canInvite && (
+                  <TouchableOpacity
+                    onPress={() => setInviteModalVisible(true)}
+                    className="border border-amber-300 rounded-xl py-3 flex-row items-center justify-center gap-2"
+                  >
+                    <Ionicons name="person-add-outline" size={16} color="#d97706" />
+                    <Text className="text-amber-700 font-medium">Invite people</Text>
+                  </TouchableOpacity>
                 )}
-              </TouchableOpacity>
+              </View>
             ) : myRsvpStatus === 'waitlist' ? (
               <View className="bg-blue-50 rounded-xl py-3 items-center border border-blue-200">
                 <Text className="text-blue-700 font-semibold">You're on the waitlist</Text>

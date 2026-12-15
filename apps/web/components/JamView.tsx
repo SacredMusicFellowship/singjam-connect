@@ -14,8 +14,9 @@ import JamSetList from "@/components/JamSetList";
 import TicketPurchasePanel from "@/components/TicketPurchasePanel";
 import JamLeaderManager from "@/components/JamLeaderManager";
 import LeaderSpotControls from "@/components/LeaderSpotControls";
+import ShareJamButton from "@/components/ShareJamButton";
 import type { ManagedJamLeader, PublicJamLeader } from "@/lib/jamLeaders";
-import { jamPath, showsJamSetList, ticketedEventAttendance, type JamLeadRole } from "@singjam/core";
+import { isPublicJam, jamPath, showsJamSetList, ticketedEventAttendance, type JamLeadRole } from "@singjam/core";
 
 export type InviteEntry = {
   id: string;
@@ -138,7 +139,11 @@ export default function JamView({
   // A ticket holder or leader gets the same "You're going" as an RSVP. A ticket
   // isn't given back from here, so there's no Cancel; a leader gets "Can't make
   // it?" instead, which steps them down.
-  const hasActions = showRsvp || (!userId && !isOfficial) || goingOnTicket;
+  // Anyone can share a public jam's page. A private jam is shared as an invite
+  // link, so only by those who can invite.
+  const isPublic = isPublicJam(jamCardData.visibility);
+  const canShare = isPublic || (canInvite && invitesEnabled);
+  const hasActions = showRsvp || (!userId && !isOfficial) || goingOnTicket || canShare;
 
   const router = useRouter();
   const [attendeesVersion, setAttendeesVersion] = useState(0);
@@ -188,26 +193,42 @@ export default function JamView({
               }}
             />
           )}
-          {goingOnTicket && (
-            <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
-              ✓ You&apos;re going
-            </span>
-          )}
-          {myLeader && (
-            <LeaderSpotControls
-              token={myLeader.token}
-              role={myLeader.role}
-              hasLeaderTicket={myLeader.hasLeaderTicket}
-              onWithdrawn={() => router.refresh()}
-            />
+          {(goingOnTicket || myLeader) && (
+            // Its own line above the buttons, like an answered RSVP.
+            <div className="flex basis-full order-first flex-wrap items-center gap-3">
+              {goingOnTicket && (
+                <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
+                  ✓ You&apos;re going
+                </span>
+              )}
+              {myLeader && (
+                <LeaderSpotControls
+                  token={myLeader.token}
+                  role={myLeader.role}
+                  hasLeaderTicket={myLeader.hasLeaderTicket}
+                  onWithdrawn={() => router.refresh()}
+                />
+              )}
+            </div>
           )}
           {!userId && !isOfficial && (
-            <Link
-              href={`/auth?next=${jamPath({ id: jamId, short_code: shortCode })}${inviteToken ? `&invite=${inviteToken}` : ""}`}
-              className="inline-block rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-400 transition-colors"
-            >
-              Sign in to RSVP
-            </Link>
+            <div className="basis-full order-first">
+              <Link
+                href={`/auth?next=${jamPath({ id: jamId, short_code: shortCode })}${inviteToken ? `&invite=${inviteToken}` : ""}`}
+                className="inline-block rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-400 transition-colors"
+              >
+                Sign in to RSVP
+              </Link>
+            </div>
+          )}
+          {canShare && (
+            <ShareJamButton
+              path={jamPath({ id: jamId, short_code: shortCode })}
+              name={jam.name ?? (isOfficial ? "SingJam event" : "Community jam")}
+              startsAt={jamCardData.starts_at}
+              timezone={jamCardData.timezone ?? null}
+              inviteJamId={isPublic ? undefined : jamId}
+            />
           )}
         </>
         ) : undefined

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import Tooltip from "@/components/Tooltip";
+import { attendeesCanInvite } from "@singjam/core";
 
 type JamOption = { id: string; name: string | null; starts_at: string | null; timezone: string | null };
 
@@ -56,7 +57,7 @@ export default function InviteToJamButton({ inviteeUserId, disabled = false }: {
         .neq("status", "declined"),
     ]);
 
-    // Also include jams the user is attending where guests_can_invite is enabled
+    // Also include jams the user is going to where attendees can invite
     const hostedIds = new Set((hosted ?? []).map((j: any) => j.id));
     const attendingIds = (rsvps ?? []).map((r: any) => r.jam_id).filter((id: string) => !hostedIds.has(id));
 
@@ -64,13 +65,13 @@ export default function InviteToJamButton({ inviteeUserId, disabled = false }: {
     if (attendingIds.length > 0) {
       const { data } = await supabase
         .from("jams")
-        .select("id, name, starts_at, timezone")
+        .select("id, name, starts_at, timezone, visibility, guests_can_invite")
         .in("id", attendingIds)
-        .eq("guests_can_invite", true)
-        .neq("visibility", "official")
         .gte("starts_at", now)
         .order("starts_at", { ascending: true });
-      attendingJams = (data as JamOption[]) ?? [];
+      attendingJams = ((data ?? []) as any[])
+        .filter((j) => attendeesCanInvite({ visibility: j.visibility, guestsCanInvite: j.guests_can_invite }))
+        .map(({ id, name, starts_at, timezone }) => ({ id, name, starts_at, timezone }));
     }
 
     const alreadyInvited = new Set((invites ?? []).map((i: any) => i.jam_id));

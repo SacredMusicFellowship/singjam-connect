@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import {
   BLOG_NAME,
   blogPostUrl,
+  shareMessage,
   blogReadingMinutes,
   formatBlogDate,
   type BlogPost,
@@ -33,7 +34,7 @@ export default function BlogPostScreen() {
           headerTintColor: '#d97706',
           headerRight: post
             ? () => (
-                <TouchableOpacity onPress={() => Share.share({ message: `${post.title} ${blogPostUrl(post.slug)}`, url: blogPostUrl(post.slug) })}>
+                <TouchableOpacity onPress={() => Share.share({ message: shareMessage(post.title, blogPostUrl(post.slug)), url: blogPostUrl(post.slug) })}>
                   <Text className="text-base text-amber-600">Share</Text>
                 </TouchableOpacity>
               )

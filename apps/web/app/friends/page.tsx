@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import InviteToJamButton from "@/components/InviteToJamButton";
 import SearchInput from "@/components/SearchInput";
 import { SINGING_LABEL, voiceBadgeClass } from "@/lib/singingVoice";
+import { memberFullName } from "@singjam/core";
 
 type UserResult = {
   id: string;
@@ -171,7 +172,7 @@ export default function MatchesPage() {
             </div>
           ) : (
             searchResults.map((u) => {
-              const fullName = [u.display_name, u.last_name].filter(Boolean).join(" ");
+              const fullName = memberFullName(u);
               const initial = (u.display_name ?? u.username ?? "?")[0].toUpperCase();
               return (
                 <div key={u.id} className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -217,7 +218,7 @@ export default function MatchesPage() {
 
           <div className="grid gap-3">
             {matches.map((m: any) => {
-              const fullName = [m.display_name, m.last_name].filter(Boolean).join(" ");
+              const fullName = memberFullName(m);
               const SINGING_ORDER = ["lead", "backup"];
               const singingVoices: string[] = m.singing_voice
                 ? m.singing_voice.split(",").filter((v: string) => v !== "none").sort((a: string, b: string) => SINGING_ORDER.indexOf(a) - SINGING_ORDER.indexOf(b))

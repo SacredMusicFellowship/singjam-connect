@@ -61,8 +61,10 @@ export default function JamRsvpButton({
     onStatusChange?.("cancelled");
   }
 
+  // The RSVP, or your answer to it, takes its own line above "Add to calendar"
+  // and "Share", so it comes first and doesn't break up their row.
   return (
-    <div className="space-y-2">
+    <div className="basis-full order-first space-y-2">
       {capacity !== null && (
         <p className="text-xs text-zinc-500">
           {status === "attending"

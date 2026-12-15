@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { JAM_LEAD_ROLE_LABEL, attendeeRole, attendeeSummaryParts, sortAttendees, type JamLeadRole } from "@singjam/core";
+import { JAM_LEAD_ROLE_LABEL, attendeeRole, attendeeSummaryParts, sortAttendees, type JamLeadRole, memberFullName } from "@singjam/core";
 import { SINGING_LABEL, voiceBadgeClass } from "@/lib/singingVoice";
 
 type GuestAttendee = { name: string; extra: number; role?: JamLeadRole };
@@ -38,7 +38,7 @@ function parseTags(profile: any): { label: string; voice: "lead" | "backup" | nu
 }
 
 function displayName(profile: any): string {
-  return [profile?.display_name, profile?.last_name].filter(Boolean).join(" ") || profile?.username || "Unknown";
+  return memberFullName(profile) || "Unknown";
 }
 
 type ListEntry =
@@ -398,7 +398,7 @@ export function JamAttendeeSummary({ jamId, hostId, version = 0 }: { jamId: stri
       const p = profileMap.get(id);
       return {
         key: id,
-        name: [p?.display_name, p?.last_name].filter(Boolean).join(" ") || p?.username || "Unknown",
+        name: memberFullName(p) || "Unknown",
         avatarUrl: p?.avatar_url ?? null,
       };
     }),

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { memberFullName } from "@singjam/core";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const rows = (data ?? []) as unknown as Row[];
 
   const toEntry = (r: Row) => ({
-    name: [r.profiles?.display_name, r.profiles?.last_name].filter(Boolean).join(" ") || "Unknown",
+    name: memberFullName(r.profiles, { orUsername: false }) || "Unknown",
     username: r.profiles?.username ?? "",
   });
 

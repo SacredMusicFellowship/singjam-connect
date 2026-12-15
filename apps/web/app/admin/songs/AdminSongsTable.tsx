@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useState, useMemo, useEffect } from "react";
 import DeleteSongButton from "./DeleteSongButton";
-import { fetchAllRows, formatRecordingArtists, songMissingFields, songTagNames, SONG_COMPLETENESS_FIELDS, type ProductionCredit, type SongTagRow } from "@singjam/core";
+import { fetchAllRows, formatRecordingArtists, songMissingFields, songTagNames, SONG_COMPLETENESS_FIELDS, type ProductionCredit, type SongTagRow, memberFullName } from "@singjam/core";
 import { formatComposers } from "@/lib/formatComposers";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -44,7 +44,7 @@ const INCOMPLETE = "incomplete";
 
 function adderName(p: Song["profiles"]): string | null {
   if (!p) return null;
-  return [p.display_name, p.last_name].filter(Boolean).join(" ") || p.username || null;
+  return memberFullName(p);
 }
 
 const SORT_LABELS: Record<SortCol, string> = {

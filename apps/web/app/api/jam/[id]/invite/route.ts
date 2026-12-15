@@ -10,6 +10,7 @@ import { findAuthUserByEmail } from "@/lib/authUsers";
 import { formatJamTime } from "@/lib/formatJamTime";
 import { isJamCohost } from "@/lib/jamCohosts";
 import { jamPathById } from "@/lib/shortRef";
+import { attendeesCanInvite, memberFullName } from "@singjam/core";
 
 export async function POST(
   req: Request,
@@ -47,40 +48,27 @@ export async function POST(
   // Permission check
   const isHost = jam.host_user_id === user.id || (await isJamCohost(admin, jamId, user.id));
   if (!isHost) {
-    if (jam.visibility === "community") {
-      // Must be attending
-      const { data: rsvp } = await admin
-        .from("jam_rsvps")
-        .select("status")
-        .eq("jam_id", jamId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (rsvp?.status !== "attending") {
-        return NextResponse.json({ error: "Only hosts or attendees can invite" }, { status: 403 });
-      }
-    } else if (jam.visibility === "private") {
-      if (!jam.guests_can_invite) {
-        return NextResponse.json({ error: "Host has disabled guest invites for this jam" }, { status: 403 });
-      }
-      const { data: rsvp } = await admin
-        .from("jam_rsvps")
-        .select("status")
-        .eq("jam_id", jamId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (rsvp?.status !== "attending") {
-        return NextResponse.json({ error: "Only hosts or attendees can invite" }, { status: 403 });
-      }
+    if (!attendeesCanInvite({ visibility: jam.visibility, guestsCanInvite: jam.guests_can_invite })) {
+      return NextResponse.json({ error: "Host has disabled guest invites for this jam" }, { status: 403 });
+    }
+    const { data: rsvp } = await admin
+      .from("jam_rsvps")
+      .select("status")
+      .eq("jam_id", jamId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (rsvp?.status !== "attending") {
+      return NextResponse.json({ error: "Only hosts or attendees can invite" }, { status: 403 });
     }
   }
 
   // Load inviter profile
   const { data: inviterProfile } = await admin
     .from("profiles")
-    .select("display_name, username")
+    .select("display_name, last_name, username")
     .eq("id", user.id)
     .single();
-  const inviterName = (inviterProfile as any)?.display_name ?? (inviterProfile as any)?.username ?? "Someone";
+  const inviterName = memberFullName(inviterProfile as any) ?? "Someone";
 
   const jamName = jam.name ?? "a jam";
   const startsAt = formatJamTime(jam.starts_at, (jam as any).timezone);

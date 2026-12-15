@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { songMissingFields } from "@singjam/core";
+import { songMissingFields, memberFullName } from "@singjam/core";
 import { supabaseServer } from "@/lib/supabase/server";
 import { FormattedDate } from "@/components/FormattedTime";
 
@@ -36,7 +36,7 @@ export default async function RecentlyAddedSongs({ basePath }: { basePath: strin
         <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
           {(songs as any[]).map((song) => {
             const p = song.profiles;
-            const adder = p ? [p.display_name, p.last_name].filter(Boolean).join(" ") || p.username : null;
+            const adder = p ? memberFullName(p) : null;
             const missing = songMissingFields(song);
             return (
               <div key={song.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:gap-4">

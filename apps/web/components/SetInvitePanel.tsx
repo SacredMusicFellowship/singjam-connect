@@ -1,6 +1,6 @@
 "use client";
 
-import { SET_ROLE_DESCRIPTIONS } from "@singjam/core";
+import { SET_ROLE_DESCRIPTIONS, memberFullName } from "@singjam/core";
 
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
@@ -250,7 +250,7 @@ export default function SetInvitePanel({
             {results.length > 0 && (
               <ul className="mt-2 divide-y divide-zinc-100 rounded-xl border border-zinc-200 overflow-hidden">
                 {results.map((u) => {
-                  const name = [u.display_name, u.last_name].filter(Boolean).join(" ") || u.username || "Unknown";
+                  const name = memberFullName(u) || "Unknown";
                   const initial = name[0].toUpperCase();
                   const isAdded = added.has(u.id);
                   return (

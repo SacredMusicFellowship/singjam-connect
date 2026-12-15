@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveApiClient } from "@/lib/supabase/apiUser";
-import { fetchAllRows } from "@singjam/core";
+import { fetchAllRows, memberFullName } from "@singjam/core";
 import { createSet } from "@/lib/setCreate";
 
 const PUBLIC_PAGE = 20;
@@ -13,7 +13,7 @@ function toPublicSet(s: any) {
     name: s.name,
     description: s.description,
     ownerUserId: s.owner_user_id,
-    ownerName: [s.profiles?.display_name, s.profiles?.last_name].filter(Boolean).join(" ") || s.profiles?.username || null,
+    ownerName: memberFullName(s.profiles),
     ownerUsername: s.profiles?.username ?? null,
   };
 }
@@ -119,7 +119,7 @@ export async function GET(req: Request) {
       jam_name: s.jam?.name ?? null,
       role: s.role,
       ownerUserId: s.owner_user_id,
-      ownerName: [s.profiles?.display_name, s.profiles?.last_name].filter(Boolean).join(" ") || s.profiles?.username || null,
+      ownerName: memberFullName(s.profiles),
       ownerUsername: s.profiles?.username ?? null,
     }))
     .sort((a: any, b: any) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));

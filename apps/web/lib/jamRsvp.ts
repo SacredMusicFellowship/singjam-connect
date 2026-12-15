@@ -3,7 +3,7 @@ import { resend, FROM_ADDRESS } from "@/lib/resend";
 import { jamRsvpConfirmedHtml } from "@/emails/jam-rsvp-confirmed";
 import { createNotification } from "@/lib/notifications";
 import { joinJamSetList } from "@/lib/jamAttendance";
-import { jamIsFull, jamPath, jamSeatExcludedUserId } from "@singjam/core";
+import { jamIsFull, jamPath, jamSeatExcludedUserId, memberFullName } from "@singjam/core";
 
 export const RSVP_JAM_COLUMNS =
   "id, short_code, name, capacity, host_user_id, visibility, starts_at, ends_at, timezone, full_address, neighborhood";
@@ -92,7 +92,7 @@ export async function rsvpToJam(
   if (status === "attending") await joinJamSetList(admin, jam.id, userId);
 
   const [{ data: profile }, { data: authData }] = await Promise.all([
-    admin.from("profiles").select("display_name, username").eq("id", userId).maybeSingle(),
+    admin.from("profiles").select("display_name, last_name, username").eq("id", userId).maybeSingle(),
     status === "attending" ? admin.auth.admin.getUserById(userId) : Promise.resolve({ data: null }),
   ]);
   const name = (profile as any)?.display_name ?? (profile as any)?.username ?? null;
@@ -121,7 +121,7 @@ export async function rsvpToJam(
     await createNotification({
       userId: jam.host_user_id,
       type: "jam_rsvp",
-      title: `${name ?? "Someone"} is ${status === "waitlist" ? "on the waitlist for" : "going to"} ${jam.name ?? "your jam"}`,
+      title: `${memberFullName(profile as any) ?? "Someone"} is ${status === "waitlist" ? "on the waitlist for" : "going to"} ${jam.name ?? "your jam"}`,
       link: `/jam/${jam.id}`,
       email: true,
     });

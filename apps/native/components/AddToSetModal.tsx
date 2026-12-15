@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { setApi } from '@/lib/setApi';
-import { canContributeToSet } from '@singjam/core';
+import { canContributeToSet, memberFullName } from '@singjam/core';
 
 type UserSet = {
   id: string;
@@ -78,10 +78,7 @@ export default function AddToSetModal({ visible, songs, onClose }: Props) {
       .map((s: any) => ({
         id: s.id,
         name: s.name,
-        ownerName:
-          [s.profiles?.display_name, s.profiles?.last_name].filter(Boolean).join(' ') ||
-          s.profiles?.username ||
-          'Someone',
+        ownerName: memberFullName(s.profiles) || 'Someone',
       }));
 
     // A set counts as "already added" only when it contains all selected songs

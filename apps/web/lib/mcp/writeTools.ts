@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { canContributeToSet, canManageSet, canRemoveSetSong, fetchAllRows, isMusicalKey, jamPath, MUSICAL_KEYS, normalizeSetSongNote, PERSONAL_SONG_NOTES_MAX, SET_SONG_NOTE_MAX, setPath } from "@singjam/core";
+import { canContributeToSet, canManageSet, canRemoveSetSong, fetchAllRows, isMusicalKey, jamPath, MUSICAL_KEYS, normalizeSetSongNote, PERSONAL_SONG_NOTES_MAX, SET_SONG_NOTE_MAX, setPath, memberFullName } from "@singjam/core";
 import { answerJamInvite, joinJam, leaveJam } from "@/lib/jamAnswers";
 import { createSet } from "@/lib/setCreate";
 import { triggerFirstLineSearches } from "@/lib/triggerSongEnrichment";
@@ -143,7 +143,7 @@ export async function myJamInvites(admin: Db, userId: string, siteUrl: string) {
         ends_at: r.jams!.ends_at,
         time_zone: r.jams!.timezone,
         neighborhood: r.jams!.neighborhood,
-        invited_by: [r.inviter?.display_name, r.inviter?.last_name].filter(Boolean).join(" ") || r.inviter?.username || null,
+        invited_by: memberFullName(r.inviter),
         url: `${siteUrl}${jamPath(r.jams!)}`,
       })),
   };

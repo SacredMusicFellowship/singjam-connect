@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
-import { formatJamTime } from '@singjam/core';
+import { attendeesCanInvite, formatJamTime } from '@singjam/core';
 
 type Jam = {
   id: string;
@@ -48,17 +48,17 @@ export default function InviteToJamModal({ visible, inviteeUserId, inviteeName, 
       .gte('starts_at', now)
       .order('starts_at');
 
-    // Jams user is attending where guests can invite
+    // Jams the user is going to where attendees can invite
     const { data: rsvps } = await supabase
       .from('jam_rsvps')
-      .select('jam:jams(id, name, starts_at, timezone, guests_can_invite)')
+      .select('jam:jams(id, name, starts_at, timezone, visibility, guests_can_invite)')
       .eq('user_id', user.id)
       .eq('status', 'attending')
       .neq('jam.host_user_id', user.id);
 
     const attended: Jam[] = ((rsvps ?? []) as any[])
       .map(r => r.jam)
-      .filter(j => j && j.guests_can_invite && j.starts_at >= now)
+      .filter(j => j && attendeesCanInvite({ visibility: j.visibility, guestsCanInvite: j.guests_can_invite }) && j.starts_at >= now)
       .map(j => ({ id: j.id, name: j.name, starts_at: j.starts_at, timezone: j.timezone }));
 
     const hostedJams: Jam[] = (hosted ?? []).map((j: any) => ({
