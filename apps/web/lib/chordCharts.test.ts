@@ -158,17 +158,17 @@ describe("reportChart", () => {
 
   it("keeps the chart up and queues it with the reason, note and suggested link", async () => {
     const db = seed();
-    await reportChart(db, "s1", { reason: "wrong_key", note: "it's in D", suggestedUrl: ` ${UG2} ` }, "r1");
+    await reportChart(db, "s1", { reason: "wrong_chords", note: "the bridge is off", suggestedUrl: ` ${UG2} ` }, "r1");
     expect(db.tables.songs[0]).toMatchObject({ chord_chart_url: UG, chord_chart_pending: true });
     expect(db.tables.chord_chart_submissions[0]).toMatchObject({ status: "pending" });
     expect(db.tables.chord_chart_comments[0]).toMatchObject({
-      submission_id: "a", author_id: "r1", kind: "report", reason: "wrong_key", body: "it's in D", suggested_url: UG2,
+      submission_id: "a", author_id: "r1", kind: "report", reason: "wrong_chords", body: "the bridge is off", suggested_url: UG2,
     });
   });
 
   it("adds a second report to the same queue entry", async () => {
     const db = seed();
-    await reportChart(db, "s1", { reason: "wrong_key" }, "r1");
+    await reportChart(db, "s1", { reason: "wrong_chords" }, "r1");
     await reportChart(db, "s1", { reason: "broken_link" }, "r2");
     expect(db.tables.chord_chart_submissions).toHaveLength(1);
     expect(db.tables.chord_chart_comments.map((c: any) => c.submission_id)).toEqual(["a", "a"]);
@@ -177,7 +177,7 @@ describe("reportChart", () => {
   it("refuses a suggested link that can't be used, and queues nothing", async () => {
     const db = seed();
     await expect(reportChart(db, "s1", { reason: "paywalled", suggestedUrl: UG_OFFICIAL }, "r1")).rejects.toThrow(/UG Pro/);
-    await expect(reportChart(db, "s1", { reason: "wrong_key", suggestedUrl: UG }, "r1")).rejects.toMatchObject({ status: 400 });
+    await expect(reportChart(db, "s1", { reason: "wrong_chords", suggestedUrl: UG }, "r1")).rejects.toMatchObject({ status: 400 });
     expect(db.tables.chord_chart_submissions[0].status).toBe("approved");
     expect(db.tables.chord_chart_comments).toHaveLength(0);
   });
@@ -191,10 +191,10 @@ describe("reportChart", () => {
   });
 
   it("tells song editors and admins in the app only, but not the reporter", async () => {
-    await reportChart(seed(), "s1", { reason: "wrong_key", note: "it's in D" }, "ad");
+    await reportChart(seed(), "s1", { reason: "wrong_chords", note: "the bridge is off" }, "ad");
     expect(mockNotify).toHaveBeenCalledTimes(1);
     expect(mockNotify).toHaveBeenCalledWith({
-      userId: "ed", type: "chart_report", title: "Someone reported the chord chart for “Jolene”", body: "Wrong key: it's in D", link: "/song-editor/charts", push: false,
+      userId: "ed", type: "chart_report", title: "Someone reported the chord chart for “Jolene”", body: "Wrong chords: the bridge is off", link: "/song-editor/charts", push: false,
     });
   });
 });
@@ -220,8 +220,8 @@ describe("comments", () => {
 
   it("keeps a replacement's reason as a comment", async () => {
     const db = seed();
-    await reviewChart(db, "new", "ed", "replace", UG3, "wrong key");
-    expect(db.tables.chord_chart_comments[0]).toMatchObject({ submission_id: "new", author_id: "ed", kind: "replace", body: "wrong key" });
+    await reviewChart(db, "new", "ed", "replace", UG3, "wrong chords");
+    expect(db.tables.chord_chart_comments[0]).toMatchObject({ submission_id: "new", author_id: "ed", kind: "replace", body: "wrong chords" });
   });
 
   it("adds no comment when no reason is given", async () => {

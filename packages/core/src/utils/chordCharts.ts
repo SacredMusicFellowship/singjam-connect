@@ -84,10 +84,10 @@ export function chartLink(chords: string | null | undefined, score: string | nul
   return null;
 }
 
-// Why a member reports a chart. The database allows the same keys (migration 290).
+// Why a member reports a chart. A new key also needs adding to the database check
+// (migration 290). No "wrong key": Ultimate Guitar charts can be transposed.
 export const CHART_REPORT_REASONS = [
   { key: "wrong_song", label: "Wrong song or version" },
-  { key: "wrong_key", label: "Wrong key" },
   { key: "wrong_chords", label: "Wrong chords" },
   { key: "broken_link", label: "Link doesn't work" },
   { key: "paywalled", label: "Needs a paid account" },
