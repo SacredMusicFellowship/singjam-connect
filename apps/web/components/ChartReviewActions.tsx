@@ -7,7 +7,7 @@ type Mode = "idle" | "replace" | "comment";
 
 const INPUT = "min-w-0 flex-1 rounded-xl border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400";
 
-export default function ChartReviewActions({ submissionId, suggestedUrl }: { submissionId: string; suggestedUrl: string | null }) {
+export default function ChartReviewActions({ submissionId }: { submissionId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("idle");
@@ -52,17 +52,12 @@ export default function ChartReviewActions({ submissionId, suggestedUrl }: { sub
     router.refresh();
   }
 
-  const review = (action: "approve" | "replace", newUrl = url) =>
-    send(`/api/charts/${submissionId}/review`, { action, url: newUrl, reason: action === "approve" ? undefined : text });
+  const review = (action: "approve" | "replace") =>
+    send(`/api/charts/${submissionId}/review`, { action, url, reason: action === "approve" ? undefined : text });
 
   return (
     <div ref={container} className="flex flex-col gap-2 sm:items-end">
       <div className="flex flex-wrap gap-2">
-        {suggestedUrl && (
-          <button onClick={() => review("replace", suggestedUrl)} disabled={busy} className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-400 disabled:opacity-50">
-            Use suggested chart
-          </button>
-        )}
         <button onClick={() => review("approve")} disabled={busy} className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50">
           Keep
         </button>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ChartsToReview from "@/components/ChartsToReview";
 
 export const metadata: Metadata = {
-  title: "Charts to review",
+  title: "Reported charts",
 };
 
 export default function Page() {

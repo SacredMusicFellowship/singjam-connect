@@ -64,7 +64,16 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
     const reports = thread.filter(
       (c) => c.submission_id === r.id && c.kind === "report" && (!r.reviewed_at || Date.parse(c.created_at) > Date.parse(r.reviewed_at)),
     );
-    const report = reports.at(-1);
+    const toComment = (c: Comment): QueueComment => ({
+      id: c.id,
+      kind: c.kind,
+      body: c.body,
+      createdAt: c.created_at,
+      author: memberFullName(c.profiles),
+      reason: chartReportReasonLabel(c.reason),
+      suggestedUrl: c.suggested_url,
+      otherChartUrl: c.submission_id === r.id ? null : c.chord_chart_submissions.url,
+    });
     return {
       id: r.id,
       url: r.url,
@@ -73,21 +82,9 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
       songHref: `${basePath}/${song?.slug ?? song?.id}`,
       artist: song?.display_artist ?? null,
       adder: memberFullName(r.profiles),
-      reportedAt: report?.created_at ?? null,
-      reportedBy: report ? memberFullName(report.profiles) : null,
-      suggestedUrl: reports.findLast((c) => c.suggested_url)?.suggested_url ?? null,
-      thread: thread.map(
-        (c): QueueComment => ({
-          id: c.id,
-          kind: c.kind,
-          body: c.body,
-          createdAt: c.created_at,
-          author: memberFullName(c.profiles),
-          reason: chartReportReasonLabel(c.reason),
-          suggestedUrl: c.suggested_url,
-          otherChartUrl: c.submission_id === r.id ? null : c.chord_chart_submissions.url,
-        }),
-      ),
+      reportedAt: reports.at(-1)?.created_at ?? null,
+      reports: reports.map(toComment),
+      thread: thread.filter((c) => !reports.includes(c)).map(toComment),
     };
   });
 
@@ -95,7 +92,7 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold text-slate-900">
-          Charts to review{rows.length > 0 && <span className="text-slate-400"> · {rows.length.toLocaleString()}</span>}
+          Reported charts{rows.length > 0 && <span className="text-slate-400"> · {rows.length.toLocaleString()}</span>}
         </h1>
         <p className="text-sm text-slate-500">
           Charts members reported a problem with. They stay on their songs until you keep or replace them.

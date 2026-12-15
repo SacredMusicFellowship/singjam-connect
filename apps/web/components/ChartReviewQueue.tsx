@@ -6,6 +6,7 @@ import { CHART_QUEUE_DEFAULT_DIR, sortChartQueue, type ChartQueueSort } from "@s
 import Select from "@/components/Select";
 import { FormattedDate } from "@/components/FormattedTime";
 import ChartReviewActions from "@/components/ChartReviewActions";
+import UseSuggestedChart from "@/components/UseSuggestedChart";
 
 export type QueueComment = {
   id: string;
@@ -27,8 +28,8 @@ export type QueueRow = {
   artist: string | null;
   adder: string | null;
   reportedAt: string | null;
-  reportedBy: string | null;
-  suggestedUrl: string | null;
+  // Reports nobody has dealt with yet; the thread holds everything else.
+  reports: QueueComment[];
   thread: QueueComment[];
 };
 
@@ -100,23 +101,32 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
                     <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
                       Open chart ↗
                     </a>
-                    {r.suggestedUrl && (
-                      <a href={r.suggestedUrl} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
-                        Suggested chart ↗
-                      </a>
-                    )}
                   </p>
                   <p className="text-xs text-zinc-400">
                     {r.adder ? `Added by ${r.adder}` : "Existing chart"} · <FormattedDate iso={r.createdAt} options={DATE} />
                   </p>
-                  {r.reportedAt && (
-                    <p className="text-xs font-medium text-red-600">
-                      Reported{r.reportedBy ? ` by ${r.reportedBy}` : ""} · <FormattedDate iso={r.reportedAt} options={DATE} />
-                    </p>
-                  )}
                 </div>
-                <ChartReviewActions submissionId={r.id} suggestedUrl={r.suggestedUrl} />
+                <ChartReviewActions submissionId={r.id} />
               </div>
+              <ul className="space-y-3">
+                {r.reports.map((c) => (
+                  <li key={c.id} className="space-y-1 border-l-2 border-red-300 pl-3">
+                    <p className="text-xs text-zinc-500">
+                      <span className="text-sm font-semibold text-red-600">{c.reason ?? "Reported"}</span>
+                      {c.author ? ` · reported by ${c.author}` : ""} · <FormattedDate iso={c.createdAt} options={DATE} />
+                    </p>
+                    {c.body !== c.reason && <p className="whitespace-pre-wrap text-sm text-zinc-700">{c.body}</p>}
+                    {c.suggestedUrl && (
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <a href={c.suggestedUrl} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
+                          Open suggested chart ↗
+                        </a>
+                        <UseSuggestedChart submissionId={r.id} url={c.suggestedUrl} />
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
               {r.thread.length > 0 && (
                 <ul className="space-y-2 rounded-xl bg-zinc-50 px-3 py-2.5">
                   {r.thread.map((c) => {
@@ -137,11 +147,6 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
                           )}
                         </p>
                         {c.body !== c.reason && <p className="whitespace-pre-wrap text-zinc-700">{c.body}</p>}
-                        {c.suggestedUrl && (
-                          <a href={c.suggestedUrl} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
-                            Suggested chart ↗
-                          </a>
-                        )}
                       </li>
                     );
                   })}
