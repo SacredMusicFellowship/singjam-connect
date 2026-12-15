@@ -58,3 +58,14 @@ test("reconnecting an app that registers itself again replaces the old connectio
   const section = page.locator("#connected-apps");
   await expect(section.getByText("Reconnecting Assistant")).toHaveCount(1);
 });
+
+test("signing out of SingJam leaves a connected app working", async ({ page, freshMember }) => {
+  void freshMember;
+  const { token } = await connectApp(page, "Stays Connected Assistant");
+
+  await openPage(page, "/account");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  expect((await askConnector(token)).status).toBe(200);
+});
