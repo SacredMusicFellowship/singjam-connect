@@ -37,15 +37,15 @@ function fmt(iso: string, timezone: string | null, options: Intl.DateTimeFormatO
   });
 }
 
-function RsvpBadge({ status, waitlistPosition }: { status: string; waitlistPosition: number | null }) {
+function RsvpBadge({ status, waitlistPosition, isPast }: { status: string; waitlistPosition: number | null; isPast: boolean }) {
   if (status === 'attending') {
     return (
       <View className="shrink-0 rounded-full bg-green-50 px-2 py-0.5">
-        <Text className="text-xs font-medium text-green-700">Attending</Text>
+        <Text className="text-xs font-medium text-green-700">{isPast ? 'Attended' : 'Attending'}</Text>
       </View>
     );
   }
-  if (status === 'waitlist') {
+  if (status === 'waitlist' && !isPast) {
     return (
       <View className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5">
         <Text className="text-xs font-medium text-amber-700">
@@ -141,7 +141,7 @@ export default function JamCard({ jam, myId, canEdit, onPress, onManage }: {
             </View>
           )}
           {jam.rsvp_status && (
-            <RsvpBadge status={jam.rsvp_status} waitlistPosition={jam.rsvp_waitlist_position} />
+            <RsvpBadge status={jam.rsvp_status} waitlistPosition={jam.rsvp_waitlist_position} isPast={isPast} />
           )}
         </View>
 

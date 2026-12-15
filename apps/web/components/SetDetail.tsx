@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, formatComposersLong, setSongExportText, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl } from "@singjam/core";
+import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, formatComposersLong, setSongExportText, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl, setSharingChoices, switchesToOpenJoin, OPEN_JOIN_MINUTES_BEFORE_JAM } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import SearchInput from "@/components/SearchInput";
@@ -61,6 +61,7 @@ export default function SetDetail({
   songKnowledge: initialSongKnowledge = [],
   canAccessJam = false,
   jamShortCode = null,
+  linkedJam = null,
   renderId,
 }: {
   set: SetData;
@@ -78,6 +79,7 @@ export default function SetDetail({
   songKnowledge?: SongKnowledge[];
   canAccessJam?: boolean;
   jamShortCode?: string | null;
+  linkedJam?: { visibility: string; starts_at: string | null; ends_at: string | null } | null;
   renderId?: string;
 }) {
   const router = useRouter();
@@ -105,6 +107,7 @@ export default function SetDetail({
   const [showInvitePanel, setShowInvitePanel] = useState(false);
   const [showAllCollaborators, setShowAllCollaborators] = useState(false);
   const [linkSharing, setLinkSharing] = useState<"private" | "link" | "public">(set.link_sharing ?? "private");
+  const [openJoinAt, setOpenJoinAt] = useState(set.open_join_at ?? null);
   const [savingName, setSavingName] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -472,6 +475,7 @@ export default function SetDetail({
             setDescValue(row.description ?? "");
           }
           setLinkSharing(row.link_sharing);
+          setOpenJoinAt(row.open_join_at ?? null);
           setUgPlaylistUrl(row.ultimate_guitar_playlist_url ?? null);
           setLastSyncedYoutubeFingerprint(row.youtube_playlist_fingerprint ?? null);
           setLastSyncedSpotifyFingerprint(row.spotify_playlist_fingerprint ?? null);
@@ -1130,7 +1134,7 @@ export default function SetDetail({
               { value: "private", label: "Private" },
               { value: "link",    label: "Open join" },
               { value: "public",  label: "Public" },
-            ] as const).map(({ value, label }) => (
+            ] as const).filter(({ value }) => setSharingChoices(linkedJam?.visibility).includes(value)).map(({ value, label }) => (
               <button
                 key={value}
                 onClick={() => handleSetLinkSharing(value)}
@@ -1149,6 +1153,9 @@ export default function SetDetail({
             {linkSharing === "link"    && "Logged-in users who visit are automatically joined as viewers."}
             {linkSharing === "public"  && "Anyone with the link can view without signing in."}
           </p>
+          {linkSharing === "public" && switchesToOpenJoin({ jamVisibility: linkedJam?.visibility, jamStartsAt: linkedJam?.starts_at, jamEndsAt: linkedJam?.ends_at, openJoinAt: openJoinAt }) && (
+            <p className="text-xs text-zinc-400">Switches to Open join {OPEN_JOIN_MINUTES_BEFORE_JAM} minutes before the jam starts, so people sign in to see it.</p>
+          )}
         </div>
       )}
 

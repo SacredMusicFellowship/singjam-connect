@@ -64,11 +64,11 @@ type JamsCache = {
   ticketSummaryByJam: [string, JamTicketSummary][];
 };
 
-function RsvpBadge({ status, waitlistPosition }: { status: RsvpStatus; waitlistPosition?: number | null }) {
+function RsvpBadge({ status, waitlistPosition, isPast }: { status: RsvpStatus; waitlistPosition?: number | null; isPast: boolean }) {
   if (status === "attending") {
-    return <span className="shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">Attending</span>;
+    return <span className="shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">{isPast ? "Attended" : "Attending"}</span>;
   }
-  if (status === "waitlist") {
+  if (status === "waitlist" && !isPast) {
     return (
       <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
         Waitlisted{waitlistPosition != null ? ` #${waitlistPosition}` : ""}
@@ -180,7 +180,7 @@ function JamListCard({ jam, tags, hostLabel, isOfficial, ticketSummary, rsvp, is
           {isInvited && !rsvp && (
             <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">Invited</span>
           )}
-          {rsvp && <RsvpBadge status={rsvp.status} waitlistPosition={rsvp.waitlist_position} />}
+          {rsvp && <RsvpBadge status={rsvp.status} waitlistPosition={rsvp.waitlist_position} isPast={isPast} />}
         </div>
         {jam.starts_at && (
           <p className="truncate text-xs text-zinc-500 mt-0.5">

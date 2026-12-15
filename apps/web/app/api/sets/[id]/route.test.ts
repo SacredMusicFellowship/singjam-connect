@@ -105,12 +105,25 @@ describe("PATCH /api/sets/[id]", () => {
     mockAdminFrom
       .mockReturnValueOnce(chain({ data: null })) // not owner
       .mockReturnValueOnce(chain({ data: { id: "collab-1" } })) // is a co-owner
+      .mockReturnValueOnce(chain({ data: { jams: { visibility: "private" } } }))
       .mockReturnValueOnce(updateSpy);
     const res = await PATCH(req("set-1", { link_sharing: "private" }), {
       params: Promise.resolve({ id: "set-1" }),
     });
     expect(res.status).toBe(200);
     expect(updateSpy.update).toHaveBeenCalledWith(expect.objectContaining({ link_sharing: "private" }));
+  });
+
+  it("won't make a set on a public jam private", async () => {
+    mockAdminFrom
+      .mockReturnValueOnce(chain({ data: { id: "set-1" } })) // owner
+      .mockReturnValueOnce(chain({ data: null }))
+      .mockReturnValueOnce(chain({ data: { jams: { visibility: "community" } } }));
+    const res = await PATCH(req("set-1", { link_sharing: "private" }), {
+      params: Promise.resolve({ id: "set-1" }),
+    });
+    expect(res.status).toBe(400);
+    expect(mockAdminFrom).toHaveBeenCalledTimes(3);
   });
 
   it("rejects an invalid link_sharing value from a manager", async () => {

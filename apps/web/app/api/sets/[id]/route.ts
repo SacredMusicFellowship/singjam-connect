@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { webUrl } from "@singjam/core";
+import { isPublicJam, webUrl } from "@singjam/core";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveApiUser } from "@/lib/supabase/apiUser";
 
@@ -28,6 +28,12 @@ export async function PATCH(
   if (link_sharing !== undefined) {
     if (!["private", "link", "public"].includes(link_sharing)) {
       return NextResponse.json({ error: "Invalid link_sharing value" }, { status: 400 });
+    }
+    if (link_sharing === "private") {
+      const { data: linked } = await admin.from("sets").select("jams(visibility)").eq("id", id).maybeSingle();
+      if (isPublicJam((linked as { jams: { visibility: string } | null } | null)?.jams?.visibility)) {
+        return NextResponse.json({ error: "A set list on a public jam can be Public or Open join, not Private." }, { status: 400 });
+      }
     }
     const { error } = await admin
       .from("sets")
