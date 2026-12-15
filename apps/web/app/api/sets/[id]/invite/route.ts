@@ -7,6 +7,7 @@ import { sendMemberEmail } from "@/lib/memberEmail";
 import { setCollaboratorInviteHtml, setCollaboratorNonMemberInviteHtml } from "@/emails/set-invite";
 import { setPathById } from "@/lib/shortRef";
 import { findAuthUserByEmail } from "@/lib/authUsers";
+import { memberFullName } from "@singjam/core";
 
 export async function POST(
   req: Request,
@@ -54,10 +55,10 @@ export async function POST(
 
   const { data: inviterProfile } = await admin
     .from("profiles")
-    .select("display_name, username")
+    .select("display_name, last_name, username")
     .eq("id", user.id)
     .single();
-  const inviterName = (inviterProfile as any)?.display_name ?? (inviterProfile as any)?.username ?? "Someone";
+  const inviterName = memberFullName(inviterProfile as any) ?? "Someone";
 
   const setName = (set as any).name ?? "a set";
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";

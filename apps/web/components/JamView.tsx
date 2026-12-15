@@ -14,8 +14,9 @@ import JamSetList from "@/components/JamSetList";
 import TicketPurchasePanel from "@/components/TicketPurchasePanel";
 import JamLeaderManager from "@/components/JamLeaderManager";
 import LeaderSpotControls from "@/components/LeaderSpotControls";
+import ShareJamButton from "@/components/ShareJamButton";
 import type { ManagedJamLeader, PublicJamLeader } from "@/lib/jamLeaders";
-import { jamPath, showsJamSetList, ticketedEventAttendance, type JamLeadRole } from "@singjam/core";
+import { isPublicJam, jamPath, showsJamSetList, ticketedEventAttendance, type JamLeadRole } from "@singjam/core";
 
 export type InviteEntry = {
   id: string;
@@ -138,7 +139,9 @@ export default function JamView({
   // A ticket holder or leader gets the same "You're going" as an RSVP. A ticket
   // isn't given back from here, so there's no Cancel; a leader gets "Can't make
   // it?" instead, which steps them down.
-  const hasActions = showRsvp || (!userId && !isOfficial) || goingOnTicket;
+  // Anyone can share a public jam; sharing sends nothing from SingJam, unlike an invite.
+  const canShare = isPublicJam(jamCardData.visibility);
+  const hasActions = showRsvp || (!userId && !isOfficial) || goingOnTicket || canShare;
 
   const router = useRouter();
   const [attendeesVersion, setAttendeesVersion] = useState(0);
@@ -208,6 +211,14 @@ export default function JamView({
             >
               Sign in to RSVP
             </Link>
+          )}
+          {canShare && (
+            <ShareJamButton
+              path={jamPath({ id: jamId, short_code: shortCode })}
+              name={jam.name ?? (isOfficial ? "SingJam event" : "Community jam")}
+              startsAt={jamCardData.starts_at}
+              timezone={jamCardData.timezone ?? null}
+            />
           )}
         </>
         ) : undefined

@@ -10,6 +10,7 @@ import { isJamCohost } from "@/lib/jamCohosts";
 import { guestTicketBuyers } from "@/lib/jamGuestBuyers";
 import { jamPathById } from "@/lib/shortRef";
 import { createNotification } from "@/lib/notifications";
+import { memberFullName } from "@singjam/core";
 
 export async function POST(
   req: Request,
@@ -48,10 +49,10 @@ export async function POST(
   // Get host display name
   const { data: hostProfile } = await admin
     .from("profiles")
-    .select("display_name, username")
+    .select("display_name, last_name, username")
     .eq("id", user.id)
     .single();
-  const hostName = (hostProfile as any)?.display_name ?? (hostProfile as any)?.username ?? "Your host";
+  const hostName = memberFullName(hostProfile as any) ?? "Your host";
 
   const jamLink = await jamPathById(jamId);
   const jamUrl = `https://singjam.org${jamLink}`;

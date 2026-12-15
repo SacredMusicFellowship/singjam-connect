@@ -2,12 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
   ActivityIndicator, Alert, Image, Modal, TextInput, FlatList,
-  KeyboardAvoidingView, Platform, Linking,
+  KeyboardAvoidingView, Platform, Linking, Share,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite } from '@singjam/core';
+import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite, isPublicJam, jamShareText, shareMessage } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { duplicateJam } from '@/lib/jams';
 import ContentContainer from '@/components/ContentContainer';
@@ -686,6 +686,14 @@ export default function JamDetailScreen() {
     : othersGoing;
   const timeStr = formatJamTime(jam.starts_at, jam.timezone);
   const isPast = jam.starts_at ? new Date(jam.starts_at) < new Date() : false;
+  // Anyone can share a public jam; sharing sends nothing from SingJam, unlike an invite.
+  const canShare = isPublicJam(jam.visibility);
+
+  function handleShare() {
+    const name = jam!.name ?? (isOfficial ? 'SingJam event' : 'Community jam');
+    const url = `${WEB_URL}${jamPath({ id: jam!.id, short_code: jam!.short_code })}`;
+    Share.share({ message: shareMessage(jamShareText(name, timeStr), url) }).catch(() => {});
+  }
 
   const attendeeIds = new Set(attendees.map(a => a.user_id));
   // One order can cover several people under a single name, so heads and rows differ.
@@ -724,17 +732,26 @@ export default function JamDetailScreen() {
         options={{
           title: jam.name ?? 'Jam',
           headerTintColor: '#d97706',
-          headerRight: canEdit ? () => (
+          headerRight: canEdit || canShare ? () => (
             <View className="flex-row gap-4">
-              <TouchableOpacity onPress={handleDuplicate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="copy-outline" size={20} color="#71717a" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => router.push({ pathname: '/jam/edit' as any, params: { id: jam.id } })}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Ionicons name="pencil-outline" size={20} color="#d97706" />
-              </TouchableOpacity>
+              {canShare && (
+                <TouchableOpacity onPress={handleShare} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Share">
+                  <Ionicons name="share-outline" size={20} color="#71717a" />
+                </TouchableOpacity>
+              )}
+              {canEdit && (
+                <TouchableOpacity onPress={handleDuplicate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <Ionicons name="copy-outline" size={20} color="#71717a" />
+                </TouchableOpacity>
+              )}
+              {canEdit && (
+                <TouchableOpacity
+                  onPress={() => router.push({ pathname: '/jam/edit' as any, params: { id: jam.id } })}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name="pencil-outline" size={20} color="#d97706" />
+                </TouchableOpacity>
+              )}
             </View>
           ) : undefined,
         }}

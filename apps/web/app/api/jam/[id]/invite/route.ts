@@ -10,7 +10,7 @@ import { findAuthUserByEmail } from "@/lib/authUsers";
 import { formatJamTime } from "@/lib/formatJamTime";
 import { isJamCohost } from "@/lib/jamCohosts";
 import { jamPathById } from "@/lib/shortRef";
-import { attendeesCanInvite } from "@singjam/core";
+import { attendeesCanInvite, memberFullName } from "@singjam/core";
 
 export async function POST(
   req: Request,
@@ -65,10 +65,10 @@ export async function POST(
   // Load inviter profile
   const { data: inviterProfile } = await admin
     .from("profiles")
-    .select("display_name, username")
+    .select("display_name, last_name, username")
     .eq("id", user.id)
     .single();
-  const inviterName = (inviterProfile as any)?.display_name ?? (inviterProfile as any)?.username ?? "Someone";
+  const inviterName = memberFullName(inviterProfile as any) ?? "Someone";
 
   const jamName = jam.name ?? "a jam";
   const startsAt = formatJamTime(jam.starts_at, (jam as any).timezone);

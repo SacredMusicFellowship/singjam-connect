@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatJamTime } from "@/lib/formatJamTime";
-import { attendeesCanInvite } from "@singjam/core";
+import { attendeesCanInvite, jamShareText, shareMessage } from "@singjam/core";
 
 export async function POST(
   _req: Request,
@@ -57,9 +57,7 @@ export async function POST(
   const jamName = jam.name ?? "a jam";
   const startsAt = formatJamTime(jam.starts_at, (jam as any).timezone);
 
-  const message = startsAt
-    ? `Come jam with me! ${jamName} — ${startsAt}: ${url}`
-    : `Come jam with me! ${jamName}: ${url}`;
+  const message = shareMessage(`Come jam with me! ${jamShareText(jamName, startsAt)}`, url);
 
   return NextResponse.json({ inviteId, url, message });
 }

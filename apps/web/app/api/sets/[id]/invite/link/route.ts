@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveApiUser } from "@/lib/supabase/apiUser";
+import { shareMessage } from "@singjam/core";
 
 export async function POST(
   req: Request,
@@ -47,7 +48,7 @@ export async function POST(
   const { id: inviteId, token } = inserted as any;
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";
   const url = `${baseUrl}/set/${(set as any).short_code}?invite=${token}`;
-  const message = `Join my set list! ${(set as any).name}: ${url}`;
+  const message = shareMessage(`Join my set list! ${(set as any).name}`, url);
 
   return NextResponse.json({ inviteId, url, message });
 }

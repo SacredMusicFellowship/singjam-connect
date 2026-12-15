@@ -45,9 +45,32 @@ test("someone going to a community jam can invite a member to it", async ({ page
     await expect
       .poll(async () => (await admin.from("jam_invites").select("status, invited_by").eq("jam_id", jam.id).eq("invited_user_id", guest.id)).data)
       .toEqual([{ status: "pending", invited_by: attendee.id }]);
+
+    // The invite names whoever sent it in full, not just their first name.
+    const lastName = `Fixture${attendee.username.replace("e2e_", "")}`;
+    await expect
+      .poll(async () => (await admin.from("notifications").select("title").eq("user_id", guest.id)).data?.map((n) => n.title))
+      .toContain(`${attendee.firstName} ${lastName} invited you to ${jamName}`);
   } finally {
     await admin.from("jams").delete().eq("id", jam.id);
     await deleteMember(guest.id);
+    await deleteMember(host.id);
+  }
+});
+
+test("anyone can share a community jam, even signed out", async ({ browser }) => {
+  const host = await createFreshMember();
+  const jamName = `Fixture Jam ${randomUUID().slice(0, 6)}`;
+  const jam = await createJam(host.id, jamName);
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    const visitor = await context.newPage();
+    await openPage(visitor, `/jam/${jam.id}`);
+    await expect(visitor.getByRole("heading", { name: jamName })).toBeVisible();
+    await expect(visitor.getByRole("button", { name: "Share" })).toBeVisible();
+  } finally {
+    await context.close();
+    await admin.from("jams").delete().eq("id", jam.id);
     await deleteMember(host.id);
   }
 });

@@ -6,6 +6,7 @@ import { sendMemberEmail } from "@/lib/memberEmail";
 import { createNotification } from "@/lib/notifications";
 import { setAccessRequestHtml } from "@/emails/set-access-request";
 import { setPathById } from "@/lib/shortRef";
+import { memberFullName } from "@singjam/core";
 
 export async function POST(
   _req: Request,
@@ -52,10 +53,10 @@ export async function POST(
 
   const { data: requesterProfile } = await admin
     .from("profiles")
-    .select("display_name, username")
+    .select("display_name, last_name, username")
     .eq("id", user.id)
     .single();
-  const requesterName = (requesterProfile as any)?.display_name ?? (requesterProfile as any)?.username ?? "Someone";
+  const requesterName = memberFullName(requesterProfile as any) ?? "Someone";
 
   const setName = (set as any).name;
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";

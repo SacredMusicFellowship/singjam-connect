@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { resend, FROM_ADDRESS } from "@/lib/resend";
 import { jamWaitlistPromotedHtml } from "@/emails/jam-waitlist-promoted";
 import { rsvpToJam, RSVP_JAM_COLUMNS } from "@/lib/jamRsvp";
-import { jamPath } from "@singjam/core";
+import { jamPath, memberFullName } from "@singjam/core";
 import { createNotification } from "@/lib/notifications";
 
 // A member joining or leaving a jam, or answering an invite. Shared by the jam API routes
@@ -44,10 +44,10 @@ export async function leaveJam(admin: SupabaseClient, jamId: string, userId: str
   if (rsvp.status === "attending" || rsvp.status === "waitlist") {
     const [{ data: jam }, { data: profile }] = await Promise.all([
       admin.from("jams").select("name, host_user_id").eq("id", jamId).single(),
-      admin.from("profiles").select("display_name, username").eq("id", userId).maybeSingle(),
+      admin.from("profiles").select("display_name, last_name, username").eq("id", userId).maybeSingle(),
     ]);
     if (jam?.host_user_id && jam.host_user_id !== userId) {
-      const name = (profile as any)?.display_name ?? (profile as any)?.username ?? "Someone";
+      const name = memberFullName(profile as any) ?? "Someone";
       await createNotification({
         userId: jam.host_user_id,
         type: "jam_rsvp_cancelled",
@@ -145,8 +145,8 @@ export async function answerJamInvite(
 
     // The host already heard through the RSVP, so only a separate inviter is told here.
     if (!alreadyAnswered && invite.invited_by && invite.invited_by !== jam.host_user_id) {
-      const { data: profile } = await admin.from("profiles").select("display_name, username").eq("id", userId).single();
-      const accepterName = (profile as any)?.display_name ?? (profile as any)?.username ?? "Someone";
+      const { data: profile } = await admin.from("profiles").select("display_name, last_name, username").eq("id", userId).single();
+      const accepterName = memberFullName(profile as any) ?? "Someone";
       await createNotification({
         userId: invite.invited_by,
         type: "invite_accepted",
@@ -159,10 +159,10 @@ export async function answerJamInvite(
 
   if (response === "declined" && !alreadyAnswered && invite.invited_by) {
     const [{ data: profile }, { data: jam }] = await Promise.all([
-      admin.from("profiles").select("display_name, username").eq("id", userId).single(),
+      admin.from("profiles").select("display_name, last_name, username").eq("id", userId).single(),
       admin.from("jams").select("name").eq("id", jamId).single(),
     ]);
-    const declinerName = (profile as any)?.display_name ?? (profile as any)?.username ?? "Someone";
+    const declinerName = memberFullName(profile as any) ?? "Someone";
     await createNotification({
       userId: invite.invited_by,
       type: "invite_declined",
