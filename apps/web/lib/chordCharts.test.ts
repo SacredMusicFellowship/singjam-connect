@@ -21,6 +21,8 @@ function fakeDb(seed: { songs: any[]; subs?: any[] }) {
       select: () => chain,
       eq: (c: string, v: any) => (filters.push((r) => r[c] === v), chain),
       neq: (c: string, v: any) => (filters.push((r) => r[c] !== v), chain),
+      in: (c: string, vs: any[]) => (filters.push((r) => vs.includes(r[c])), chain),
+      then: (resolve: any, reject: any) => Promise.resolve({ data: rows(), error: null }).then(resolve, reject),
       order: (c: string, o?: { ascending?: boolean }) => ((orderCol ??= c), (asc = o?.ascending ?? asc), chain),
       limit: () => chain,
       maybeSingle: async () => ({ data: rows()[0] ?? null }),
@@ -50,6 +52,7 @@ function fakeDb(seed: { songs: any[]; subs?: any[] }) {
 
 const UG = "https://tabs.ultimate-guitar.com/tab/x/y-chords-1";
 const UG2 = "https://tabs.ultimate-guitar.com/tab/x/y-chords-2";
+const UG_OFFICIAL = "https://tabs.ultimate-guitar.com/tab/x/y-official-3";
 
 describe("submitChart", () => {
   it("puts a chart live as unreviewed on a song without one", async () => {
@@ -69,6 +72,13 @@ describe("submitChart", () => {
     const db = fakeDb({ songs: [{ id: "s1", chord_chart_url: null, chord_chart_pending: false }] });
     await expect(submitChart(db, "s1", "https://example.com/chart.png", "u1")).rejects.toBeInstanceOf(ChartError);
   });
+
+  it("turns away a UG Official chart, saying why, and records nothing", async () => {
+    const db = fakeDb({ songs: [{ id: "s1", chord_chart_url: null, chord_chart_pending: false }] });
+    await expect(submitChart(db, "s1", UG_OFFICIAL, "u1")).rejects.toThrow(/UG Pro/);
+    expect(db.tables.chord_chart_submissions).toHaveLength(0);
+    expect(db.tables.songs[0].chord_chart_url).toBeNull();
+  });
 });
 
 describe("reviewChart", () => {
@@ -85,6 +95,17 @@ describe("reviewChart", () => {
     await reviewChart(db, "new", { id: "ed", role: "song_editor" }, "approve");
     expect(db.tables.songs[0]).toMatchObject({ chord_chart_url: UG2, chord_chart_pending: false });
     expect(db.tables.chord_chart_submissions[1]).toMatchObject({ status: "approved", reviewed_by: "ed" });
+  });
+
+  it("won't approve a UG Official chart, but it can still be rejected", async () => {
+    const db = fakeDb({
+      songs: [{ id: "s1", chord_chart_url: UG_OFFICIAL, chord_chart_pending: true }],
+      subs: [{ id: "off", song_id: "s1", url: UG_OFFICIAL, submitted_by: "u1", status: "pending", reviewed_at: null, created_at: "2026-11-01" }],
+    });
+    await expect(reviewChart(db, "off", { id: "ed", role: "admin" }, "approve")).rejects.toThrow(/UG Pro/);
+    await expect(reviewChart(db, "off", { id: "ed", role: "admin" }, "replace", UG_OFFICIAL)).rejects.toThrow(/UG Pro/);
+    await reviewChart(db, "off", { id: "ed", role: "admin" }, "reject");
+    expect(db.tables.chord_chart_submissions[0].status).toBe("rejected");
   });
 
   it("rejecting the live chart puts the last approved one back", async () => {
@@ -112,6 +133,20 @@ describe("reviewChart", () => {
     });
     await reviewChart(db, "live", { id: "ed", role: "song_editor" }, "reject");
     expect(db.tables.songs[0]).toMatchObject({ chord_chart_url: UG3, chord_chart_pending: true });
+  });
+
+  it("rejecting the live chart never puts a UG Official chart back up", async () => {
+    const db = fakeDb({
+      songs: [{ id: "s1", chord_chart_url: UG2, chord_chart_pending: true }],
+      subs: [
+        { id: "old", song_id: "s1", url: UG, submitted_by: null, status: "approved", reviewed_at: "2026-01-01", created_at: "2026-01-01" },
+        { id: "off", song_id: "s1", url: UG_OFFICIAL, submitted_by: null, status: "approved", reviewed_at: "2026-06-01", created_at: "2026-06-01" },
+        { id: "wait", song_id: "s1", url: "https://tabs.ultimate-guitar.com/tab/x/y-official-4", submitted_by: "u2", status: "pending", reviewed_at: null, created_at: "2026-10-01" },
+        { id: "new", song_id: "s1", url: UG2, submitted_by: "u1", status: "pending", reviewed_at: null, created_at: "2026-11-01" },
+      ],
+    });
+    await reviewChart(db, "new", { id: "ed", role: "admin" }, "reject");
+    expect(db.tables.songs[0]).toMatchObject({ chord_chart_url: UG, chord_chart_pending: false });
   });
 
   it("rejecting the only chart takes it down", async () => {

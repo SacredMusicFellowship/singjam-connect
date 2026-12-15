@@ -209,7 +209,10 @@ export default function JamAttendeeList({
   const supabase = supabaseBrowser();
 
   useEffect(() => {
-    loadAttendees(supabase, jamId, hostId).then(setData);
+    // An earlier load that finishes late mustn't overwrite a newer one.
+    let current = true;
+    loadAttendees(supabase, jamId, hostId).then((d) => current && setData(d));
+    return () => { current = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jamId, hostId, version]);
 
@@ -380,7 +383,10 @@ export function JamAttendeeSummary({ jamId, hostId, version = 0 }: { jamId: stri
   const supabase = supabaseBrowser();
 
   useEffect(() => {
-    loadAttendees(supabase, jamId, hostId).then(setData);
+    // An earlier load that finishes late mustn't overwrite a newer one.
+    let current = true;
+    loadAttendees(supabase, jamId, hostId).then((d) => current && setData(d));
+    return () => { current = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jamId, hostId, version]);
 

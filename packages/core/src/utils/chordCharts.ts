@@ -12,6 +12,20 @@ export function isUltimateGuitarChartUrl(raw: string): boolean {
   return url.pathname.length > 1;
 }
 
+// UG's "Official" charts (…/this-christmas-official-5573727) are mostly locked
+// behind UG Pro, so most people who tap one see a paywall.
+export function isUltimateGuitarOfficialUrl(raw: string): boolean {
+  return isUltimateGuitarChartUrl(raw) && /-official-\d+\/?$/i.test(new URL(raw.trim()).pathname);
+}
+
+// Why a chord chart link can't be used, or null when it can.
+export function chordChartUrlProblem(raw: string): string | null {
+  if (!isUltimateGuitarChartUrl(raw)) return "Chord charts need to be an Ultimate Guitar tab link.";
+  if (isUltimateGuitarOfficialUrl(raw))
+    return "That's an Ultimate Guitar “Official” chart, which most people can't open without UG Pro. Please choose a regular chords version of the song.";
+  return null;
+}
+
 // The Ultimate Guitar app reopens the last chart unless you tap its own back
 // arrow first, so after someone opens a UG link and comes back we remind them,
 // unless they come back hours later.

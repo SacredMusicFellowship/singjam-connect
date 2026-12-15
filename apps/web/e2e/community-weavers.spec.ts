@@ -66,6 +66,8 @@ test.describe("Community Weavers", () => {
 
     const whosGoing = page.locator("#whos-going");
     await expect(whosGoing.getByText("Community Weaver", { exact: true })).toBeVisible();
+    const myRow = whosGoing.locator(`a[href="/u/${freshMember.username}"]`);
+    await expect(myRow.first()).toBeVisible();
 
     await page.getByRole("button", { name: "Can't make it?" }).click();
     await expect(page.getByText(/Step down as a Community Weaver\?/)).toBeVisible();
@@ -75,5 +77,6 @@ test.describe("Community Weavers", () => {
       const { count } = await admin.from("jam_leaders").select("id", { count: "exact", head: true }).eq("jam_id", event.id);
       return count;
     }).toBe(0);
+    await expect(myRow).toHaveCount(0);
   });
 });
