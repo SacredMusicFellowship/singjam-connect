@@ -134,6 +134,16 @@ describe("update_song (migration 285)", () => {
     expect(await song()).toMatchObject({ chord_chart_url: null, chord_chart_pending: false });
   });
 
+  it("settles reports on the old chart when the chart changes", async () => {
+    const old = "https://tabs.ultimate-guitar.com/tab/test/reported-chords-1";
+    const next = "https://tabs.ultimate-guitar.com/tab/test/better-chords-2";
+    await updateSong({ chord_chart_url: old });
+    await db.from("chord_chart_submissions").update({ status: "pending" }).eq("song_id", songId);
+    await updateSong({ chord_chart_url: next });
+    const { data: subs } = await db.from("chord_chart_submissions").select("url, status").eq("song_id", songId).order("url");
+    expect(subs).toEqual([{ url: next, status: "approved" }, { url: old, status: "rejected" }]);
+  });
+
   it("adds and removes credits and alternate titles without replacing the rest", async () => {
     const { data, error } = await updateSong({
       add_composers: [`Second Writer ${run}`],

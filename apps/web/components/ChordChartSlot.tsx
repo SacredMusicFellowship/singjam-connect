@@ -31,14 +31,10 @@ export default function ChordChartSlot({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [notice, setNotice] = useState<string | null>(null);
-
   if (url) {
     return <ChordsLink href={url} size={size} pill fullLabel={fullLabel} />;
   }
   if (score) return <ChordsLink href={score} kind="score" size={size} pill fullLabel={fullLabel} />;
-
-  if (notice) return <span className="whitespace-normal text-xs text-zinc-500 max-sm:col-span-full">{notice}</span>;
 
   if (!canAdd) return null;
 
@@ -65,8 +61,7 @@ export default function ChordChartSlot({
       return;
     }
     close();
-    if (json.live) onAdded(next);
-    else setNotice("Thanks — a song editor will check it before it replaces the current chart.");
+    onAdded(next);
   }
 
   return (

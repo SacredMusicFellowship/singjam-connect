@@ -151,8 +151,7 @@ export default function SetSongRow({
   async function saveMedia(field: NonNullable<AddingField>, url: string, performer?: string) {
     setSaving(true);
     setSaveError(null);
-    // Chord charts go through review (anyone can add one); video links are a
-    // song-editor fix.
+    // Anyone can add a missing chord chart; video links are a song-editor fix.
     const res = field === "chord"
       ? await fetch(`/api/songs/${song.song_id}/charts`, {
           method: "POST",

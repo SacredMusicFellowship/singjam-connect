@@ -6,7 +6,7 @@ import { youtubePerformer, type VideoPerformer } from "@/lib/youtubePerformer";
 import { isPlaceholderArtist, parseRecordingLink, UNKNOWN_RECORDING_ARTIST } from "@singjam/core";
 
 // Song editors and admins set a song's YouTube/Spotify links here. Chord charts
-// go through /api/songs/[id]/charts, where anyone can add one and others review it.
+// go through /api/songs/[id]/charts, where anyone can add one to a song without.
 // Links go on the song's first version, as in the song editor. A song with no
 // version gets one for whoever performs the link: the Spotify track's artist,
 // or the YouTube channel or title's performer. When a video's performer can't

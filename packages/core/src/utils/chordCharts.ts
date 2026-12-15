@@ -84,19 +84,20 @@ export function chartLink(chords: string | null | undefined, score: string | nul
   return null;
 }
 
-export type ChartReviewer = { id: string; role: string | null };
+// Why a member reports a chart. The database allows the same keys (migration 290).
+export const CHART_REPORT_REASONS = [
+  { key: "wrong_song", label: "Wrong song or version" },
+  { key: "wrong_key", label: "Wrong key" },
+  { key: "wrong_chords", label: "Wrong chords" },
+  { key: "broken_link", label: "Link doesn't work" },
+  { key: "paywalled", label: "Needs a paid account" },
+  { key: "other", label: "Something else" },
+] as const;
 
-// Admins review any chart, including their own; song editors review everyone else's.
-export function canReviewChart(reviewer: ChartReviewer, submittedBy: string | null): boolean {
-  if (reviewer.role === "admin") return true;
-  if (reviewer.role !== "song_editor") return false;
-  return !submittedBy || submittedBy !== reviewer.id;
-}
+export type ChartReportReason = (typeof CHART_REPORT_REASONS)[number]["key"];
 
-// A new chart goes live (as unreviewed) unless the song already has an approved
-// one — then it waits for review rather than replacing a good chart.
-export function newChartGoesLive(song: { chord_chart_url: string | null; chord_chart_pending: boolean }): boolean {
-  return !song.chord_chart_url || song.chord_chart_pending;
+export function chartReportReasonLabel(key: string | null | undefined): string | null {
+  return CHART_REPORT_REASONS.find((r) => r.key === key)?.label ?? null;
 }
 
 export type ChartQueueSort = "added" | "song" | "adder" | "reported";

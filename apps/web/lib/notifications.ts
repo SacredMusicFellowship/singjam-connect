@@ -19,6 +19,7 @@ export async function createNotification({
   body,
   link,
   email = false,
+  push = true,
 }: {
   userId: string;
   type: NotificationKind;
@@ -27,6 +28,8 @@ export async function createNotification({
   link?: string;
   // Also email it, for kinds with no email of their own.
   email?: boolean;
+  // False keeps it to the in-app list.
+  push?: boolean;
 }) {
   // Every part reaches real people: the row shows in their inbox in the app,
   // the push lands on their phone, the email in their inbox. The member's
@@ -34,7 +37,7 @@ export async function createNotification({
   if (sideEffectsBlocked(`notification to ${userId}`)) return;
   const admin = supabaseAdmin();
   await admin.from("notifications").insert({ user_id: userId, type, title, body, link });
-  await sendPush(admin, { userId, type, title, body, link });
+  if (push) await sendPush(admin, { userId, type, title, body, link });
   if (email) await sendEmail(admin, { userId, type, title, body, link });
 }
 

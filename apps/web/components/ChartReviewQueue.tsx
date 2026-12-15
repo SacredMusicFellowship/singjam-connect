@@ -13,6 +13,8 @@ export type QueueComment = {
   body: string;
   createdAt: string;
   author: string | null;
+  reason: string | null;
+  suggestedUrl: string | null;
   otherChartUrl: string | null;
 };
 
@@ -23,32 +25,31 @@ export type QueueRow = {
   songTitle: string;
   songHref: string;
   artist: string | null;
-  currentChartUrl: string | null;
   adder: string | null;
   reportedAt: string | null;
   reportedBy: string | null;
-  canReview: boolean;
+  suggestedUrl: string | null;
   thread: QueueComment[];
 };
 
 const SORTS: { key: ChartQueueSort; label: string }[] = [
-  { key: "added", label: "Date added" },
+  { key: "reported", label: "Reported" },
   { key: "song", label: "Song" },
   { key: "adder", label: "Added by" },
-  { key: "reported", label: "Reported" },
+  { key: "added", label: "Date added" },
 ];
 
 const KIND_LABEL: Record<string, string> = {
   report: "Reported",
-  approve: "Approved",
-  reject: "Rejected",
+  approve: "Kept",
+  reject: "Removed",
   replace: "Replaced",
 };
 
 const DATE = { month: "short", day: "numeric", year: "numeric" } as const;
 
 export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
-  const [sort, setSort] = useState<{ col: ChartQueueSort; dir: "asc" | "desc" }>({ col: "added", dir: "asc" });
+  const [sort, setSort] = useState<{ col: ChartQueueSort; dir: "asc" | "desc" }>({ col: "reported", dir: "desc" });
 
   function toggleSort(col: ChartQueueSort) {
     setSort((prev) => (prev.col === col ? { col, dir: prev.dir === "asc" ? "desc" : "asc" } : { col, dir: CHART_QUEUE_DEFAULT_DIR[col] }));
@@ -87,7 +88,6 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
 
       <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
         {sorted.map((r) => {
-          const isLive = r.currentChartUrl === r.url;
           return (
             <div key={r.id} className="space-y-3 px-5 py-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -100,15 +100,14 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
                     <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
                       Open chart ↗
                     </a>
-                    {!isLive && r.currentChartUrl && (
-                      <a href={r.currentChartUrl} target="_blank" rel="noopener noreferrer" className="text-zinc-500 hover:underline">
-                        Current chart ↗
+                    {r.suggestedUrl && (
+                      <a href={r.suggestedUrl} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
+                        Suggested chart ↗
                       </a>
                     )}
                   </p>
                   <p className="text-xs text-zinc-400">
                     {r.adder ? `Added by ${r.adder}` : "Existing chart"} · <FormattedDate iso={r.createdAt} options={DATE} />
-                    {isLive ? " · showing on the song now" : " · waiting to replace the current chart"}
                   </p>
                   {r.reportedAt && (
                     <p className="text-xs font-medium text-red-600">
@@ -116,7 +115,7 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
                     </p>
                   )}
                 </div>
-                <ChartReviewActions submissionId={r.id} canReview={r.canReview} />
+                <ChartReviewActions submissionId={r.id} suggestedUrl={r.suggestedUrl} />
               </div>
               {r.thread.length > 0 && (
                 <ul className="space-y-2 rounded-xl bg-zinc-50 px-3 py-2.5">
@@ -125,7 +124,7 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
                     return (
                       <li key={c.id} className="text-xs">
                         <p className="text-zinc-400">
-                          {[c.author, label].filter(Boolean).join(" · ")}
+                          {[c.author, label, c.reason].filter(Boolean).join(" · ")}
                           {(c.author || label) && " · "}
                           <FormattedDate iso={c.createdAt} options={DATE} />
                           {c.otherChartUrl && (
@@ -137,7 +136,12 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
                             </>
                           )}
                         </p>
-                        <p className="whitespace-pre-wrap text-zinc-700">{c.body}</p>
+                        {c.body !== c.reason && <p className="whitespace-pre-wrap text-zinc-700">{c.body}</p>}
+                        {c.suggestedUrl && (
+                          <a href={c.suggestedUrl} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
+                            Suggested chart ↗
+                          </a>
+                        )}
                       </li>
                     );
                   })}
