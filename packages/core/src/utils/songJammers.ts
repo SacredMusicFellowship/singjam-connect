@@ -1,4 +1,5 @@
 import { fetchAllRows } from "./fetchAllRows";
+import { memberFullName } from "./memberName";
 
 export type SongJammer = {
   userId: string;
@@ -34,7 +35,7 @@ export async function fetchSongJammers(
     const p = row.profiles ?? null;
     const entry: SongJammer = {
       userId: row.user_id,
-      name: [p?.display_name, p?.last_name].filter(Boolean).join(" ") || "Unknown",
+      name: memberFullName(p, { orUsername: false }) ?? "Unknown",
       username: p?.username ?? "",
     };
     if (row.confidence === "lead") jammers.lead.push(entry);

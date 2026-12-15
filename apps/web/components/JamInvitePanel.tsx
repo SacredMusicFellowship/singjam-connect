@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import SearchInput from "@/components/SearchInput";
+import { memberFullName } from "@singjam/core";
 
 type UserResult = {
   id: string;
@@ -181,7 +182,7 @@ export default function JamInvitePanel({
         {results.length > 0 && (
           <ul className="mt-2 divide-y divide-zinc-100 rounded-xl border border-zinc-200 overflow-hidden">
             {results.map((u) => {
-              const name = [u.display_name, u.last_name].filter(Boolean).join(" ") || u.username || "Unknown";
+              const name = memberFullName(u) || "Unknown";
               const initial = name[0].toUpperCase();
               const isSent = sent.has(u.id);
               return (

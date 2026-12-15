@@ -191,18 +191,23 @@ export default function JamView({
               }}
             />
           )}
-          {goingOnTicket && (
-            <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
-              ✓ You&apos;re going
-            </span>
-          )}
-          {myLeader && (
-            <LeaderSpotControls
-              token={myLeader.token}
-              role={myLeader.role}
-              hasLeaderTicket={myLeader.hasLeaderTicket}
-              onWithdrawn={() => router.refresh()}
-            />
+          {(goingOnTicket || myLeader) && (
+            // Its own line above the buttons, like an answered RSVP.
+            <div className="flex basis-full order-first flex-wrap items-center gap-3">
+              {goingOnTicket && (
+                <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
+                  ✓ You&apos;re going
+                </span>
+              )}
+              {myLeader && (
+                <LeaderSpotControls
+                  token={myLeader.token}
+                  role={myLeader.role}
+                  hasLeaderTicket={myLeader.hasLeaderTicket}
+                  onWithdrawn={() => router.refresh()}
+                />
+              )}
+            </div>
           )}
           {!userId && !isOfficial && (
             <Link

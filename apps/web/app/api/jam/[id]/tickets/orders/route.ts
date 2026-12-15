@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { JAM_LEAD_ROLE_LABEL, fetchAllRows } from "@singjam/core";
+import { JAM_LEAD_ROLE_LABEL, fetchAllRows, memberFullName } from "@singjam/core";
 import { supabaseServer } from "@/lib/supabase/server";
 import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -86,8 +86,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       .select("id, display_name, last_name, username")
       .in("id", memberIds);
     for (const p of profiles ?? []) {
-      const full = [(p as any).display_name, (p as any).last_name].filter(Boolean).join(" ");
-      profileNames.set(p.id, full || (p as any).username || "");
+      profileNames.set(p.id, memberFullName(p) ?? "");
     }
   }
 

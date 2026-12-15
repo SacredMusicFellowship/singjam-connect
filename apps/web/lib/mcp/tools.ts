@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchAllRows, jamPath, setPath } from "@singjam/core";
+import { fetchAllRows, jamPath, setPath, memberFullName } from "@singjam/core";
 
 // What each connector tool returns. Everything is read through the member's own token,
 // so the database's access rules decide what they see, exactly as on the site.
@@ -151,9 +151,6 @@ export async function whoKnowsSongsForJam(db: Db, jamId: string, limit: number, 
   };
 }
 
-type Person = { display_name: string | null; last_name: string | null; username: string | null } | null;
-const personName = (p: Person) => [p?.display_name, p?.last_name].filter(Boolean).join(" ") || p?.username || null;
-
 export async function mySets(db: Db, userId: string, siteUrl: string) {
   const [owned, shared] = await Promise.all([
     fetchAllRows<any>((from, to) =>
@@ -171,7 +168,7 @@ export async function mySets(db: Db, userId: string, siteUrl: string) {
     name: s.name,
     description: s.description,
     your_role: role,
-    owner: role === "owner" ? null : personName(s.profiles),
+    owner: role === "owner" ? null : memberFullName(s.profiles),
     sharing: s.link_sharing,
     jam: s.jam ? { jam_id: s.jam.id, name: s.jam.name, starts_at: s.jam.starts_at } : null,
     created_at: s.created_at,
@@ -286,7 +283,7 @@ export async function upcomingPublicJams(db: Db, userId: string, days: number, s
         jam_id: j.id,
         name: j.name,
         kind: j.visibility === "official" ? "official event" : "community jam",
-        host: j.visibility === "official" ? null : personName(j.host),
+        host: j.visibility === "official" ? null : memberFullName(j.host),
         starts_at: j.starts_at,
         ends_at: j.ends_at,
         time_zone: j.timezone,
@@ -338,7 +335,7 @@ export async function findMusicianMatches(db: Db, userId: string, limit: number,
   };
   return {
     musicians: ((data ?? []) as Row[]).map((m) => ({
-      name: [m.display_name, m.last_name].filter(Boolean).join(" ") || m.username || null,
+      name: memberFullName(m),
       username: m.username,
       neighborhood: m.neighborhood,
       sings: (m.singing_voice ?? "").split(",").filter((v) => v && v !== "none"),

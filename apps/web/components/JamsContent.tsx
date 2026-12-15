@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { canEditJam, fetchAllRows, jamImageFor, jamTags, jamTicketCta, OLDER_PAST_JAMS_PAGE, pastJamsOrFilter, pastJamsWindowStart, summarizeTicketTiers, type JamTicketSummary, type JamTicketTier } from "@singjam/core";
+import { canEditJam, fetchAllRows, jamImageFor, jamTags, jamTicketCta, OLDER_PAST_JAMS_PAGE, pastJamsOrFilter, pastJamsWindowStart, summarizeTicketTiers, type JamTicketSummary, type JamTicketTier, memberFullName } from "@singjam/core";
 import { FormattedDate, FormattedTime } from "@/components/FormattedTime";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -43,7 +43,7 @@ function indexJams(
     if (themes.length > 0) themesByJam.set(j.id, themes);
     if (j.host_user_id && j.host && !profileById.has(j.host_user_id)) {
       profileById.set(j.host_user_id, {
-        label: [j.host.display_name, j.host.last_name].filter(Boolean).join(" ") || j.host.username || null,
+        label: memberFullName(j.host) ?? "",
         username: j.host.username ?? null,
       });
     }

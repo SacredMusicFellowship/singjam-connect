@@ -4,6 +4,7 @@ import LogoutButton from "@/components/LogoutButton";
 import InviteToJamButton from "@/components/InviteToJamButton";
 import { SINGING_LABEL, voiceBadgeClass } from "@/lib/singingVoice";
 import type { ProfileSong } from "@/lib/fetchProfileSongs";
+import { memberFullName } from "@singjam/core";
 
 const INSTRUMENT_LEVEL_ORDER = ["Professional", "Advanced", "Intermediate", "Beginner"];
 
@@ -34,7 +35,7 @@ export default function ProfileDisplay({
   additionalSongs?: ProfileSong[];
   wantsToLearnSongs?: ProfileSong[];
 }) {
-  const fullName = [profile.display_name, profile.last_name].filter(Boolean).join(" ");
+  const fullName = memberFullName(profile, { orUsername: false });
   const SINGING_ORDER = ["lead", "backup"];
   const singingVoices = profile.singing_voice
     ? profile.singing_voice.split(",").filter((v) => v !== "none").sort((a, b) => SINGING_ORDER.indexOf(a) - SINGING_ORDER.indexOf(b))

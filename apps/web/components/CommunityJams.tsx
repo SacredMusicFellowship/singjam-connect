@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { jamImageFor } from "@singjam/core";
+import { jamImageFor, memberFullName } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { FormattedDate, FormattedTime } from "@/components/FormattedTime";
 
@@ -28,7 +28,7 @@ function CommunityJamCard({ jam }: { jam: CommunityJam }) {
   const name = jam.name ?? "Community jam";
   const thumb = jamImageFor(jam, "list");
   const hostLabel = jam.host
-    ? [jam.host.display_name, jam.host.last_name].filter(Boolean).join(" ") || jam.host.username
+    ? memberFullName(jam.host)
     : null;
 
   return (

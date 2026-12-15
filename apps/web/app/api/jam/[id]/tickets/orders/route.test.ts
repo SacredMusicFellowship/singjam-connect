@@ -18,7 +18,8 @@ vi.mock("@/lib/supabase/bearer", async (importOriginal) => ({
 vi.mock("@/lib/supabase/admin", () => ({
   supabaseAdmin: vi.fn(() => ({ from: mockAdminFrom })),
 }));
-vi.mock("@singjam/core", () => ({
+vi.mock("@singjam/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@singjam/core")>()),
   fetchAllRows: mockFetchAllRows,
   JAM_LEAD_ROLE_LABEL: { leader: "Leader", weaver: "Community Weaver" },
 }));

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { memberFullName } from "@singjam/core";
 
 type Invite = {
   id: string;
@@ -55,10 +56,7 @@ export default function JamInviteList({ jamId, invites }: { jamId: string; invit
       {nudgeError && <p className="text-xs text-red-600">{nudgeError}</p>}
       <ul className="divide-y divide-zinc-100">
         {invites.map((inv) => {
-          const fullName = [inv.display_name, inv.last_name].filter(Boolean).join(" ")
-            || inv.username
-            || inv.invitee_email
-            || "Unknown";
+          const fullName = memberFullName(inv) || inv.invitee_email || "Unknown";
           const sublabel = inv.invited_user_id && inv.invitee_email ? inv.invitee_email : null;
           const status = inv.status in STATUS_LABEL ? inv.status : "pending";
           const isPending = status === "pending";

@@ -1,6 +1,6 @@
 "use client";
 
-import { browsePath, bylineCredits, scoreSiteName, songModeCredits, songOrigin, songPartOrigin, CONFIDENCE_STYLES, earliestSongDate, formatJammers, formatYear, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext } from "@singjam/core";
+import { browsePath, bylineCredits, scoreSiteName, songModeCredits, songOrigin, songPartOrigin, CONFIDENCE_STYLES, earliestSongDate, formatJammers, formatYear, isUuid, songTagNames, songTagRefs, TAG_TYPE_LABELS, type ConfidenceLevel, type SongTagRow, type TagContext, memberFullName } from "@singjam/core";
 import { SpotifyEmbed, YouTubeEmbed } from "@/components/MediaEmbeds";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
@@ -184,7 +184,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
       if (profileRes.data) {
         const p = profileRes.data as any;
         setCurrentUserEntry({
-          name: [p.display_name, p.last_name].filter(Boolean).join(" ") || "Unknown",
+          name: memberFullName(p, { orUsername: false }) || "Unknown",
           username: p.username ?? "",
         });
       }

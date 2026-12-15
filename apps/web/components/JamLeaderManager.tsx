@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import SearchInput from "@/components/SearchInput";
-import { JAM_LEAD_ROLE_LABEL, type JamLeadRole } from "@singjam/core";
+import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, memberFullName } from "@singjam/core";
 import type { ManagedJamLeader } from "@/lib/jamLeaders";
 
 const formatCents = (cents: number) =>
@@ -186,7 +186,7 @@ export default function JamLeaderManager({
         {results.length > 0 && (
           <ul className="mt-2 divide-y divide-zinc-100 rounded-xl border border-zinc-200 overflow-hidden">
             {results.map((u) => {
-              const label = [u.display_name, u.last_name].filter(Boolean).join(" ") || u.username || "Unknown";
+              const label = memberFullName(u) || "Unknown";
               const taken = roleOf.get(u.id);
               return (
                 <li key={u.id} className="flex items-center gap-3 px-3 py-2.5">

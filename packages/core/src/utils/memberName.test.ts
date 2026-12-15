@@ -14,4 +14,9 @@ describe("memberFullName", () => {
     expect(memberFullName({ display_name: null, last_name: null, username: "slin" })).toBe("slin");
     expect(memberFullName(null)).toBeNull();
   });
+
+  it("leaves out the username when asked", () => {
+    expect(memberFullName({ display_name: null, last_name: null, username: "slin" }, { orUsername: false })).toBeNull();
+    expect(memberFullName({ display_name: "Sarah", last_name: "Lin", username: "slin" }, { orUsername: false })).toBe("Sarah Lin");
+  });
 });

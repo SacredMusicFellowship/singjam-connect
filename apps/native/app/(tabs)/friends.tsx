@@ -10,6 +10,7 @@ import InviteToJamModal from '@/components/InviteToJamModal';
 import BrandHeader from '@/components/BrandHeader';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
+import { memberFullName } from "@singjam/core";
 
 type Match = {
   user_id: string;
@@ -86,7 +87,7 @@ function SkeletonCard() {
 }
 
 function MatchCard({ match, onPress, onInvite }: { match: Match; onPress: () => void; onInvite: () => void }) {
-  const fullName = [match.display_name, match.last_name].filter(Boolean).join(' ');
+  const fullName = memberFullName(match);
   const displayName = fullName || match.username || 'Someone';
 
   const singingVoices = (match.singing_voice ?? '')
@@ -173,7 +174,7 @@ function MatchCard({ match, onPress, onInvite }: { match: Match; onPress: () => 
 }
 
 function SearchResultCard({ user, onPress }: { user: SearchResult; onPress: () => void }) {
-  const fullName = [user.display_name, user.last_name].filter(Boolean).join(' ');
+  const fullName = memberFullName(user);
   const displayName = fullName || user.username || 'Someone';
 
   return (
@@ -348,7 +349,7 @@ export default function FriendsScreen() {
           data={matches}
           keyExtractor={(item) => item.user_id}
           renderItem={({ item }) => {
-            const fullName = [item.display_name, item.last_name].filter(Boolean).join(' ');
+            const fullName = memberFullName(item);
             const displayName = fullName || item.username || 'Someone';
             return (
               <MatchCard

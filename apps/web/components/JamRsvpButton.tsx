@@ -61,8 +61,12 @@ export default function JamRsvpButton({
     onStatusChange?.("cancelled");
   }
 
+  // Once you're going or waiting, the status takes its own line above the
+  // buttons, so it doesn't break up the row; "RSVP" stays in the row.
+  const answered = status === "attending" || status === "waitlist";
+
   return (
-    <div className="space-y-2">
+    <div className={answered ? "basis-full order-first space-y-2" : "space-y-2"}>
       {capacity !== null && (
         <p className="text-xs text-zinc-500">
           {status === "attending"

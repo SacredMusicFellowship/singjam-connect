@@ -43,6 +43,7 @@ import {
   scoreSiteName,
   songModeCredits,
   UNKNOWN_RECORDING_ARTIST,
+  memberFullName,
 } from '@singjam/core';
 import { noteMySong } from '@/lib/mySongsStore';
 import { supabase } from '@/lib/supabase';
@@ -429,7 +430,7 @@ export default function SongDetailScreen() {
     if (user && p) {
       setMyJammerEntry({
         userId: user.id,
-        name: [p.display_name, p.last_name].filter(Boolean).join(' ') || 'Unknown',
+        name: memberFullName(p, { orUsername: false }) || 'Unknown',
         username: p.username ?? '',
       });
     }

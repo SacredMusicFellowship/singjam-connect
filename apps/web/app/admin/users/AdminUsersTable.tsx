@@ -8,6 +8,7 @@ import PillSelect, { StackedLabels } from "@/components/PillSelect";
 import Select from "@/components/Select";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import { ROLE_LABELS, USER_ROLES, isUserRole, roleLabel, type UserRole } from "@/lib/userRoles";
+import { memberFullName } from "@singjam/core";
 
 export type AdminUser = {
   id: string;
@@ -39,7 +40,7 @@ const COLUMNS: { key: SortCol; label: string; width: string }[] = [
 ];
 
 function fullName(u: AdminUser) {
-  return [u.display_name, u.last_name].filter(Boolean).join(" ") || u.username || "Unnamed";
+  return memberFullName(u) || "Unnamed";
 }
 
 function profileHref(u: AdminUser) {

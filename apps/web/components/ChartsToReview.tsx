@@ -1,4 +1,4 @@
-import { canReviewChart, fetchAllRows } from "@singjam/core";
+import { canReviewChart, fetchAllRows, memberFullName } from "@singjam/core";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getServerUserRole } from "@/lib/supabase/cached";
 import ChartReviewQueue, { type QueueComment, type QueueRow } from "@/components/ChartReviewQueue";
@@ -22,7 +22,6 @@ type Comment = {
   profiles: Person;
 };
 
-const personName = (p: Person) => (p ? [p.display_name, p.last_name].filter(Boolean).join(" ") || p.username : null);
 
 // Every chart anyone added (or reported) that a song editor hasn't checked yet.
 export default async function ChartsToReview({ basePath }: { basePath: string }) {
@@ -74,9 +73,9 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
       songHref: `${basePath}/${song?.slug ?? song?.id}`,
       artist: song?.display_artist ?? null,
       currentChartUrl: song?.chord_chart_url ?? null,
-      adder: personName(r.profiles),
+      adder: memberFullName(r.profiles),
       reportedAt: report?.created_at ?? null,
-      reportedBy: report ? personName(report.profiles) : null,
+      reportedBy: report ? memberFullName(report.profiles) : null,
       canReview: !!user && canReviewChart({ id: user.id, role }, r.submitted_by),
       thread: thread.map(
         (c): QueueComment => ({
@@ -84,7 +83,7 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
           kind: c.kind,
           body: c.body,
           createdAt: c.created_at,
-          author: personName(c.profiles),
+          author: memberFullName(c.profiles),
           otherChartUrl: c.submission_id === r.id ? null : c.chord_chart_submissions.url,
         }),
       ),

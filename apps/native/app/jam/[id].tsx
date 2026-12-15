@@ -7,7 +7,7 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite, isPublicJam, jamShareText, shareMessage } from '@singjam/core';
+import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite, isPublicJam, jamShareText, shareMessage, memberFullName } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { duplicateJam } from '@/lib/jams';
 import ContentContainer from '@/components/ContentContainer';
@@ -716,7 +716,7 @@ export default function JamDetailScreen() {
       ? { role: e.g.role ?? 'going', name: e.g.name }
       : {
           role: attendeeRole({ host: e.a.user_id === shownHostId, cohost: cohostIds.has(e.a.user_id), leader: leadRoleOf(e.a.user_id) === 'leader', weaver: leadRoleOf(e.a.user_id) === 'weaver' }),
-          name: [e.a.display_name, e.a.last_name].filter(Boolean).join(' ') || e.a.username || '',
+          name: memberFullName(e.a) || '',
         }
   );
 

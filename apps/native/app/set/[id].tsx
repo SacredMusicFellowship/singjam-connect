@@ -12,7 +12,7 @@ import { noteMySong } from '@/lib/mySongsStore';
 import { supabase } from '@/lib/supabase';
 import { setApi } from '@/lib/setApi';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
-import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeRefetchedSetSongs, SET_ROLE_DESCRIPTIONS, reorderSongsForPlayed, attachSongCards, matchesSearch, setSharingChoices, switchesToOpenJoin, OPEN_JOIN_MINUTES_BEFORE_JAM } from '@singjam/core';
+import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeRefetchedSetSongs, SET_ROLE_DESCRIPTIONS, reorderSongsForPlayed, attachSongCards, matchesSearch, setSharingChoices, switchesToOpenJoin, OPEN_JOIN_MINUTES_BEFORE_JAM, memberFullName } from '@singjam/core';
 import SubmitMissingSong from '@/components/SubmitMissingSong';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
@@ -478,7 +478,7 @@ function SetSettingsModal({
                   {searching && <ActivityIndicator size="small" color="#a1a1aa" />}
                 </View>
                 {searchResults.map(user => {
-                  const name = [user.display_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Unknown';
+                  const name = memberFullName(user) || 'Unknown';
                   const isAdded = addedIds.has(user.id);
                   return (
                     <View key={user.id} className="flex-row items-center py-2 border-b border-zinc-50">

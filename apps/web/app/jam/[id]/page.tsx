@@ -12,7 +12,7 @@ import JamView, { type InviteEntry } from "@/components/JamView";
 import ShortUrl from "@/components/ShortUrl";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/stripe";
-import { formatJamLongDate, formatJamTimeRange, jamEventJsonLd, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite } from "@singjam/core";
+import { formatJamLongDate, formatJamTimeRange, jamEventJsonLd, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite, memberFullName } from "@singjam/core";
 import { type JamCardData } from "@/components/JamCard";
 
 // Private jams are unlisted, not access-controlled (migration 160): holding
@@ -153,7 +153,7 @@ export default async function JamPage({
   const themes = jamTags(tagsRes.data as any).filter((t) => t.type !== "genre").map((t) => t.name);
   const invitesEnabled = flagRes.data?.enabled ?? true;
 
-  const hostLabel = [jam.profiles?.display_name, jam.profiles?.last_name].filter(Boolean).join(" ") || jam.profiles?.username || null;
+  const hostLabel = memberFullName(jam.profiles);
   const hostUsername = jam.profiles?.username ?? null;
   const rsvpStatus = ((rsvpRes.data as any)?.status as "attending" | "waitlist" | "cancelled" | undefined) ?? null;
   const waitlistPosition = (rsvpRes.data as any)?.waitlist_position ?? null;

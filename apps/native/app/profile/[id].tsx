@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import SignInPrompt from '@/components/SignInPrompt';
-import { fetchProfileSongs } from '@singjam/core';
+import { fetchProfileSongs, memberFullName } from '@singjam/core';
 import InviteToJamModal from '@/components/InviteToJamModal';
 import ContentContainer from '@/components/ContentContainer';
 
@@ -65,7 +65,7 @@ function sortedInstruments(levels: Record<string, string>): [string, string][] {
 }
 
 function Avatar({ profile }: { profile: Profile }) {
-  const fullName = [profile.display_name, profile.last_name].filter(Boolean).join(' ');
+  const fullName = memberFullName(profile);
   const initial = (fullName || profile.username || '?')[0]?.toUpperCase() ?? '?';
 
   if (profile.avatar_url) {
@@ -119,7 +119,7 @@ export default function UserProfileScreen() {
   const { session, initialised } = useAuth();
   if (initialised && !session) return <SignInPrompt message="Sign in to view profiles" />;
 
-  const fullName = profile ? [profile.display_name, profile.last_name].filter(Boolean).join(' ') : '';
+  const fullName = profile ? memberFullName(profile) : '';
   const displayName = fullName || profile?.username || '';
 
   const singingLabels = profile?.singing_voice

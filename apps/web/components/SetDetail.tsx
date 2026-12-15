@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, formatComposersLong, setSongExportText, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl, setSharingChoices, switchesToOpenJoin, OPEN_JOIN_MINUTES_BEFORE_JAM } from "@singjam/core";
+import { canRemoveSetSong, createLatestWinsQueue, createRefetchGate, fetchAllRows, mergeOwnKnowledge, mergeRefetchedSetSongs, jamPath, reorderSongsForPlayed, setPath, formatComposersLong, setSongExportText, setSongTonality, SONG_SORT_LABEL, songTagNames, webUrl, setSharingChoices, switchesToOpenJoin, OPEN_JOIN_MINUTES_BEFORE_JAM, memberFullName } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import SearchInput from "@/components/SearchInput";
@@ -973,7 +973,7 @@ export default function SetDetail({
   const youtubeOutdated = !!playlistLinks.youtube && sortIds(lastSyncedYoutubeFingerprint) !== youtubeFingerprint;
   const spotifyOutdated = !!playlistLinks.spotify && sortIds(lastSyncedSpotifyFingerprint) !== spotifyFingerprint;
 
-  const ownerFullName = [set.profiles?.display_name, set.profiles?.last_name].filter(Boolean).join(" ") || set.profiles?.username || "Unknown";
+  const ownerFullName = memberFullName(set.profiles) || "Unknown";
 
   return (
     <div className="space-y-6">
@@ -1171,7 +1171,7 @@ export default function SetDetail({
           </span>
           {set.profiles?.username ? (
             <Link href={`/u/${set.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
-              {[set.profiles.display_name, set.profiles.last_name].filter(Boolean).join(" ") || set.profiles.username}
+              {memberFullName(set.profiles)}
             </Link>
           ) : (
             <span className="flex-1 min-w-0 text-sm text-zinc-700 truncate">
@@ -1192,11 +1192,11 @@ export default function SetDetail({
             </span>
             {r.profiles?.username ? (
               <Link href={`/u/${r.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
-                {[r.profiles?.display_name, r.profiles?.last_name].filter(Boolean).join(" ") || r.profiles.username}
+                {memberFullName(r.profiles)}
               </Link>
             ) : (
               <span className="flex-1 min-w-0 text-sm text-zinc-700 truncate">
-                {[r.profiles?.display_name, r.profiles?.last_name].filter(Boolean).join(" ") || "Unknown"}
+                {memberFullName(r.profiles, { orUsername: false }) || "Unknown"}
               </span>
             )}
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1233,11 +1233,11 @@ export default function SetDetail({
             </span>
             {c.profiles?.username ? (
               <Link href={`/u/${c.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
-                {[c.profiles?.display_name, c.profiles?.last_name].filter(Boolean).join(" ") || c.profiles.username}
+                {memberFullName(c.profiles)}
               </Link>
             ) : (
               <span className="flex-1 min-w-0 text-sm text-zinc-700 truncate">
-                {[c.profiles?.display_name, c.profiles?.last_name].filter(Boolean).join(" ") || "Unknown"}
+                {memberFullName(c.profiles, { orUsername: false }) || "Unknown"}
               </span>
             )}
             {canManage && (isOwner || c.role !== "co-owner") ? (
