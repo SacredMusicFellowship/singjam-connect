@@ -139,8 +139,10 @@ export default function JamView({
   // A ticket holder or leader gets the same "You're going" as an RSVP. A ticket
   // isn't given back from here, so there's no Cancel; a leader gets "Can't make
   // it?" instead, which steps them down.
-  // Anyone can share a public jam; sharing sends nothing from SingJam, unlike an invite.
-  const canShare = isPublicJam(jamCardData.visibility);
+  // Anyone can share a public jam's page. A private jam is shared as an invite
+  // link, so only by those who can invite.
+  const isPublic = isPublicJam(jamCardData.visibility);
+  const canShare = isPublic || (canInvite && invitesEnabled);
   const hasActions = showRsvp || (!userId && !isOfficial) || goingOnTicket || canShare;
 
   const router = useRouter();
@@ -223,6 +225,7 @@ export default function JamView({
               name={jam.name ?? (isOfficial ? "SingJam event" : "Community jam")}
               startsAt={jamCardData.starts_at}
               timezone={jamCardData.timezone ?? null}
+              inviteJamId={isPublic ? undefined : jamId}
             />
           )}
         </>

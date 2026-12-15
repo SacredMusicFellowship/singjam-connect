@@ -686,13 +686,28 @@ export default function JamDetailScreen() {
     : othersGoing;
   const timeStr = formatJamTime(jam.starts_at, jam.timezone);
   const isPast = jam.starts_at ? new Date(jam.starts_at) < new Date() : false;
-  // Anyone can share a public jam; sharing sends nothing from SingJam, unlike an invite.
-  const canShare = isPublicJam(jam.visibility);
+  const isGoing = myRsvpStatus === 'attending' || myInviteStatus === 'accepted';
+  const canInvite = !isOfficial && (canManage || (isGoing && attendeesCanInvite({ visibility: jam.visibility, guestsCanInvite: jam.guests_can_invite })));
+  // Anyone can share a public jam's page. A private jam is shared as a tracked
+  // invite link, as on web, so only by those who can invite.
+  const isPublic = isPublicJam(jam.visibility);
+  const canShare = isPublic || canInvite;
 
-  function handleShare() {
-    const name = jam!.name ?? (isOfficial ? 'SingJam event' : 'Community jam');
-    const url = `${WEB_URL}${jamPath({ id: jam!.id, short_code: jam!.short_code })}`;
-    Share.share({ message: shareMessage(jamShareText(name, timeStr), url) }).catch(() => {});
+  async function handleShare() {
+    if (isPublic) {
+      const name = jam!.name ?? (isOfficial ? 'SingJam event' : 'Community jam');
+      const url = `${WEB_URL}${jamPath({ id: jam!.id, short_code: jam!.short_code })}`;
+      Share.share({ message: shareMessage(jamShareText(name, timeStr), url) }).catch(() => {});
+      return;
+    }
+    const res = await jamApiFetch(`/api/jam/${jam!.id}/invite/link`, 'POST');
+    const invite = res?.ok ? await res.json() : null;
+    if (!invite) { Alert.alert('Error', 'Could not create the invite link.'); return; }
+    const result = await Share.share({ message: invite.message }).catch(() => null);
+    // As on web, a link nobody was sent is removed; iOS reports a dismissed sheet, Android can't.
+    if (result?.action === Share.dismissedAction) {
+      jamApiFetch(`/api/jam/${jam!.id}/invite/link`, 'DELETE', { inviteId: invite.inviteId }).catch(() => {});
+    }
   }
 
   const attendeeIds = new Set(attendees.map(a => a.user_id));
@@ -953,7 +968,7 @@ export default function JamDetailScreen() {
                     <Text className="text-zinc-600 font-semibold">✓ Going · Cancel RSVP</Text>
                   )}
                 </TouchableOpacity>
-                {!isOfficial && (canManage || attendeesCanInvite({ visibility: jam.visibility, guestsCanInvite: jam.guests_can_invite })) && (
+                {canInvite && (
                   <TouchableOpacity
                     onPress={() => setInviteModalVisible(true)}
                     className="border border-amber-300 rounded-xl py-3 flex-row items-center justify-center gap-2"

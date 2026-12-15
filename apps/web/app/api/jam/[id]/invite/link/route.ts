@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { supabaseServer } from "@/lib/supabase/server";
+import { resolveApiUser } from "@/lib/supabase/apiUser";
+import { isJamCohost } from "@/lib/jamCohosts";
 import { formatJamTime } from "@/lib/formatJamTime";
 import { attendeesCanInvite, jamShareText, shareMessage } from "@singjam/core";
 
 export async function POST(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: jamId } = await params;
-  const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await resolveApiUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const admin = supabaseAdmin();
@@ -26,7 +26,7 @@ export async function POST(
   }
 
   // Permission check (same rules as /invite)
-  const isHost = jam.host_user_id === user.id;
+  const isHost = jam.host_user_id === user.id || (await isJamCohost(admin, jamId, user.id));
   if (!isHost) {
     const { data: rsvp } = await admin
       .from("jam_rsvps")
@@ -68,8 +68,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   await params;
-  const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await resolveApiUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { inviteId } = await req.json();

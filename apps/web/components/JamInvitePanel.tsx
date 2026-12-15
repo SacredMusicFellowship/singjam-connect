@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import SearchInput from "@/components/SearchInput";
 import { memberFullName } from "@singjam/core";
+import { cancelJamInviteLink, createJamInviteLink } from "@/lib/jamInviteLink";
 
 type UserResult = {
   id: string;
@@ -91,24 +92,19 @@ export default function JamInvitePanel({
   async function shareInvite(fallbackChannel?: "sms" | "whatsapp") {
     setShareBusy(true);
     setFeedback(null);
-    const res = await fetch(`/api/jam/${jamId}/invite/link`, { method: "POST" });
-    const body = await res.json();
+    const result = await createJamInviteLink(jamId);
     setShareBusy(false);
-    if (!res.ok) {
-      setFeedback({ id: "link", msg: body.error ?? "Failed to generate link", ok: false });
+    if ("error" in result) {
+      setFeedback({ id: "link", msg: result.error, ok: false });
       return;
     }
+    const body = result.link;
     if (!fallbackChannel && navigator.share) {
       try {
         await navigator.share({ text: body.message });
       } catch (e: any) {
         if (e?.name === "AbortError") {
-          // User cancelled — remove the invite record we just created
-          fetch(`/api/jam/${jamId}/invite/link`, {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ inviteId: body.inviteId }),
-          }).catch(() => {});
+          cancelJamInviteLink(jamId, body.inviteId);
         } else {
           setFeedback({ id: "link", msg: "Couldn't open share sheet", ok: false });
         }
@@ -125,15 +121,14 @@ export default function JamInvitePanel({
   async function copyInviteLink() {
     setCopyBusy(true);
     setFeedback(null);
-    const res = await fetch(`/api/jam/${jamId}/invite/link`, { method: "POST" });
-    const body = await res.json();
+    const result = await createJamInviteLink(jamId);
     setCopyBusy(false);
-    if (!res.ok) {
-      setFeedback({ id: "copy", msg: body.error ?? "Failed to generate link", ok: false });
+    if ("error" in result) {
+      setFeedback({ id: "copy", msg: result.error, ok: false });
       return;
     }
     try {
-      await navigator.clipboard.writeText(body.url);
+      await navigator.clipboard.writeText(result.link.url);
       setFeedback({ id: "copy", msg: "Link copied!", ok: true });
     } catch {
       setFeedback({ id: "copy", msg: "Couldn't copy link", ok: false });

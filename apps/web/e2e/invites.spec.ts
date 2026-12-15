@@ -74,3 +74,16 @@ test("anyone can share a community jam, even signed out", async ({ browser }) =>
     await deleteMember(host.id);
   }
 });
+
+test("the host of a private jam can share it, as an invite link", async ({ page, freshMember: host }) => {
+  const jamName = `Fixture Jam ${randomUUID().slice(0, 6)}`;
+  const jam = await createJam(host.id, jamName);
+  try {
+    await admin.from("jams").update({ visibility: "private" }).eq("id", jam.id).throwOnError();
+    await openPage(page, `/jam/${jam.id}`);
+    await expect(page.getByRole("heading", { name: jamName })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Share", exact: true })).toBeVisible();
+  } finally {
+    await admin.from("jams").delete().eq("id", jam.id);
+  }
+});
