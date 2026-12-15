@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Mode = "idle" | "reject" | "replace" | "comment";
+type Mode = "idle" | "replace" | "comment";
 
 const INPUT = "min-w-0 flex-1 rounded-xl border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400";
 
@@ -52,7 +52,7 @@ export default function ChartReviewActions({ submissionId, suggestedUrl }: { sub
     router.refresh();
   }
 
-  const review = (action: "approve" | "reject" | "replace", newUrl = url) =>
+  const review = (action: "approve" | "replace", newUrl = url) =>
     send(`/api/charts/${submissionId}/review`, { action, url: newUrl, reason: action === "approve" ? undefined : text });
 
   return (
@@ -69,9 +69,6 @@ export default function ChartReviewActions({ submissionId, suggestedUrl }: { sub
         <button onClick={() => open("replace")} disabled={busy} className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50">
           Replace
         </button>
-        <button onClick={() => open("reject")} disabled={busy} className="rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50">
-          Remove
-        </button>
         <button onClick={() => open("comment")} disabled={busy} className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50">
           Comment
         </button>
@@ -85,14 +82,6 @@ export default function ChartReviewActions({ submissionId, suggestedUrl }: { sub
               Save
             </button>
           </div>
-        </div>
-      )}
-      {mode === "reject" && (
-        <div className="flex w-full items-center gap-2 sm:w-80">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Why? (optional)" maxLength={1000} className={INPUT} autoFocus />
-          <button onClick={() => review("reject")} disabled={busy} className="rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50">
-            Remove
-          </button>
         </div>
       )}
       {mode === "comment" && (

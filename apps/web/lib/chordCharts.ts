@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createNotification } from "@/lib/notifications";
-import { CHART_REPORT_REASONS, chartReportReasonLabel, chordChartUrlProblem, isUltimateGuitarOfficialUrl } from "@singjam/core";
+import { CHART_REPORT_REASONS, chartReportReasonLabel, chordChartUrlProblem } from "@singjam/core";
 
 export class ChartError extends Error {
   constructor(message: string, public status: number) {
@@ -73,7 +73,7 @@ export async function setChartAsEditor(db: SupabaseClient, songId: string, rawUr
     if (!song.chord_chart_url && !song.chord_chart_pending) return;
     const reporters = await openReporters(db, songId);
     await setLive(db, songId, null, false);
-    await tellPeople(reporters, song, "reject", null, editorId);
+    await tellPeople(reporters, song, "takedown", null, editorId);
     return;
   }
   const problem = chordChartUrlProblem(url);
@@ -111,29 +111,10 @@ async function reportersOf(db: SupabaseClient, sub: { id: string; reviewed_at: s
     .map((r) => r.author_id);
 }
 
-// What the song shows after its chart is removed: the chart it had before, if that
-// one was good. A UG Official link is never put back up.
-async function fallBack(db: SupabaseClient, songId: string, removedUrl: string) {
-  const { data } = await must(
-    db.from("chord_chart_submissions")
-      .select("url, status, created_at, reviewed_at")
-      .eq("song_id", songId)
-      .eq("status", "approved")
-      .neq("url", removedUrl)
-      .order("created_at", { ascending: false })
-      .order("id"),
-  );
-  const at = (s: { created_at: string; reviewed_at: string | null }) => Date.parse(s.reviewed_at ?? s.created_at);
-  const previous = ((data ?? []) as { url: string; created_at: string; reviewed_at: string | null }[])
-    .filter((s) => !isUltimateGuitarOfficialUrl(s.url))
-    .sort((a, b) => at(b) - at(a))[0];
-  return setLive(db, songId, previous?.url ?? null, false);
-}
-
-export type ChartAction = "approve" | "reject" | "replace";
+export type ChartAction = "approve" | "replace";
 
 // A song editor or admin (the route checks) settles the reports on a chart: keep it
-// (approve), remove it (reject) or replace it. Their replacement needs no review.
+// (approve) or replace it. Their replacement needs no review.
 export async function reviewChart(
   db: SupabaseClient,
   submissionId: string,
@@ -148,7 +129,7 @@ export async function reviewChart(
   if (!sub) throw new ChartError("Submission not found", 404);
   if (sub.status !== "pending") throw new ChartError("Someone has already dealt with this report.", 409);
   const url = (replacementUrl ?? "").trim();
-  const problem = action === "replace" ? chordChartUrlProblem(url) : action === "approve" ? chordChartUrlProblem(sub.url) : null;
+  const problem = chordChartUrlProblem(action === "replace" ? url : sub.url);
   if (problem) throw new ChartError(problem, 400);
   if (action === "replace" && url === sub.url) throw new ChartError("That's the chart the song already has.", 400);
   const song = await loadSong(db, sub.song_id);
@@ -159,29 +140,27 @@ export async function reviewChart(
   await must(db.from("chord_chart_submissions").update({ status: action === "approve" ? "approved" : "rejected", ...reviewed }).eq("id", sub.id));
   if (action === "approve") {
     await setLive(db, sub.song_id, sub.url, false);
-  } else if (action === "replace") {
+  } else {
     await must(db.from("chord_chart_submissions").insert({ song_id: sub.song_id, url, submitted_by: reviewerId, status: "approved", ...reviewed }));
     await setLive(db, sub.song_id, url, false);
-  } else {
-    await fallBack(db, sub.song_id, sub.url);
   }
 
   const why = reason?.trim() || null;
   await tellPeople(reporters, song, action, why, reviewerId);
-  if (!reporters.includes(sub.submitted_by)) await tellPeople([sub.submitted_by], song, action, why, reviewerId, ADDER_OUTCOME);
+  if (!reporters.includes(sub.submitted_by)) await tellPeople([sub.submitted_by], song, action, why, reviewerId, true);
 }
 
-type Outcome = Record<ChartAction, { title: (song: string) => string; body: string }>;
+// A chart can still be taken down by clearing it in the song editor.
+type Outcome = Record<ChartAction | "takedown", { title: (song: string) => string; body: string }>;
 
 const REPORTER_OUTCOME: Outcome = {
   approve: { title: (s) => `We checked the chord chart for “${s}”`, body: "Thanks for reporting it. A song editor looked and decided to keep it." },
-  reject: { title: (s) => `The chord chart you reported for “${s}” is gone`, body: "Thanks for reporting it. A song editor removed it." },
+  takedown: { title: (s) => `The chord chart you reported for “${s}” is gone`, body: "Thanks for reporting it. A song editor removed it." },
   replace: { title: (s) => `“${s}” has a new chord chart`, body: "Thanks for reporting the old one. A song editor replaced it." },
 };
 
-const ADDER_OUTCOME: Outcome = {
+const ADDER_OUTCOME: Pick<Outcome, ChartAction> = {
   approve: { title: (s) => `Your chord chart for “${s}” is staying`, body: "Someone reported a problem with it. A song editor checked it and kept it." },
-  reject: { title: (s) => `Your chord chart for “${s}” was removed`, body: "Someone reported a problem with it, and a song editor took it down." },
   replace: { title: (s) => `Your chord chart for “${s}” was replaced`, body: "A song editor found a chart that fits this song better." },
 };
 
@@ -190,21 +169,22 @@ const ADDER_OUTCOME: Outcome = {
 async function tellPeople(
   userIds: (string | null)[],
   song: { id: string; title: string },
-  action: ChartAction,
+  action: ChartAction | "takedown",
   reason: string | null,
   actorId: string,
-  outcome: Outcome = REPORTER_OUTCOME,
+  toAdder = false,
 ) {
+  const outcome = toAdder && action !== "takedown" ? ADDER_OUTCOME[action] : REPORTER_OUTCOME[action];
   const people = [...new Set(userIds)].filter((id): id is string => !!id && id !== actorId);
   await Promise.allSettled(
     people.map((userId) =>
       createNotification({
         userId,
         type: "chart_review",
-        title: outcome[action].title(song.title),
-        body: reason ?? outcome[action].body,
+        title: outcome.title(song.title),
+        body: reason ?? outcome.body,
         link: `/songs/${song.id}`,
-        email: outcome === ADDER_OUTCOME,
+        email: toAdder,
       }),
     ),
   );

@@ -98,7 +98,7 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
           Charts to review{rows.length > 0 && <span className="text-slate-400"> · {rows.length.toLocaleString()}</span>}
         </h1>
         <p className="text-sm text-slate-500">
-          Charts members reported a problem with. They stay on their songs until you keep, replace or remove them.
+          Charts members reported a problem with. They stay on their songs until you keep or replace them.
         </p>
       </div>
       {rows.length === 0 ? (

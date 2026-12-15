@@ -108,21 +108,15 @@ describe("reviewChart", () => {
     expect(db.tables.chord_chart_submissions[1]).toMatchObject({ status: "approved", reviewed_by: "ed" });
   });
 
-  it("won't approve a UG Official chart, but it can still be rejected", async () => {
+  it("won't approve a UG Official chart, but it can be replaced", async () => {
     const db = fakeDb({
       songs: [{ id: "s1", chord_chart_url: UG_OFFICIAL, chord_chart_pending: true }],
       subs: [{ id: "off", song_id: "s1", url: UG_OFFICIAL, submitted_by: "u1", status: "pending", reviewed_at: null, created_at: "2026-11-01" }],
     });
     await expect(reviewChart(db, "off", "ed", "approve")).rejects.toThrow(/UG Pro/);
     await expect(reviewChart(db, "off", "ed", "replace", UG_OFFICIAL)).rejects.toThrow(/UG Pro/);
-    await reviewChart(db, "off", "ed", "reject");
+    await reviewChart(db, "off", "ed", "replace", UG);
     expect(db.tables.chord_chart_submissions[0].status).toBe("rejected");
-  });
-
-  it("rejecting the live chart puts the last approved one back", async () => {
-    const db = seed();
-    await reviewChart(db, "new", "ed", "reject");
-    expect(db.tables.songs[0]).toMatchObject({ chord_chart_url: UG, chord_chart_pending: false });
   });
 
   it("a replacement is good straight away", async () => {
@@ -137,7 +131,7 @@ describe("reviewChart", () => {
     const db = seed();
     await expect(reviewChart(db, "new", "ed", "replace", UG2)).rejects.toMatchObject({ status: 400 });
     await reviewChart(db, "new", "ed", "approve");
-    await expect(reviewChart(db, "new", "ed2", "reject")).rejects.toMatchObject({ status: 409 });
+    await expect(reviewChart(db, "new", "ed2", "replace", UG3)).rejects.toMatchObject({ status: 409 });
     expect(db.tables.songs[0].chord_chart_url).toBe(UG2);
   });
 
@@ -145,29 +139,6 @@ describe("reviewChart", () => {
     const db = seed();
     await reviewChart(db, "new", "u1", "approve");
     expect(db.tables.chord_chart_submissions[1]).toMatchObject({ status: "approved", reviewed_by: "u1" });
-  });
-
-  it("rejecting the live chart never puts a UG Official chart back up", async () => {
-    const db = fakeDb({
-      songs: [{ id: "s1", chord_chart_url: UG2, chord_chart_pending: true }],
-      subs: [
-        { id: "old", song_id: "s1", url: UG, submitted_by: null, status: "approved", reviewed_at: "2026-01-01", created_at: "2026-01-01" },
-        { id: "off", song_id: "s1", url: UG_OFFICIAL, submitted_by: null, status: "approved", reviewed_at: "2026-06-01", created_at: "2026-06-01" },
-        { id: "wait", song_id: "s1", url: "https://tabs.ultimate-guitar.com/tab/x/y-official-4", submitted_by: "u2", status: "pending", reviewed_at: null, created_at: "2026-10-01" },
-        { id: "new", song_id: "s1", url: UG2, submitted_by: "u1", status: "pending", reviewed_at: null, created_at: "2026-11-01" },
-      ],
-    });
-    await reviewChart(db, "new", "ed", "reject");
-    expect(db.tables.songs[0]).toMatchObject({ chord_chart_url: UG, chord_chart_pending: false });
-  });
-
-  it("rejecting the only chart takes it down", async () => {
-    const db = fakeDb({
-      songs: [{ id: "s1", chord_chart_url: UG, chord_chart_pending: true }],
-      subs: [{ id: "live", song_id: "s1", url: UG, submitted_by: "u1", status: "pending", created_at: "2026-11-01" }],
-    });
-    await reviewChart(db, "live", "ed", "reject");
-    expect(db.tables.songs[0]).toMatchObject({ chord_chart_url: null, chord_chart_pending: false });
   });
 
   it("reports a failed write instead of succeeding", async () => {
@@ -247,15 +218,15 @@ describe("comments", () => {
     await expect(commentOnChart(db, "nope", "ed", "hi")).rejects.toMatchObject({ status: 404 });
   });
 
-  it("keeps a reject or replace reason as a comment", async () => {
+  it("keeps a replacement's reason as a comment", async () => {
     const db = seed();
-    await reviewChart(db, "new", "ed", "reject", undefined, "wrong key");
-    expect(db.tables.chord_chart_comments[0]).toMatchObject({ submission_id: "new", author_id: "ed", kind: "reject", body: "wrong key" });
+    await reviewChart(db, "new", "ed", "replace", UG3, "wrong key");
+    expect(db.tables.chord_chart_comments[0]).toMatchObject({ submission_id: "new", author_id: "ed", kind: "replace", body: "wrong key" });
   });
 
   it("adds no comment when no reason is given", async () => {
     const db = seed();
-    await reviewChart(db, "new", "ed", "reject", undefined, "  ");
+    await reviewChart(db, "new", "ed", "replace", UG3, "  ");
     expect(db.tables.chord_chart_comments).toHaveLength(0);
   });
 });
@@ -336,7 +307,7 @@ describe("telling people what happened to a reported chart", () => {
   });
 
   it("passes on the editor's reason, and never tells the editor about their own change", async () => {
-    await reviewChart(seed("ed"), "new", "ed", "reject", undefined, "wrong song");
+    await reviewChart(seed("ed"), "new", "ed", "replace", UG, "wrong song");
     expect(told()).toHaveLength(2);
     expect(mockNotify).toHaveBeenLastCalledWith(expect.objectContaining({ body: "wrong song" }));
   });
@@ -344,6 +315,11 @@ describe("telling people what happened to a reported chart", () => {
   it("tells reporters when the chart is changed in the song editor instead", async () => {
     await setChartAsEditor(seed(), "s1", UG, "ed");
     expect(told()).toEqual(["early: “Jolene” has a new chord chart", "r1: “Jolene” has a new chord chart"]);
+  });
+
+  it("tells reporters when the chart is taken down in the song editor", async () => {
+    await setChartAsEditor(seed(), "s1", "", "ed");
+    expect(told()).toEqual(["early: The chord chart you reported for “Jolene” is gone", "r1: The chord chart you reported for “Jolene” is gone"]);
   });
 
   it("keeps the change when a notification fails", async () => {

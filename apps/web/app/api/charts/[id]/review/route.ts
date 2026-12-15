@@ -8,7 +8,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!auth.ok) return auth.response;
   const { id } = await params;
   const { action, url, reason } = await req.json().catch(() => ({}));
-  if (!["approve", "reject", "replace"].includes(action)) return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  if (!["approve", "replace"].includes(action)) return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   try {
     await reviewChart(supabaseAdmin(), id, auth.user.id, action, url, typeof reason === "string" ? reason : undefined);
     return NextResponse.json({ ok: true });
