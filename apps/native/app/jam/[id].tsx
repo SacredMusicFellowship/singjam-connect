@@ -7,7 +7,7 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList } from '@singjam/core';
+import { JAM_LEAD_ROLE_LABEL, type JamLeadRole, attendeeRole, canEditJam, canManageJamAs, jamPath, ticketedEventAttendance, dropUsCountry, jamTags, sortAttendees, jamImageFor, dropVenueRepeatedInTitle, formatJamTime, googleMapsUrl, jamIsFull, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import { duplicateJam } from '@/lib/jams';
 import ContentContainer from '@/components/ContentContainer';
@@ -55,6 +55,7 @@ type JamDetail = {
   short_code: string | null;
   capacity: number | null;
   host_id: string | null;
+  guests_can_invite: boolean;
   host_display_name: string | null;
   host_username: string | null;
   host_avatar: string | null;
@@ -363,7 +364,7 @@ export default function JamDetailScreen() {
         .from('jams')
         .select(`
           id, name, visibility, starts_at, ends_at, timezone,
-          neighborhood, notes, image_url, image_mobile_url, tickets_url, short_code, capacity, host_user_id,
+          neighborhood, notes, image_url, image_mobile_url, tickets_url, short_code, capacity, host_user_id, guests_can_invite,
           profiles!host_user_id ( display_name, username, avatar_url ),
           jam_tags ( tags ( name, type ) )
         `)
@@ -412,6 +413,7 @@ export default function JamDetailScreen() {
       short_code: j.short_code ?? null,
       capacity: j.capacity,
       host_id: j.host_user_id,
+      guests_can_invite: j.guests_can_invite ?? false,
       host_display_name: j.profiles?.display_name ?? null,
       host_username: j.profiles?.username ?? null,
       host_avatar: j.profiles?.avatar_url ?? null,
@@ -924,15 +926,26 @@ export default function JamDetailScreen() {
                 <Text className="text-zinc-600 font-semibold">✓ Going · Can't make it?</Text>
               </TouchableOpacity>
             ) : myRsvpStatus === 'attending' || myInviteStatus === 'accepted' ? (
-              <TouchableOpacity
-                onPress={handleCancelRsvp}
-                disabled={rsvpLoading}
-                className="border border-zinc-200 rounded-xl py-3 items-center"
-              >
-                {rsvpLoading ? <ActivityIndicator color="#a1a1aa" /> : (
-                  <Text className="text-zinc-600 font-semibold">✓ Going · Cancel RSVP</Text>
+              <View className="gap-2">
+                <TouchableOpacity
+                  onPress={handleCancelRsvp}
+                  disabled={rsvpLoading}
+                  className="border border-zinc-200 rounded-xl py-3 items-center"
+                >
+                  {rsvpLoading ? <ActivityIndicator color="#a1a1aa" /> : (
+                    <Text className="text-zinc-600 font-semibold">✓ Going · Cancel RSVP</Text>
+                  )}
+                </TouchableOpacity>
+                {!isOfficial && (canManage || attendeesCanInvite({ visibility: jam.visibility, guestsCanInvite: jam.guests_can_invite })) && (
+                  <TouchableOpacity
+                    onPress={() => setInviteModalVisible(true)}
+                    className="border border-amber-300 rounded-xl py-3 flex-row items-center justify-center gap-2"
+                  >
+                    <Ionicons name="person-add-outline" size={16} color="#d97706" />
+                    <Text className="text-amber-700 font-medium">Invite people</Text>
+                  </TouchableOpacity>
                 )}
-              </TouchableOpacity>
+              </View>
             ) : myRsvpStatus === 'waitlist' ? (
               <View className="bg-blue-50 rounded-xl py-3 items-center border border-blue-200">
                 <Text className="text-blue-700 font-semibold">You're on the waitlist</Text>

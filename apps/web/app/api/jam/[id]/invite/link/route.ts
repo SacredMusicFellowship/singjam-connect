@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatJamTime } from "@/lib/formatJamTime";
+import { attendeesCanInvite } from "@singjam/core";
 
 export async function POST(
   _req: Request,
@@ -38,7 +39,7 @@ export async function POST(
       return NextResponse.json({ error: "Only hosts or attendees can share invite links" }, { status: 403 });
     }
 
-    if (jam.visibility === "private" && !jam.guests_can_invite) {
+    if (!attendeesCanInvite({ visibility: jam.visibility, guestsCanInvite: jam.guests_can_invite })) {
       return NextResponse.json({ error: "Host has disabled guest invites for this jam" }, { status: 403 });
     }
   }

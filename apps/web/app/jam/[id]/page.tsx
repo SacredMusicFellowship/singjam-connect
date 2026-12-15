@@ -12,7 +12,7 @@ import JamView, { type InviteEntry } from "@/components/JamView";
 import ShortUrl from "@/components/ShortUrl";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/stripe";
-import { formatJamLongDate, formatJamTimeRange, jamEventJsonLd, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList } from "@singjam/core";
+import { formatJamLongDate, formatJamTimeRange, jamEventJsonLd, jamPreviewPlace, jamTags, jamSeatExcludedUserId, jamSeatsTaken, showsJamSetList, attendeesCanInvite } from "@singjam/core";
 import { type JamCardData } from "@/components/JamCard";
 
 // Private jams are unlisted, not access-controlled (migration 160): holding
@@ -168,7 +168,7 @@ export default async function JamPage({
   const leaderRows = isOfficial ? await leaderRowsPromise : [];
   const myLeaderRow = userId ? leaderRows.find((r) => r.user_id === userId) : undefined;
   const showRsvp = !isOfficial && !!userId && !pendingInvite && !isHost;
-  const canInvite = !!userId && !isOfficial && (canManage || (isAttending && jam.guests_can_invite));
+  const canInvite = !!userId && !isOfficial && (canManage || (isAttending && attendeesCanInvite({ visibility: jam.visibility, guestsCanInvite: jam.guests_can_invite })));
 
   const inviteList: InviteEntry[] = managed?.inviteList ?? [];
   const guestBuyerCount = managed?.guestBuyerCount ?? 0;

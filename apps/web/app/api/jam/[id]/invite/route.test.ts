@@ -139,6 +139,35 @@ describe("POST /api/jam/[id]/invite", () => {
     expect(mockCreateNotification).not.toHaveBeenCalled();
   });
 
+  it("lets someone going to a community jam invite, even with the old setting off", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: "guest-1" } } });
+    mockGetUserById.mockResolvedValue({ data: { user: { email: "invitee@example.com" } } });
+    mockAdminFrom
+      .mockReturnValueOnce(chain({ data: { ...JAM, visibility: "community" } })) // jams
+      .mockReturnValueOnce(chain({ data: { status: "attending" } })) // inviter's RSVP
+      .mockReturnValueOnce(chain({ data: { display_name: "Ben" } })) // inviter profile
+      .mockReturnValueOnce(chain({ data: [] })) // existing invite
+      .mockReturnValueOnce(chain({ data: { token: "tok-1" } })) // insert
+      .mockReturnValueOnce(chain({ data: { display_name: "Scott" } })); // invitee profile
+
+    const res = (await POST(makeReq({ inviteeUserId: INVITEE_ID }), { params: Promise.resolve({ id: JAM_ID }) }))!;
+
+    expect(res.status).toBe(200);
+    expect(mockCreateNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: INVITEE_ID, type: "jam_invite" }));
+  });
+
+  it("refuses someone who isn't going to a community jam", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: "guest-1" } } });
+    mockAdminFrom
+      .mockReturnValueOnce(chain({ data: { ...JAM, visibility: "community" } }))
+      .mockReturnValueOnce(chain({ data: null }));
+
+    const res = (await POST(makeReq({ inviteeUserId: INVITEE_ID }), { params: Promise.resolve({ id: JAM_ID }) }))!;
+
+    expect(res.status).toBe(403);
+    expect(mockCreateNotification).not.toHaveBeenCalled();
+  });
+
   // A bare listUsers() returned only the first 50 accounts, so a member further
   // down got a sign-up email instead of an in-app invite.
   it("routes an email that belongs to a member past the first page to the member flow", async () => {

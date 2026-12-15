@@ -155,7 +155,7 @@ export default function NewJamForm({
       full_address: locationTbd ? null : (location.fullAddress || null),
       notes: description || null,
       visibility: visibilityForNewJam(visibility, privateOnly),
-      guests_can_invite: (visibility === "private" || visibility === "community") ? guestsCanInvite : false,
+      guests_can_invite: visibility === "private" ? guestsCanInvite : false,
       address_public: visibility === "community" && !locationTbd && addressPublic,
       tickets_url: visibility === "official" && ticketsUrl ? ticketsUrl : null,
       ...imageFields,
@@ -297,8 +297,8 @@ export default function NewJamForm({
           </div>
         </div>
 
-        {/* Guests can invite — private and community jams */}
-        {(visibility === "private" || visibility === "community") && (
+        {/* Guests can invite — private jams only; anyone going to a community jam can invite */}
+        {visibility === "private" && (
           <label className="flex items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
