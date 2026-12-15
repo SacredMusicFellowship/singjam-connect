@@ -91,7 +91,7 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
         {sorted.map((r) => {
           return (
             <div key={r.id} className="space-y-3 px-5 py-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0 space-y-1">
                   <Link href={r.songHref} className="block w-fit max-w-full truncate text-sm font-medium text-zinc-900 hover:underline">
                     {r.songTitle}
@@ -106,27 +106,29 @@ export default function ChartReviewQueue({ rows }: { rows: QueueRow[] }) {
                     {r.adder ? `Added by ${r.adder}` : "Existing chart"} · <FormattedDate iso={r.createdAt} options={DATE} />
                   </p>
                 </div>
-                <ChartReviewActions submissionId={r.id} />
-              </div>
-              <ul className="space-y-3">
-                {r.reports.map((c) => (
-                  <li key={c.id} className="space-y-1 border-l-2 border-red-300 pl-3">
-                    <p className="text-xs text-zinc-500">
-                      <span className="text-sm font-semibold text-red-600">{c.reason ?? "Reported"}</span>
-                      {c.author ? ` · reported by ${c.author}` : ""} · <FormattedDate iso={c.createdAt} options={DATE} />
-                    </p>
-                    {c.body !== c.reason && <p className="whitespace-pre-wrap text-sm text-zinc-700">{c.body}</p>}
-                    {c.suggestedUrl && (
-                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <a href={c.suggestedUrl} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
-                          Open suggested chart ↗
-                        </a>
-                        <UseSuggestedChart submissionId={r.id} url={c.suggestedUrl} />
+                <ul className="space-y-3 sm:col-span-2 sm:row-start-2">
+                  {r.reports.map((c) => (
+                    <li key={c.id} className="space-y-1 border-l-2 border-red-300 pl-3">
+                      <p className="text-xs text-zinc-500">
+                        <span className="text-sm font-semibold text-red-600">{c.reason ?? "Reported"}</span>
+                        {c.author ? ` · reported by ${c.author}` : ""} · <FormattedDate iso={c.createdAt} options={DATE} />
                       </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                      {c.body !== c.reason && <p className="whitespace-pre-wrap text-sm text-zinc-700">{c.body}</p>}
+                      {c.suggestedUrl && (
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <a href={c.suggestedUrl} target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">
+                            Open suggested chart ↗
+                          </a>
+                          <UseSuggestedChart submissionId={r.id} url={c.suggestedUrl} />
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="sm:col-start-2 sm:row-start-1">
+                  <ChartReviewActions submissionId={r.id} />
+                </div>
+              </div>
               {r.thread.length > 0 && (
                 <ul className="space-y-2 rounded-xl bg-zinc-50 px-3 py-2.5">
                   {r.thread.map((c) => {

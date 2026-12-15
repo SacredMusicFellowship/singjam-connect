@@ -32,7 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             Recently added
           </Link>
           <Link href="/admin/charts" className="text-slate-600 hover:text-slate-900">
-            Reported charts
+            Charts to review
             <Suspense fallback={null}>
               <ChartsToReviewCount />
             </Suspense>

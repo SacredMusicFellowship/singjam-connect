@@ -90,14 +90,9 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">
-          Reported charts{rows.length > 0 && <span className="text-slate-400"> · {rows.length.toLocaleString()}</span>}
-        </h1>
-        <p className="text-sm text-slate-500">
-          Charts members reported a problem with. They stay on their songs until you keep or replace them.
-        </p>
-      </div>
+      <h1 className="text-xl font-semibold text-slate-900">
+        Charts to review{rows.length > 0 && <span className="text-slate-400"> · {rows.length.toLocaleString()}</span>}
+      </h1>
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-zinc-200 bg-white px-5 py-8 text-center text-sm text-zinc-400">Nothing to review.</div>
       ) : (

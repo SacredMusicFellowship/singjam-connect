@@ -33,7 +33,7 @@ export default function SongEditorLayout({ children }: { children: React.ReactNo
             Recently added
           </Link>
           <Link href="/song-editor/charts" className="text-slate-600 hover:text-slate-900">
-            Reported charts
+            Charts to review
             <Suspense fallback={null}>
               <ChartsToReviewCount />
             </Suspense>

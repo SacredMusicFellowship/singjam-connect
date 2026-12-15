@@ -121,7 +121,7 @@ export const CHART_QUEUE_DEFAULT_DIR: Record<ChartQueueSort, "asc" | "desc"> = {
 
 const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
 
-// Reported charts, sorted for the queue. Ties fall back to the oldest first, then id,
+// Charts to review, sorted for the queue. Ties fall back to the oldest first, then id,
 // so the order never shuffles. A chart with no recorded adder sorts last by adder either way.
 export function sortChartQueue<T extends ChartQueueRow>(rows: T[], sort: ChartQueueSort, dir: "asc" | "desc"): T[] {
   const mul = dir === "asc" ? 1 : -1;
