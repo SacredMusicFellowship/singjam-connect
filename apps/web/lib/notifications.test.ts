@@ -56,6 +56,13 @@ afterEach(() => {
 });
 
 describe("createNotification", () => {
+  it("keeps to the in-app list when push is off", async () => {
+    const tables = db({ tokens: ["tok-1"] });
+    await createNotification({ ...NOTIF, push: false });
+    expect(tables.notifications.insert).toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("sends nothing under next dev", async () => {
     vi.stubEnv("NODE_ENV", "development");
     try {

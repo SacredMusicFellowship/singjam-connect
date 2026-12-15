@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canReviewChart, chartLink, chordChartUrlProblem, isScoreUrl, isUltimateGuitarChartUrl, isUltimateGuitarOfficialUrl, newChartGoesLive, scoreSiteName, sortChartQueue, ugReturnTipDue, UG_RETURN_TIP_WINDOW_MS, type ChartQueueRow } from "./chordCharts";
+import { chartLink, chartReportReasonLabel, chordChartUrlProblem, isScoreUrl, isUltimateGuitarChartUrl, isUltimateGuitarOfficialUrl, scoreSiteName, sortChartQueue, ugReturnTipDue, UG_RETURN_TIP_WINDOW_MS, type ChartQueueRow } from "./chordCharts";
 
 describe("scoreSiteName", () => {
   it("names the score sites we accept", () => {
@@ -78,27 +78,11 @@ describe("ugReturnTipDue", () => {
   });
 });
 
-describe("canReviewChart", () => {
-  it("lets admins review their own charts", () => {
-    expect(canReviewChart({ id: "a", role: "admin" }, "a")).toBe(true);
-  });
-  it("lets song editors and admins review other people's charts", () => {
-    expect(canReviewChart({ id: "a", role: "song_editor" }, "b")).toBe(true);
-    expect(canReviewChart({ id: "a", role: "admin" }, null)).toBe(true);
-  });
-  it("never their own, and never members", () => {
-    expect(canReviewChart({ id: "a", role: "song_editor" }, "a")).toBe(false);
-    expect(canReviewChart({ id: "a", role: "member" }, "b")).toBe(false);
-  });
-});
-
-describe("newChartGoesLive", () => {
-  it("goes live when there's no chart or only an unreviewed one", () => {
-    expect(newChartGoesLive({ chord_chart_url: null, chord_chart_pending: false })).toBe(true);
-    expect(newChartGoesLive({ chord_chart_url: "u", chord_chart_pending: true })).toBe(true);
-  });
-  it("waits for review rather than replacing an approved chart", () => {
-    expect(newChartGoesLive({ chord_chart_url: "u", chord_chart_pending: false })).toBe(false);
+describe("chartReportReasonLabel", () => {
+  it("names a reason, and nothing for one it doesn't know", () => {
+    expect(chartReportReasonLabel("paywalled")).toBe("Needs a paid account");
+    expect(chartReportReasonLabel("nope")).toBeNull();
+    expect(chartReportReasonLabel(null)).toBeNull();
   });
 });
 
