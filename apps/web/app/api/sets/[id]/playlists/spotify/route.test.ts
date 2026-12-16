@@ -48,7 +48,7 @@ const NEW_ID = "mockplaylist000000000001";
 const sync = () => POST(new Request("http://localhost/api/sets/set-1/playlists/spotify", { method: "POST" }), { params: Promise.resolve({ id: "set-1" }) });
 const apiCalls = () =>
   mockCalls("spotify")
-    .filter((c) => c.url.startsWith("https://api.spotify.com"))
+    .filter((c) => new URL(c.url).hostname === "api.spotify.com")
     .map((c) => ({ call: `${c.method} ${new URL(c.url).pathname}`, body: JSON.parse(c.body) }));
 
 describe("POST /api/sets/[id]/playlists/spotify", () => {
