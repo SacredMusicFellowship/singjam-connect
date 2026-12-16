@@ -140,21 +140,21 @@ export async function POST(
   let playlistUrl = "";
 
   if (playlistId) {
-    const replaceRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+    const replaceRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ uris: trackUris.slice(0, 100) }),
     });
 
     if (replaceRes.status === 404) {
-      // Playlist was deleted from Spotify; clear stored ID and create a fresh one
+      // Playlist was deleted, or another Spotify account owns it; clear stored ID and create a fresh one
       await admin.from("sets").update({ spotify_playlist_id: null }).eq("id", setId);
       playlistId = null;
     } else if (!replaceRes.ok) {
       return NextResponse.json({ error: "Failed to update Spotify playlist" }, { status: 502 });
     } else {
       for (let i = 100; i < trackUris.length; i += 100) {
-        const addRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+        const addRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items`, {
           method: "POST",
           headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
           body: JSON.stringify({ uris: trackUris.slice(i, i + 100) }),
@@ -166,13 +166,7 @@ export async function POST(
   }
 
   if (!playlistId) {
-    const meRes = await fetch("https://api.spotify.com/v1/me", {
-      headers: { Authorization: `Bearer ${access_token}` },
-    });
-    if (!meRes.ok) return NextResponse.json({ error: "Could not get Spotify user" }, { status: 502 });
-    const { id: spotifyUserId } = await meRes.json();
-
-    const playlistRes = await fetch(`https://api.spotify.com/v1/users/${spotifyUserId}/playlists`, {
+    const playlistRes = await fetch("https://api.spotify.com/v1/me/playlists", {
       method: "POST",
       headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ name: setRes.data.name, description: "Created from SingJam", public: false }),
@@ -184,7 +178,7 @@ export async function POST(
     await admin.from("sets").update({ spotify_playlist_id: playlistId }).eq("id", setId);
 
     for (let i = 0; i < trackUris.length; i += 100) {
-      const addRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+      const addRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items`, {
         method: "POST",
         headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ uris: trackUris.slice(i, i + 100) }),

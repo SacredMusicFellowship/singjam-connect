@@ -34,21 +34,13 @@ export const musicHandlers = [
     await recordCall("spotify", request);
     return HttpResponse.json({ id: params.id, name: "The Paper Moons", genres: ["folk", "americana"] });
   }),
-  http.get("https://api.spotify.com/v1/me", async ({ request }) => {
+  http.post("https://api.spotify.com/v1/me/playlists", async ({ request }) => {
     await recordCall("spotify", request);
-    return HttpResponse.json({ id: "mock-spotify-user", display_name: "SingJam Test" });
+    return HttpResponse.json({ id: "mockplaylist000000000001", external_urls: { spotify: "https://open.spotify.com/playlist/mockplaylist000000000001" } }, { status: 201 });
   }),
-  http.post("https://api.spotify.com/v1/users/:userId/playlists", async ({ request }) => {
+  http.all("https://api.spotify.com/v1/playlists/:id/items", async ({ request }) => {
     await recordCall("spotify", request);
-    return HttpResponse.json({ id: "mockplaylist000000000001", external_urls: { spotify: "https://open.spotify.com/playlist/mockplaylist000000000001" } });
-  }),
-  http.get("https://api.spotify.com/v1/playlists/:id/tracks", async ({ request }) => {
-    await recordCall("spotify", request);
-    return HttpResponse.json({ items: [], next: null, total: 0 });
-  }),
-  http.all("https://api.spotify.com/v1/playlists/:id/:sub?", async ({ request, params }) => {
-    await recordCall("spotify", request);
-    return HttpResponse.json({ id: params.id, snapshot_id: "mock-snapshot" });
+    return HttpResponse.json({ snapshot_id: "mock-snapshot" });
   }),
 
   // Genius
