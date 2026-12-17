@@ -150,7 +150,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
         {members > 0 ? ` · ${members} member${members === 1 ? '' : 's'} know${members === 1 ? 's' : ''} at least one` : ''}
       </Text>
       {entity.notes ? <Text className="text-sm text-slate-600 mt-3">{entity.notes}</Text> : null}
-      {text && text.versions.length > 0 ? <View className="mt-4"><TextWords tabs={wordsTabs(text.versions)} /></View> : null}
+      {text && text.versions.length > 0 ? <View className="mt-4"><TextWords tabs={wordsTabs(text.versions)} headingOutside /></View> : null}
       {entity.readUrl ? (
         <Text className="text-sm font-medium text-amber-700 mt-3" onPress={() => Linking.openURL(entity.readUrl!.href)}>
           Read {entity.name} on {entity.readUrl.site} ↗

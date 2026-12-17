@@ -4,15 +4,17 @@ import { useState } from "react";
 import { stanzasShown, type WordsTab } from "@singjam/core";
 
 // A text's words, a tab for each version. Every line is in the served page;
-// "Show all" only reveals the stanzas past the first few.
-export default function TextWords({ tabs, note }: { tabs: WordsTab[]; note?: React.ReactNode }) {
+// "Show all" only reveals the stanzas past the first few. `headingOutside` puts
+// the heading and tabs above the box, as on a text's page, where the other
+// sections' headings sit above their lists; on a song page each box holds its own.
+export default function TextWords({ tabs, note, headingOutside = false }: { tabs: WordsTab[]; note?: React.ReactNode; headingOutside?: boolean }) {
   const [active, setActive] = useState(0);
   const [all, setAll] = useState(false);
   if (!tabs.length) return null;
   const tab = tabs[Math.min(active, tabs.length - 1)];
   const shown = all ? tab.stanzas.length : stanzasShown(tab.stanzas);
   return (
-    <section aria-labelledby="words-heading" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+    <section aria-labelledby="words-heading" className={headingOutside ? "space-y-2" : "space-y-3 rounded-xl border border-slate-200 bg-white p-5"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="words-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-500">Words</h2>
         {tabs.length > 1 && (
@@ -32,6 +34,7 @@ export default function TextWords({ tabs, note }: { tabs: WordsTab[]; note?: Rea
           </div>
         )}
       </div>
+      <div className={headingOutside ? "space-y-3 rounded-xl border border-slate-200 bg-white p-5" : "space-y-3"}>
       <div role={tabs.length > 1 ? "tabpanel" : undefined} lang={tab.lang} dir={tab.rtl ? "rtl" : "ltr"} className={`space-y-4 text-slate-800 ${tab.rtl ? "text-lg leading-loose" : "text-base leading-relaxed"}`}>
         {tab.stanzas.map((stanza, i) => (
           <p key={i} className={i < shown ? undefined : "hidden"}>
@@ -48,6 +51,7 @@ export default function TextWords({ tabs, note }: { tabs: WordsTab[]; note?: Rea
         {tab.source_url ? <a href={tab.source_url} target="_blank" rel="noopener noreferrer" className="hover:underline">{tab.credit}</a> : tab.credit}
       </p>
       {note && <p className="text-xs text-slate-500">{note}</p>}
+      </div>
     </section>
   );
 }

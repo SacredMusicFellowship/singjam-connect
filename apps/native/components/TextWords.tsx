@@ -3,17 +3,18 @@ import { View, Text, TouchableOpacity, Linking } from 'react-native';
 import { stanzasShown, type WordsTab } from '@singjam/core';
 
 // Web's TextWords: a text's words, a tab for each version, the first verses
-// until "Show all", and where they come from.
-export default function TextWords({ tabs, note }: { tabs: WordsTab[]; note?: ReactNode }) {
+// until "Show all", and where they come from. `headingOutside` puts the heading
+// and tabs above the box, as on a text's page.
+export default function TextWords({ tabs, note, headingOutside = false }: { tabs: WordsTab[]; note?: ReactNode; headingOutside?: boolean }) {
   const [active, setActive] = useState(0);
   const [all, setAll] = useState(false);
   if (!tabs.length) return null;
   const tab = tabs[Math.min(active, tabs.length - 1)];
   const shown = all ? tab.stanzas.length : stanzasShown(tab.stanzas);
   return (
-    <View className="rounded-xl border border-slate-200 bg-white p-4">
-      <View className="flex-row flex-wrap items-center justify-between mb-3" style={{ gap: 8 }}>
-        <Text className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Words</Text>
+    <View className={headingOutside ? '' : 'rounded-xl border border-slate-200 bg-white p-4'}>
+      <View className={`flex-row flex-wrap items-center justify-between ${headingOutside ? 'mb-2' : 'mb-3'}`} style={{ gap: 8 }}>
+        <Text className={`text-xs font-semibold uppercase tracking-wide ${headingOutside ? 'text-slate-500' : 'text-slate-400'}`}>Words</Text>
         {tabs.length > 1 ? (
           <View accessibilityRole="tablist" className="flex-row flex-wrap" style={{ gap: 4 }}>
             {tabs.map((t, i) => (
@@ -30,6 +31,7 @@ export default function TextWords({ tabs, note }: { tabs: WordsTab[]; note?: Rea
           </View>
         ) : null}
       </View>
+      <View className={headingOutside ? 'rounded-xl border border-slate-200 bg-white p-4' : ''}>
       <View style={{ gap: 14 }}>
         {tab.stanzas.slice(0, shown).map((stanza, i) => (
           <Text key={i} className={`text-slate-800 ${tab.rtl ? 'text-lg leading-8' : 'text-base leading-6'}`} style={{ writingDirection: tab.rtl ? 'rtl' : 'ltr', textAlign: tab.rtl ? 'right' : 'left' }}>
@@ -44,6 +46,7 @@ export default function TextWords({ tabs, note }: { tabs: WordsTab[]; note?: Rea
       ) : null}
       <Text className="mt-3 text-xs text-slate-400" onPress={tab.source_url ? () => Linking.openURL(tab.source_url!) : undefined}>{tab.credit}</Text>
       {note ? <Text className="mt-1 text-xs text-slate-500">{note}</Text> : null}
+      </View>
     </View>
   );
 }

@@ -69,7 +69,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
 
       {entity.notes && <p className="max-w-prose text-sm text-slate-600">{entity.notes}</p>}
 
-      {text && <TextWords tabs={wordsTabs(text.versions)} />}
+      {text && <TextWords tabs={wordsTabs(text.versions)} headingOutside />}
 
       {entity.readUrl && (
         <a href={entity.readUrl.href} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-medium text-amber-700 hover:underline">
