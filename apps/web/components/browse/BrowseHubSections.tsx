@@ -17,7 +17,13 @@ export default function BrowseHubSections({ hub: loaded }: { hub: BrowseHub }) {
         <ChipSection title="Traditional songs" chips={hub.traditional} more={{ href: "/people/traditional", label: "All traditional songs" }} />
       )}
       {hub.sections.slice(1).map((s) => <ChipSection key={s.type} title={s.title} chips={s.chips} all={s.all} />)}
-      {hub.scripture.length > 0 && <ChipSection title="Scripture" chips={hub.scripture} />}
+      {hub.scripture.length > 0 && <ChipSection title="Scripture" chips={hub.scripture} more={{ href: "/scripture", label: "See books and chapters" }} />}
+      {hub.textTotal > 0 && (
+        <ChipSection title="Texts" chips={hub.texts} more={{ href: "/texts", label: `See all ${hub.textTotal} texts` }} />
+      )}
+      {hub.tuneTotal > 0 && (
+        <ChipSection title="Tunes" chips={hub.tunes} more={{ href: "/tunes", label: `See all ${hub.tuneTotal} tunes` }} />
+      )}
       {hub.shows.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Stage &amp; screen</h2>

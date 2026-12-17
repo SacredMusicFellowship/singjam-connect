@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadBrowseHub, loadBrowseIndex, loadBrowsePaths, sortBrowseHub } from "./browseHub";
+import { loadBrowseHub, loadBrowseIndex, loadBrowsePaths, loadScriptureIndex, sortBrowseHub } from "./browseHub";
 
 // A minimal stand-in for the Supabase client: each table returns fixed rows.
 function fakeDb(tables: Record<string, unknown[]>, rpc: Record<string, unknown>) {
@@ -107,6 +107,8 @@ describe("sortBrowseHub", () => {
     shows: [{ medium: "film", label: "Film", chips: [{ href: "/s/b", label: "Beta", count: 4 }, { href: "/s/a", label: "Alpha", count: 1 }] }],
     traditional: [{ href: "/c/s", label: "Scottish", count: 9 }, { href: "/c/i", label: "Irish", count: 2 }],
     scripture: [],
+    texts: [{ href: "/t/o", label: "Oseh Shalom", count: 4 }, { href: "/t/a", label: "Adon Olam", count: 2 }], textTotal: 2,
+    tunes: [{ href: "/u/s", label: "Slane", count: 3 }, { href: "/u/a", label: "Ash Grove", count: 2 }], tuneTotal: 2,
   };
   it("keeps the loaded most-songs order", () => {
     expect(sortBrowseHub(hub, "count")).toBe(hub);
@@ -118,6 +120,8 @@ describe("sortBrowseHub", () => {
     expect(az.writers.map((c) => c.label)).toEqual(["Ann", "Zed"]);
     expect(az.shows[0].chips.map((c) => c.label)).toEqual(["Alpha", "Beta"]);
     expect(az.traditional.map((c) => c.label)).toEqual(["Irish", "Scottish"]);
+    expect(az.texts.map((c) => c.label)).toEqual(["Adon Olam", "Oseh Shalom"]);
+    expect(az.tunes.map((c) => c.label)).toEqual(["Ash Grove", "Slane"]);
   });
 });
 
@@ -133,6 +137,61 @@ describe("loadBrowseIndex artists", () => {
     expect(await loadBrowseIndex(db, "artist")).toEqual([
       { href: "/artists/lene-varga", label: "Lene Varga", count: 3 },
       { href: "/artists/tobin-ashe", label: "Tobin Ashe", count: 1 },
+    ]);
+  });
+});
+
+describe("texts and tunes", () => {
+  const db = fakeDb({
+    texts: [
+      { title: "Oseh Shalom", slug: "oseh-shalom", songs: [{ count: 4 }] },
+      { title: "Adon Olam", slug: "adon-olam", songs: [{ count: 1 }] },
+      { title: "Not Sung Yet", slug: "not-sung-yet", songs: [{ count: 0 }] },
+    ],
+    tunes: [
+      { name: "Slane", slug: "slane", songs: [{ count: 2 }] },
+      { name: "Beecher", slug: "beecher", songs: [{ count: 1 }] },
+      { name: null, slug: "tune-1", songs: [{ count: 3 }] },
+    ],
+  }, {});
+
+  it("lists every one with songs A–Z, leaving out tunes with no name", async () => {
+    expect(await loadBrowseIndex(db, "text")).toEqual([
+      { href: "/texts/adon-olam", label: "Adon Olam", count: 1 },
+      { href: "/texts/oseh-shalom", label: "Oseh Shalom", count: 4 },
+    ]);
+    expect((await loadBrowseIndex(db, "tune")).map((c) => c.label)).toEqual(["Beecher", "Slane"]);
+  });
+
+  it("shows the shared ones on the hub, and counts them all", async () => {
+    const hub = await loadBrowseHub(db);
+    expect(hub.texts.map((c) => c.label)).toEqual(["Oseh Shalom"]);
+    expect(hub.textTotal).toBe(2);
+    expect(hub.tunes.map((c) => c.label)).toEqual(["Slane"]);
+    expect(hub.tuneTotal).toBe(2);
+  });
+});
+
+describe("loadScriptureIndex", () => {
+  it("groups books by part of the Bible, with the chapters songs set, each song counted once", async () => {
+    const db = fakeDb({
+      text_sources: [
+        { text_id: "t1", book: "Psalms", chapter_start: 133, chapter_end: null },
+        { text_id: "t1", book: "Psalms", chapter_start: 9, chapter_end: 10 },
+        { text_id: "unsung", book: "Ruth", chapter_start: 1, chapter_end: null },
+      ],
+      songs: [{ id: "s1", text_id: "t1" }, { id: "s2", text_id: "t1" }],
+      song_sources: [
+        { song_id: "s1", book: "Psalms", chapter_start: 133, chapter_end: null },
+        { song_id: "s3", book: "Luke", chapter_start: null, chapter_end: null },
+      ],
+    }, {});
+    expect(await loadScriptureIndex(db)).toEqual([
+      { title: "Hebrew Bible", books: [{
+        chip: { href: "/scripture/psalms", label: "Psalms", count: 2 },
+        chapters: [9, 10, 133].map((c) => ({ href: `/scripture/psalms/${c}`, label: String(c), count: 2 })),
+      }] },
+      { title: "New Testament", books: [{ chip: { href: "/scripture/luke", label: "Luke", count: 1 }, chapters: [] }] },
     ]);
   });
 });

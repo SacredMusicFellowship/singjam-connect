@@ -153,7 +153,7 @@ export async function POST(req: Request) {
     .single();
   // Two songs with one title and no artist or tune can't both be added (songs_title_artist_unique).
   if (songErr?.code === "23505") {
-    return NextResponse.json({ error: "A song with this title is already in our library. Open it, or ask a song editor to name its tune." }, { status: 409 });
+    return NextResponse.json({ error: "A song with this title is already in our library. Open it, or add the recording artist so we can tell yours apart." }, { status: 409 });
   }
   if (songErr || !song) {
     return NextResponse.json({ error: songErr?.message ?? "Failed to create song" }, { status: 500 });
