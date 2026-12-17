@@ -4,9 +4,9 @@ import { useState } from "react";
 import { stanzasShown, type WordsTab } from "@singjam/core";
 
 // A text's words, a tab for each version. Every line is in the served page;
-// "Show all" only reveals the stanzas past the first few. `headingOutside` puts
-// the heading and tabs above the box, as on a text's page, where the other
-// sections' headings sit above their lists; on a song page each box holds its own.
+// "Show all" only reveals the stanzas past the first few. `headingOutside` (a
+// text's page, where the words need no heading) puts the tabs above the box and
+// keeps the heading for screen readers only; on a song page each box holds its own.
 export default function TextWords({ tabs, note, headingOutside = false }: { tabs: WordsTab[]; note?: React.ReactNode; headingOutside?: boolean }) {
   const [active, setActive] = useState(0);
   const [all, setAll] = useState(false);
@@ -15,8 +15,8 @@ export default function TextWords({ tabs, note, headingOutside = false }: { tabs
   const shown = all ? tab.stanzas.length : stanzasShown(tab.stanzas);
   return (
     <section aria-labelledby="words-heading" className={headingOutside ? "space-y-2" : "space-y-3 rounded-xl border border-slate-200 bg-white p-5"}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="words-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-500">Words</h2>
+      <div className={`flex flex-wrap items-center gap-2 ${headingOutside ? (tabs.length > 1 ? "" : "hidden") : "justify-between"}`}>
+        <h2 id="words-heading" className={headingOutside ? "sr-only" : "text-xs font-semibold uppercase tracking-wide text-slate-500"}>Words</h2>
         {tabs.length > 1 && (
           <div role="tablist" aria-label="Words" className="flex flex-wrap gap-1">
             {tabs.map((t, i) => (

@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, Linking } from 'react-native';
 import { stanzasShown, type WordsTab } from '@singjam/core';
 
 // Web's TextWords: a text's words, a tab for each version, the first verses
-// until "Show all", and where they come from. `headingOutside` puts the heading
-// and tabs above the box, as on a text's page.
+// until "Show all", and where they come from. On a text's page
+// (`headingOutside`) the words need no heading, and the tabs sit above the box.
 export default function TextWords({ tabs, note, headingOutside = false }: { tabs: WordsTab[]; note?: ReactNode; headingOutside?: boolean }) {
   const [active, setActive] = useState(0);
   const [all, setAll] = useState(false);
@@ -13,8 +13,8 @@ export default function TextWords({ tabs, note, headingOutside = false }: { tabs
   const shown = all ? tab.stanzas.length : stanzasShown(tab.stanzas);
   return (
     <View className={headingOutside ? '' : 'rounded-xl border border-slate-200 bg-white p-4'}>
-      <View className={`flex-row flex-wrap items-center justify-between ${headingOutside ? 'mb-2' : 'mb-3'}`} style={{ gap: 8 }}>
-        <Text className={`text-xs font-semibold uppercase tracking-wide ${headingOutside ? 'text-slate-500' : 'text-slate-400'}`}>Words</Text>
+      <View className={`flex-row flex-wrap items-center ${headingOutside ? (tabs.length > 1 ? 'mb-2' : 'hidden') : 'justify-between mb-3'}`} style={{ gap: 8 }}>
+        {headingOutside ? null : <Text className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Words</Text>}
         {tabs.length > 1 ? (
           <View accessibilityRole="tablist" className="flex-row flex-wrap" style={{ gap: 4 }}>
             {tabs.map((t, i) => (
