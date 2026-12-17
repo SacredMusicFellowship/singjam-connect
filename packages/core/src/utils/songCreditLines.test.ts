@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SourceRef } from "./scripture";
 import { songCreditLines, songPartOrigin } from "./songCreditLines";
 
 const p = (name: string, slug?: string) => ({ name, slug });
@@ -72,6 +73,24 @@ describe("songCreditLines", () => {
     });
     expect(ownCitation[0].groups[1]).toEqual([{ text: "Kabbalat Shabbat", link: null }]);
   });
+  it("shows both the verse and the place in the service, verse first, wherever each is saved", () => {
+    const job = { book: "Job", chapter_start: 25, verse_start: 2, corpus: "tanakh", relation: "quoted" };
+    const service = { book: null, chapter_start: null, verse_start: null, citation: "Amidah and Kaddish", corpus: "liturgy", relation: "quoted" };
+    const both = [
+      [{ text: "Job 25:2", link: { kind: "scripture", key: "job/25" } }],
+      [{ text: "Amidah and Kaddish", link: { kind: "text", key: "oseh-shalom" } }],
+    ];
+    const words = (own: SourceRef[], fromText: SourceRef[]) => songCreditLines({
+      composers: [], lyricists: [], musicCultures: [], lyricsCultures: [],
+      text: { slug: "oseh-shalom", songs: [{ count: 1 }], text_sources: fromText }, sources: own,
+    });
+    expect(words([], [service, job])).toEqual([{ label: "Words", groups: both }]);
+    expect(words([job], [service])).toEqual([{ label: "Words", groups: both }]);
+    expect(words([service], [job])).toEqual([{ label: "Words", groups: both }]);
+    expect(words([], [service, { ...job, relation: "inspired" }])).toEqual([{ label: "Words", groups: [both[1]] }]);
+    expect(words([{ ...service, citation: "Shabbat, Maariv" }], [service])[0]!.groups).toEqual([[{ text: "Shabbat, Maariv", link: { kind: "text", key: "oseh-shalom" } }]]);
+  });
+
   it("dates the words and the music at their precision", () => {
     const lines = songCreditLines({
       composers: [p("Rowland H. Prichard")], lyricists: [p("Charles Wesley")], musicCultures: [], lyricsCultures: [],
