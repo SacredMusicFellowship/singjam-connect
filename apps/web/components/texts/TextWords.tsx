@@ -34,7 +34,7 @@ export default function TextWords({ tabs, note, headingOutside = false }: { tabs
           </div>
         )}
       </div>
-      <div className={headingOutside ? "space-y-3 rounded-xl border border-slate-200 bg-white p-5" : "space-y-3"}>
+      <div className={headingOutside ? "space-y-3 rounded-2xl border border-zinc-200 p-5" : "space-y-3"}>
       <div role={tabs.length > 1 ? "tabpanel" : undefined} lang={tab.lang} dir={tab.rtl ? "rtl" : "ltr"} className={`space-y-4 text-slate-800 ${tab.rtl ? "text-lg leading-loose" : "text-base leading-relaxed"}`}>
         {tab.stanzas.map((stanza, i) => (
           <p key={i} className={i < shown ? undefined : "hidden"}>

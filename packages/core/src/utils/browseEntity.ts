@@ -187,7 +187,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       kind, name: tune.tune_label, subtitle: null,
       facts: labelled([
         ["Music", [writerFacts(credits, { composer: "", arranger: "arr. ", adapter: "adapted by " })]],
-        ["Origin", [origin.map(tagFact)]],
+        ...originFacts(origin),
         ["Date", dateGroups(formatYear(tune.year, tune.year_precision), tune.published_in)],
         ["Meter", [when(tune.meter)]],
       ]),
@@ -213,7 +213,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       kind, name: text.title, subtitle: null,
       facts: labelled([
         ["Words", [writerFacts(text.text_credits ?? [], { author: "", translator: "trans. ", adapter: "adapted by " })]],
-        ["Origin", [origin.map(tagFact)]],
+        ...originFacts(origin),
         ["Date", [when(formatYear(text.year, text.year_precision))]],
         [sources.length > 1 ? "Sources" : "Source", sources.map((r) => [sourceFact(r)])],
         [languages.length > 1 ? "Languages" : "Language", [languages.map(tagFact)]],
@@ -399,6 +399,15 @@ function dateGroups(year: string | null, publishedIn: string | null | undefined)
 
 const when = (v: string | number | null | undefined): CardCredit[] => (v == null || v === "" ? [] : [{ text: String(v), link: null }]);
 const tagFact = (t: LinkedTag): CardCredit => ({ text: t.name, link: { kind: t.type, key: t.slug } });
+
+// Labelled as on a song page: "Community: Jewish", "Culture: English".
+function originFacts(origin: LinkedTag[]): [string, CardCredit[][]][] {
+  return (["community", "culture"] as const).map((type) => {
+    const tags = origin.filter((t) => t.type === type);
+    const label = type === "community" ? (tags.length > 1 ? "Communities" : "Community") : tags.length > 1 ? "Cultures" : "Culture";
+    return [label, [tags.map(tagFact)]];
+  });
+}
 
 // Where a tune or text comes from leads its facts; other tags stay as chips.
 function splitOrigin(tags: LinkedTag[]) {
