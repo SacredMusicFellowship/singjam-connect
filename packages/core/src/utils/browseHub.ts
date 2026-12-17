@@ -16,6 +16,11 @@ export type BrowseHub = {
   traditional: BrowseChip[];
   // Books of scripture that songs' words set or paraphrase, in canonical order.
   scripture: BrowseChip[];
+  // Words and melodies that more than one song shares.
+  texts: BrowseChip[];
+  textTotal: number;
+  tunes: BrowseChip[];
+  tuneTotal: number;
 };
 
 const SECTIONS: { type: TagType; title: string; topLevelOnly: boolean }[] = [
@@ -33,7 +38,7 @@ const byCount = (a: BrowseChip, b: BrowseChip) => b.count - a.count || (a.label 
 // Everything the /browse hub lists, with song counts (a tag counts what's below
 // it too, via tag_song_counts in migration 206). Only entries with songs appear.
 export async function loadBrowseHub(db: any): Promise<BrowseHub> {
-  const [tags, { data: counts }, people, artists, { data: shows }, { data: tradCounts }, scripture] = await Promise.all([
+  const [tags, { data: counts }, people, artists, { data: shows }, { data: tradCounts }, books, allTexts, allTunes] = await Promise.all([
     fetchAllRows<{ id: string; name: string; slug: string; type: TagType; is_top_level: boolean }>((f, t) =>
       db.from("tags").select("id, name, slug, type, is_top_level").order("id").range(f, t)
     ),
@@ -46,7 +51,9 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
     ),
     db.from("productions").select("name, slug, year, medium, song_productions(count)").order("name").order("id"),
     db.rpc("traditional_culture_counts"),
-    scriptureChips(db),
+    scriptureBooks(db),
+    textChips(db),
+    tuneChips(db),
   ]);
   const songCount = new Map(((counts ?? []) as { tag_id: string; songs: number }[]).map((c) => [c.tag_id, c.songs]));
 
@@ -63,8 +70,7 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
 
   const allWriters = writerChips(people);
   const allArtists = artistChips(artists);
-  const writers = allWriters.filter((c) => c.count > 1).sort(byCount).slice(0, TOP_PEOPLE);
-  const recording = allArtists.filter((c) => c.count > 1).sort(byCount).slice(0, TOP_PEOPLE);
+  const top = (chips: BrowseChip[]) => chips.filter((c) => c.count > 1).sort(byCount).slice(0, TOP_PEOPLE);
   const byMedium = new Map<string, BrowseChip[]>();
   for (const s of (shows ?? []) as any[]) {
     const count = s.song_productions?.[0]?.count ?? 0;
@@ -74,28 +80,36 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
   }
   return {
     sections,
-    writers,
+    writers: top(allWriters),
     writerTotal: allWriters.length,
-    artists: recording,
+    artists: top(allArtists),
     artistTotal: allArtists.length,
     shows: [...byMedium].map(([medium, chips]) => ({ medium, label: SHOW_MEDIUM_LABEL[medium] ?? "Other", chips: chips.sort(byCount) })),
     traditional: ((tradCounts ?? []) as { name: string; slug: string; song_count: number }[])
       .map((c) => ({ href: browsePath("culture", c.slug, { traditional: true }), label: c.name, count: Number(c.song_count) }))
       .sort(byCount),
-    scripture,
+    scripture: books.map((b) => b.chip),
+    texts: top(allTexts),
+    textTotal: allTexts.length,
+    tunes: top(allTunes),
+    tuneTotal: allTunes.length,
   };
 }
 
+type Passage = { book: string | null; chapter_start?: number | null; chapter_end?: number | null };
+
 const CANON = [...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS, ...APOCRYPHA_BOOKS];
 
-// Each book counts its songs once, however many of its passages they set,
-// whether the song sets it itself or through its text.
-async function scriptureChips(db: any): Promise<BrowseChip[]> {
+type ScriptureBook = { chip: BrowseChip; chapters: BrowseChip[] };
+
+// Each book, and each chapter, counts its songs once, however many of its
+// passages they set, whether the song sets it itself or through its text.
+async function scriptureBooks(db: any): Promise<ScriptureBook[]> {
   const [sources, songSources] = await Promise.all([
-    fetchAllRows<{ text_id: string; book: string | null }>((f, t) =>
-      db.from("text_sources").select("text_id, book").not("book", "is", null).order("id").range(f, t)),
-    fetchAllRows<{ song_id: string; book: string | null }>((f, t) =>
-      db.from("song_sources").select("song_id, book").not("book", "is", null).order("id").range(f, t)),
+    fetchAllRows<Passage & { text_id: string }>((f, t) =>
+      db.from("text_sources").select("text_id, book, chapter_start, chapter_end").not("book", "is", null).order("id").range(f, t)),
+    fetchAllRows<Passage & { song_id: string }>((f, t) =>
+      db.from("song_sources").select("song_id, book, chapter_start, chapter_end").not("book", "is", null).order("id").range(f, t)),
   ]);
   const textIds = [...new Set(sources.map((s) => s.text_id))];
   const songs = textIds.length
@@ -104,17 +118,57 @@ async function scriptureChips(db: any): Promise<BrowseChip[]> {
     : [];
   const songsByText = new Map<string, string[]>();
   for (const s of songs) songsByText.set(s.text_id, [...(songsByText.get(s.text_id) ?? []), s.id]);
-  const byBook = new Map<string, Set<string>>();
-  const add = (book: string | null, ids: string[]) => {
-    if (!book || !CANON.includes(book)) return;
-    const set = byBook.get(book) ?? new Set<string>();
-    for (const id of ids) set.add(id);
-    byBook.set(book, set);
+  const byBook = new Map<string, { songs: Set<string>; chapters: Map<number, Set<string>> }>();
+  const add = ({ book, chapter_start: first, chapter_end: last }: Passage, ids: string[]) => {
+    if (!book || !CANON.includes(book) || !ids.length) return;
+    const entry = byBook.get(book) ?? { songs: new Set<string>(), chapters: new Map<number, Set<string>>() };
+    byBook.set(book, entry);
+    for (const id of ids) entry.songs.add(id);
+    if (first == null) return;
+    for (let c = first; c <= (last ?? first); c++) {
+      entry.chapters.set(c, new Set([...(entry.chapters.get(c) ?? []), ...ids]));
+    }
   };
-  for (const s of sources) add(s.book, songsByText.get(s.text_id) ?? []);
-  for (const s of songSources) add(s.book, [s.song_id]);
-  return CANON.filter((b) => (byBook.get(b)?.size ?? 0) > 0)
-    .map((b) => ({ href: browsePath("scripture", scriptureBookSlug(b)), label: b, count: byBook.get(b)!.size }));
+  for (const s of sources) add(s, songsByText.get(s.text_id) ?? []);
+  for (const s of songSources) add(s, [s.song_id]);
+  return CANON.filter((b) => byBook.has(b)).map((book) => {
+    const { songs: ids, chapters } = byBook.get(book)!;
+    return {
+      chip: { href: browsePath("scripture", scriptureBookSlug(book)), label: book, count: ids.size },
+      chapters: [...chapters].sort(([a], [b]) => a - b)
+        .map(([c, set]) => ({ href: browsePath("scripture", `${scriptureBookSlug(book)}/${c}`), label: String(c), count: set.size })),
+    };
+  });
+}
+
+export type ScriptureIndexGroup = { title: string; books: ScriptureBook[] };
+
+// The /scripture index: every book songs set, with its chapters, by part of the Bible.
+export async function loadScriptureIndex(db: any): Promise<ScriptureIndexGroup[]> {
+  const books = await scriptureBooks(db);
+  return [
+    { title: "Hebrew Bible", names: TANAKH_BOOKS },
+    { title: "New Testament", names: NEW_TESTAMENT_BOOKS },
+    { title: "Apocrypha", names: APOCRYPHA_BOOKS },
+  ].map(({ title, names }) => ({ title, books: books.filter((b) => names.includes(b.chip.label)) }))
+    .filter((g) => g.books.length > 0);
+}
+
+type Titled = { slug: string | null; songs: { count: number }[] };
+const titledChips = (kind: "text" | "tune", rows: (Titled & { label: string | null })[]): BrowseChip[] => rows
+  .filter((r) => r.slug && r.label?.trim())
+  .map((r) => ({ href: browsePath(kind, r.slug!), label: r.label!.trim(), count: r.songs[0]?.count ?? 0 }))
+  .filter((c) => c.count > 0);
+
+async function textChips(db: any): Promise<BrowseChip[]> {
+  const rows = await fetchAllRows<Titled & { title: string }>((f, t) => db.from("texts").select("title, slug, songs(count)").order("id").range(f, t));
+  return titledChips("text", rows.map((r) => ({ ...r, label: r.title })));
+}
+
+// A tune nobody has named has no name to list it by.
+async function tuneChips(db: any): Promise<BrowseChip[]> {
+  const rows = await fetchAllRows<Titled & { name: string | null }>((f, t) => db.from("tunes").select("name, slug, songs(count)").order("id").range(f, t));
+  return titledChips("tune", rows.map((r) => ({ ...r, label: r.name })));
 }
 
 type PersonRow = { name: string; slug: string; song_composers: { count: number }[]; song_lyricists: { count: number }[] };
@@ -143,9 +197,19 @@ function artistChips(artists: ArtistRow[]): BrowseChip[] {
     .filter((c) => c.count > 0);
 }
 
-// Every songwriter or recording artist with songs, A–Z: the /people and /artists index pages.
-export async function loadBrowseIndex(db: any, kind: "person" | "artist"): Promise<BrowseChip[]> {
-  const chips = kind === "person"
+export type BrowseIndexKind = "person" | "artist" | "text" | "tune";
+
+export const BROWSE_INDEX: Record<BrowseIndexKind, { title: string; one: string; about?: string }> = {
+  person: { title: "Songwriters", one: "songwriter" },
+  artist: { title: "Recording artists", one: "recording artist" },
+  text: { title: "Texts", one: "text", about: "The words of hymns, prayers and poems. Open one to see every melody it's sung to." },
+  tune: { title: "Tunes", one: "tune", about: "Melodies known by a name of their own, such as hymn tunes. Open one to see every song that uses it." },
+};
+
+// Every songwriter, recording artist, text or named tune with songs, A–Z: the
+// /people, /artists, /texts and /tunes index pages.
+export async function loadBrowseIndex(db: any, kind: BrowseIndexKind): Promise<BrowseChip[]> {
+  const chips = kind === "text" ? await textChips(db) : kind === "tune" ? await tuneChips(db) : kind === "person"
     ? writerChips(await fetchAllRows<PersonRow>((f, t) => db.from("people").select("name, slug, song_composers(count), song_lyricists(count)").order("id").range(f, t)))
     : artistChips(await fetchAllRows<ArtistRow>((f, t) => db.from("artists").select(ARTIST_COLUMNS).order("id").range(f, t)));
   return chips.sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
@@ -164,6 +228,8 @@ export function sortBrowseHub(hub: BrowseHub, order: BrowseHubOrder): BrowseHub 
     artists: az(hub.artists),
     shows: hub.shows.map((g) => ({ ...g, chips: az(g.chips) })),
     traditional: az(hub.traditional),
+    texts: az(hub.texts),
+    tunes: az(hub.tunes),
   };
 }
 

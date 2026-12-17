@@ -10,7 +10,8 @@ import OrderToggle, { COUNT_OR_AZ } from '@/components/OrderToggle';
 
 const TOP_N = 24;
 // Public data, the same for everyone, so one entry serves every account.
-const HUB_CACHE_KEY = '/browse';
+// v2: texts and tunes added.
+const HUB_CACHE_KEY = '/browse?v=2';
 
 // A section's most-used entries, and everything on "Show all" (for genres,
 // occasions and communities that adds the kinds within each) — as on web.
@@ -99,7 +100,13 @@ export default function BrowseHubScreen() {
               </View>
             ))}
             {hub && hub.scripture.length > 0 && (
-              <><Heading title="Scripture" /><ChipCloud chips={hub.scripture} onPress={open} /></>
+              <><Heading title="Scripture" /><ChipCloud chips={hub.scripture} more={{ href: '/scripture', label: 'See books and chapters' }} onPress={open} /></>
+            )}
+            {hub && hub.textTotal > 0 && (
+              <><Heading title="Texts" /><ChipCloud chips={hub.texts} more={{ href: '/texts', label: `See all ${hub.textTotal} texts` }} onPress={open} /></>
+            )}
+            {hub && hub.tuneTotal > 0 && (
+              <><Heading title="Tunes" /><ChipCloud chips={hub.tunes} more={{ href: '/tunes', label: `See all ${hub.tuneTotal} tunes` }} onPress={open} /></>
             )}
             {hub && hub.shows.length > 0 && (
               <>

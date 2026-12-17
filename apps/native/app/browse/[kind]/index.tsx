@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { loadBrowseIndex, type BrowseChip } from '@singjam/core';
+import { BROWSE_INDEX, loadBrowseIndex, type BrowseChip, type BrowseIndexKind } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import ContentContainer from '@/components/ContentContainer';
 import { nativeBrowseHref } from '@/lib/browseLinks';
 
-// Every songwriter or recording artist with songs, A–Z — web's /people and
-// /artists. A search box stands in for web's jump-to-letter row.
+const KINDS: Record<string, BrowseIndexKind> = { people: 'person', artists: 'artist', texts: 'text', tunes: 'tune' };
+
+// Every songwriter, recording artist, text or tune with songs, A–Z — web's
+// /people, /artists, /texts and /tunes. A search box stands in for web's jump-to-letter row.
 export default function BrowseIndexScreen() {
   const { kind: segment } = useLocalSearchParams<{ kind: string }>();
   const router = useRouter();
-  const kind = segment === 'people' ? 'person' : segment === 'artists' ? 'artist' : null;
-  const title = kind === 'person' ? 'Songwriters' : 'Recording artists';
+  const kind = KINDS[segment ?? ''] ?? null;
   const [chips, setChips] = useState<BrowseChip[] | null>(null);
   const [query, setQuery] = useState('');
 
@@ -29,14 +30,16 @@ export default function BrowseIndexScreen() {
   if (!kind) {
     return (<><Stack.Screen options={{ title: 'Not found', headerTintColor: '#d97706' }} /><Text className="text-sm text-slate-500 mt-16 text-center">This page doesn’t exist.</Text></>);
   }
+  const { title, one, about } = BROWSE_INDEX[kind];
   return (
     <>
       <Stack.Screen options={{ title, headerTintColor: '#d97706' }} />
       <ContentContainer>
         <View className="flex-1 bg-slate-50">
+          {about && <Text className="mx-4 mt-3 text-sm text-slate-500">{about}</Text>}
           <TextInput
             className="mx-4 mt-3 mb-2 border border-zinc-200 rounded-xl px-3 py-2 text-zinc-900 bg-white"
-            placeholder={`Find a ${kind === 'person' ? 'songwriter' : 'recording artist'}`}
+            placeholder={`Find a ${one}`}
             placeholderTextColor="#a1a1aa"
             value={query}
             onChangeText={setQuery}

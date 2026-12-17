@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { loadBrowseIndex } from "@singjam/core";
+import { BROWSE_INDEX, loadBrowseIndex, type BrowseIndexKind } from "@singjam/core";
 import { supabaseAnon } from "@/lib/supabase/anon";
 
 const letterOf = (label: string) => {
@@ -7,8 +7,9 @@ const letterOf = (label: string) => {
   return /[A-Z]/.test(c) ? c : "#";
 };
 
-// Every songwriter or recording artist with songs, A–Z by first letter.
-export default async function IndexPage({ kind, title }: { kind: "person" | "artist"; title: string }) {
+// Every songwriter, recording artist, text or tune with songs, A–Z by first letter.
+export default async function IndexPage({ kind }: { kind: BrowseIndexKind }) {
+  const { title, about } = BROWSE_INDEX[kind];
   const chips = await loadBrowseIndex(supabaseAnon(), kind);
   const groups = new Map<string, typeof chips>();
   for (const c of chips) groups.set(letterOf(c.label), [...(groups.get(letterOf(c.label)) ?? []), c]);
@@ -18,6 +19,7 @@ export default async function IndexPage({ kind, title }: { kind: "person" | "art
       <div className="space-y-1">
         <Link href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">Browse</Link>
         <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+        {about && <p className="text-sm text-slate-500">{about}</p>}
         <p className="text-sm text-slate-500">{chips.length} with songs on SingJam. Numbers are songs.</p>
       </div>
       <nav aria-label="Jump to letter" className="flex flex-wrap gap-1">
