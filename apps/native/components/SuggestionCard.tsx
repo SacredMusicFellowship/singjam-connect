@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Pressable, Alert, Linking } from 'react-n
 import type { GestureResponderEvent } from 'react-native';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import CreditText from '@/components/CreditText';
-import { browsePath, productionCredits, songCardCredits, songCardPills, type CardIdentity, type ProductionCredit, type RecordingArtistCredit } from '@singjam/core';
+import { browsePath, productionCredits, songCardCredits, songCardPills, type CardIdentity, type ProductionCredit, type RecordingArtistCredit, type SettingTitle } from '@singjam/core';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
 import RolePill from '@/components/RolePill';
 import MyKeyChip from '@/components/MyKeyChip';
@@ -55,6 +55,8 @@ type Props = {
   onOpenBrowse?: (webPath: string) => void;
   // For a song in My songs: key, Add to set and chart, as on the song screen.
   tools?: MySongTools;
+  // On a text's page: the card leads with what tells this melody apart (settingTitle).
+  setting?: SettingTitle | null;
 };
 
 // Mirrors web's SongCard: title + (songwriters), then how the song is known
@@ -63,7 +65,7 @@ type Props = {
 // YouTube and Spotify players inline; here they open the apps instead, since a
 // WebView per row would hurt list scrolling and Spotify only plays full tracks
 // in its own app. Spacing is tighter than web's so more songs fit a phone.
-function SuggestionCard({ song, onAdd, onView, confidence, context, onOpenBrowse, tools }: Props) {
+function SuggestionCard({ song, onAdd, onView, confidence, context, onOpenBrowse, tools, setting }: Props) {
   const mine = tools?.details.get(song.song_id);
   function handleAddTap(event: GestureResponderEvent) {
     // A new add comes from "I know this song!", so it asks lead or support;
@@ -83,7 +85,7 @@ function SuggestionCard({ song, onAdd, onView, confidence, context, onOpenBrowse
     Linking.openURL(url).catch(() => Alert.alert('Could not open link'));
   }
 
-  const credits = songCardCredits({
+  const credits = setting ? { writers: setting.by, line: setting.line } : songCardCredits({
     title: song.title,
     identity: song.card_identity,
     byline: song.byline,
@@ -102,7 +104,7 @@ function SuggestionCard({ song, onAdd, onView, confidence, context, onOpenBrowse
       <View className="flex-row items-start" style={{ gap: 8 }}>
         <View className="flex-1 min-w-0">
           <Text numberOfLines={3}>
-            <Text className="font-medium text-zinc-900">{song.title}</Text>
+            <Text className="font-medium text-zinc-900">{setting?.heading ?? song.title}</Text>
             {credits.writers.length > 0 ? (
               <Text className="text-zinc-400"> (<CreditText credits={credits.writers} onOpen={onOpenBrowse} />)</Text>
             ) : null}

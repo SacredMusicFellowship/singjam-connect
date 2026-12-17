@@ -6,8 +6,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import CreditLinks from "@/components/CreditLinks";
-import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, type SongMelodies as Melodies } from "@singjam/core";
+import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, wordsTabs, type SongMelodies as Melodies } from "@singjam/core";
 import SongMelodies from "@/components/SongMelodies";
+import TextWords from "@/components/texts/TextWords";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import RepertoireButton from "@/components/RepertoireButton";
 import MySongNotes from "@/components/MySongNotes";
@@ -550,6 +551,19 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
               </div>
             ))}
           </div>
+        );
+      })()}
+
+      {(() => {
+        const text = (song as any).texts;
+        const tabs = wordsTabs(text?.text_versions);
+        if (!tabs.length) return null;
+        const settings = text.songs?.[0]?.count ?? 1;
+        return (
+          <TextWords
+            tabs={tabs}
+            note={<>The words of <Link href={browsePath("text", text.slug)} className="font-medium text-amber-700 hover:underline">{text.title}</Link>{settings > 1 ? `, sung to ${settings} melodies` : ""}. A setting may repeat or leave out some lines.</>}
+          />
         );
       })()}
 

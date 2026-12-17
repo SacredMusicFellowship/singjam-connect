@@ -6,13 +6,13 @@ import { admin } from "./support/supabase";
 const text = scenario.texts[0];
 const tune = scenario.tunes.find((t) => t.name)!;
 
-test("a visitor finds a text from the browse page, and every song that sets it", async ({ page }) => {
+test("a visitor finds a text from the browse page, and every setting of it", async ({ page }) => {
   await openPage(page, "/browse");
   await page.getByRole("link", { name: /^See all \d+ texts?$/ }).click();
   await expect(page).toHaveURL(/\/texts$/);
   await page.getByRole("link", { name: new RegExp(`^${text.title} \\d+$`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: text.title })).toBeVisible();
-  await expect(page.getByRole("main")).toContainText(`${refs.hymnSettings.length} songs`);
+  await expect(page.getByRole("main")).toContainText(`${refs.hymnSettings.length} settings`);
 });
 
 test("a visitor finds a tune by name from the browse page", async ({ page }) => {

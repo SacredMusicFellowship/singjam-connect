@@ -10,6 +10,7 @@ import {
   hymnTuneCredits,
   hymnTuneName,
   properSongTitle,
+  sameComposer,
   samePerson,
   tonalityFromKey,
   trimTrailing,
@@ -359,6 +360,9 @@ export async function enrichSong(
   if (!opts.dryRun) await admin.from("songs").update({ enrichment_started_at: new Date().toISOString() }).eq("id", songId);
   try {
     const filled = await fillSong(admin, songId, s, primary, artist, writers, wanted, opts);
+    if (otherTune && !(s.song_composers ?? []).length && !opts.dryRun)
+      await addTypedComposers(admin, songId, s.title, artist, hintWriters(s.add_hints)).catch((e) =>
+        console.error("[song-enrichment] checking the typed composer failed:", e instanceof Error ? e.message : e));
     // A song with a recording gets its iconic others; one without gets the
     // recordings people know it from.
     const [landmarks, first] = otherTune
@@ -515,6 +519,18 @@ async function fillSong(
     await admin.from("song_sources").insert(sefaria.sources.map((source) => ({ song_id: songId, ...source })));
   if (hymn && tune && usesTuneNames(religion.communities)) await linkTextAndTune(admin, songId, hymn, tune).catch((e) => console.error("[song-enrichment] couldn't link the text and tune:", e instanceof Error ? e.message : e));
   return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
+}
+
+// Another tune's composer is never asked of the models, who'd name the usual
+// tune's. Whoever the person adding it said wrote the music is saved once
+// MusicBrainz or the National Library of Israel credits them with it.
+async function addTypedComposers(admin: SupabaseClient, songId: string, title: string, artist: string | null, typed: string[]) {
+  if (!typed.length) return;
+  const agree = (composers: string[] | undefined) => typed.every((n) => (composers ?? []).some((c) => samePerson(n, c) || sameComposer(n, c)));
+  const mb = await lookUpMusicBrainz(title, artist || typed[0]).catch(() => null);
+  if (!agree(mb?.composers) && !agree((await lookUpNli(title, typed).catch(() => null))?.composers)) return;
+  const people = await idsFor(admin, "people", typed);
+  if (people.length) await admin.from("song_composers").insert(people.map((person_id) => ({ song_id: songId, person_id })));
 }
 
 // A song's sources from Sefaria. A Hebrew or Aramaic prayer (or a song added

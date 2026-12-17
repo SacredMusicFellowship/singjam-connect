@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { mockGetUser, mockBearerGetUser, mockFrom, mockFindOnSpotify, mockTrigger, mockFindExisting, mockFindKnownArtist, mockFindTextTunes, mockSpotifyTrack, mockTagNames } = vi.hoisted(() => ({
+const { mockFindTextSettings, mockSettingWithRecording, mockGetUser, mockBearerGetUser, mockFrom, mockFindOnSpotify, mockTrigger, mockFindExisting, mockFindKnownArtist, mockFindTextTunes, mockSpotifyTrack, mockTagNames } = vi.hoisted(() => ({
   mockTagNames: vi.fn(),
+  mockFindTextSettings: vi.fn(),
+  mockSettingWithRecording: vi.fn(),
   mockFindExisting: vi.fn(),
   mockFindTextTunes: vi.fn(),
   mockSpotifyTrack: vi.fn(),
@@ -16,6 +18,7 @@ const { mockGetUser, mockBearerGetUser, mockFrom, mockFindOnSpotify, mockTrigger
 vi.mock("@/lib/songLookup", () => ({
   findOnSpotify: mockFindOnSpotify, findExistingSong: mockFindExisting, findKnownArtist: mockFindKnownArtist,
   findTextTunes: mockFindTextTunes, spotifyTrack: mockSpotifyTrack,
+  findTextSettings: mockFindTextSettings, settingWithRecording: mockSettingWithRecording,
   resolveArtist: async (db: any, name: string) => (await mockFindKnownArtist(db, name)) ?? { id: null, name },
   findOrCreateArtist: async (db: any, name: string) => {
     const known = await mockFindKnownArtist(db, name);
@@ -24,6 +27,7 @@ vi.mock("@/lib/songLookup", () => ({
     return data?.id ?? null;
   },
 }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/triggerSongEnrichment", () => ({ triggerSongEnrichment: mockTrigger }));
 vi.mock("@singjam/core", async (actual) => ({ ...(await actual<typeof import("@singjam/core")>()), loadAddHintSuggestions: mockTagNames }));
 
@@ -65,6 +69,8 @@ beforeEach(() => {
   mockFindKnownArtist.mockResolvedValue(null);
   mockFindTextTunes.mockResolvedValue(null);
   mockSpotifyTrack.mockResolvedValue(null);
+  mockFindTextSettings.mockResolvedValue(null);
+  mockSettingWithRecording.mockResolvedValue(null);
   mockTagNames.mockImplementation(async (_db: unknown, field: string) => (field === "community" ? ["Jewish", "Sufi"] : ["Irish", "Appalachian"]));
 });
 
@@ -398,6 +404,69 @@ describe("POST /api/songs/submit", () => {
       await POST(req({ title: "Harbour Hymn", confirmed: true, add_anyway: true, new_tune: { recording_url: "spotify:track:4uLU6hMCjMI75M1A2tKUQC" } }));
       expect(inserts.songs).toMatchObject({ display_artist: "Mara Quill", text_id: "x1" });
       expect(inserts.song_recording_artists).toMatchObject([{ spotify_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" }]);
+    });
+  });
+
+  describe("another setting added from a text's page", () => {
+    const TEXT = "8b0b6c51-3c4e-4e8e-9f55-0c2f7d1a2b3c";
+    const settings = { text_id: TEXT, slug: "harbour-psalm", title: "Harbour Psalm", tuneNames: false, tunes: [] };
+    function db() {
+      const inserts: Record<string, any> = {};
+      mockFrom.mockImplementation((table: string) => {
+        const c: any = {};
+        for (const m of ["select", "ilike", "is", "limit", "eq"]) c[m] = vi.fn().mockReturnValue(c);
+        c.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+        c.insert = vi.fn((row: any) => {
+          inserts[table] = row;
+          return { select: () => ({ single: async () => ({ data: table === "songs" ? { id: "s-new", slug: "harbour-psalm-ada-fenn" } : { id: "a1" } }) }) };
+        });
+        return c;
+      });
+      return inserts;
+    }
+    beforeEach(() => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+      mockFindTextSettings.mockResolvedValue(settings);
+    });
+
+    it("adds it to the text under the text's title, named by who sings it, with the composer as a hint", async () => {
+      const inserts = db();
+      const res = await POST(req({
+        title: "anything", text_id: TEXT, confirmed: true, writers_hint: "Ada Fenn", youtube_performer: "Harbour Choir",
+        new_tune: { recording_url: "https://youtu.be/dQw4w9WgXcQ", name: "Not a tune name" },
+      }));
+      expect(res.status).toBe(200);
+      expect(mockFindExisting).not.toHaveBeenCalled();
+      expect(inserts.songs).toMatchObject({ title: "Harbour Psalm", display_artist: "Harbour Choir", text_id: TEXT, tune_id: null, add_hints: { other_tune: true, writers: "Ada Fenn" } });
+      // A text whose melodies don't go by tune names keeps no tune name.
+      expect(inserts.songs.add_hints).not.toHaveProperty("tune");
+    });
+
+    it("opens the setting that already has that recording", async () => {
+      db();
+      mockSettingWithRecording.mockResolvedValue({ id: "s-old", slug: "harbour-psalm-old" });
+      const res = await POST(req({ title: "Harbour Psalm", text_id: TEXT, confirmed: true, new_tune: { recording_url: "https://youtu.be/dQw4w9WgXcQ" } }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ slug: "harbour-psalm-old" });
+    });
+
+    it("asks who sings it when nothing else tells it apart", async () => {
+      mockFrom.mockImplementation((table: string) => {
+        const c: any = {};
+        for (const m of ["select", "ilike", "is", "limit", "eq"]) c[m] = vi.fn().mockReturnValue(c);
+        c.maybeSingle = vi.fn().mockResolvedValue({ data: null });
+        c.insert = vi.fn(() => ({ select: () => ({ single: async () => (table === "songs" ? { data: null, error: { code: "23505", message: "duplicate key" } } : { data: { id: "a1" } }) }) }));
+        return c;
+      });
+      const res = await POST(req({ title: "Harbour Psalm", text_id: TEXT, confirmed: true, new_tune: { recording_url: "https://youtu.be/dQw4w9WgXcQ" } }));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(/who sings it/);
+    });
+
+    it("is a 404 for a text we don't have", async () => {
+      mockFindTextSettings.mockResolvedValue(null);
+      const res = await POST(req({ title: "Harbour Psalm", text_id: TEXT, confirmed: true, new_tune: { recording_url: "https://youtu.be/dQw4w9WgXcQ" } }));
+      expect(res.status).toBe(404);
     });
   });
 

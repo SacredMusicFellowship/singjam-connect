@@ -8,7 +8,7 @@ export default async function TextPage({ params }: { params: Promise<{ slug: str
   const supabase = await getServerSupabase();
   const { data: text } = await supabase
     .from("texts")
-    .select("id, title, first_line, kind, year, year_precision, notes, text_titles(id, title, kind), text_credits(person_id, role, people(name)), text_sources(*), text_tags(tag_id), songs(id, slug, title, tunes(tune_label))")
+    .select("id, title, first_line, kind, year, year_precision, notes, text_titles(id, title, kind), text_credits(person_id, role, people(name)), text_sources(*), text_tags(tag_id), text_versions(id, kind, language, body, license, source, source_url), songs(id, slug, title, tunes(tune_label))")
     .eq("slug", decodeURIComponent(slug))
     .maybeSingle();
   if (!text) notFound();
@@ -25,6 +25,7 @@ export default async function TextPage({ params }: { params: Promise<{ slug: str
       titles={t.text_titles ?? []}
       credits={(t.text_credits ?? []).map((c: any) => ({ person_id: c.person_id, role: c.role, name: c.people?.name ?? "?" }))}
       sources={t.text_sources ?? []}
+      versions={t.text_versions ?? []}
       tagIds={(t.text_tags ?? []).map((x: any) => x.tag_id)}
       tagOptions={tagOptions}
       people={people}

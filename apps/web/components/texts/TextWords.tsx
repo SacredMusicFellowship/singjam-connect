@@ -1,0 +1,53 @@
+"use client";
+
+import { useState } from "react";
+import { stanzasShown, type WordsTab } from "@singjam/core";
+
+// A text's words, a tab for each version. Every line is in the served page;
+// "Show all" only reveals the stanzas past the first few.
+export default function TextWords({ tabs, note }: { tabs: WordsTab[]; note?: React.ReactNode }) {
+  const [active, setActive] = useState(0);
+  const [all, setAll] = useState(false);
+  if (!tabs.length) return null;
+  const tab = tabs[Math.min(active, tabs.length - 1)];
+  const shown = all ? tab.stanzas.length : stanzasShown(tab.stanzas);
+  return (
+    <section aria-labelledby="words-heading" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="words-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-500">Words</h2>
+        {tabs.length > 1 && (
+          <div role="tablist" aria-label="Words" className="flex flex-wrap gap-1">
+            {tabs.map((t, i) => (
+              <button
+                key={`${t.kind}:${t.language}`}
+                type="button"
+                role="tab"
+                aria-selected={i === active}
+                onClick={() => setActive(i)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${i === active ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div role={tabs.length > 1 ? "tabpanel" : undefined} lang={tab.lang} dir={tab.rtl ? "rtl" : "ltr"} className={`space-y-4 text-slate-800 ${tab.rtl ? "text-lg leading-loose" : "text-base leading-relaxed"}`}>
+        {tab.stanzas.map((stanza, i) => (
+          <p key={i} className={i < shown ? undefined : "hidden"}>
+            {stanza.map((line, j) => <span key={j} className="block">{line}</span>)}
+          </p>
+        ))}
+      </div>
+      {shown < tab.stanzas.length && (
+        <button type="button" onClick={() => setAll(true)} className="text-sm font-medium text-amber-700 hover:underline">
+          Show all {tab.stanzas.length} verses
+        </button>
+      )}
+      <p className="text-xs text-slate-400">
+        {tab.source_url ? <a href={tab.source_url} target="_blank" rel="noopener noreferrer" className="hover:underline">{tab.credit}</a> : tab.credit}
+      </p>
+      {note && <p className="text-xs text-slate-500">{note}</p>}
+    </section>
+  );
+}

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistName, isSameArtistSpelling, isSameTitle, sameSong, tidyArtistName, UNKNOWN_RECORDING_ARTIST, youTubeVideoId } from "@singjam/core";
+import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistName, isSameArtistSpelling, isSameTitle, sameSong, tidyArtistName, UNKNOWN_RECORDING_ARTIST, usesTuneNames, youTubeVideoId, type RecordingLink } from "@singjam/core";
 import { getSpotifyToken } from "@/lib/spotify";
 
 const REISSUE_SUFFIX = /\s+-\s+.*(remaster|version|mono|stereo|edit|mix|live).*$|\s*\((?:[^)]*(remaster|version|mono|stereo|edit|mix))[^)]*\)/i;
@@ -137,11 +137,34 @@ export type TextTunes = { text_id: string; tunes: TextTune[] };
 export async function findTextTunes(db: SupabaseClient, songId: string): Promise<TextTunes | null> {
   const { data: song, error } = await db.from("songs").select("text_id").eq("id", songId).maybeSingle();
   if (error) throw error;
-  if (!song?.text_id) return null;
+  return song?.text_id ? tunesOfText(db, song.text_id) : null;
+}
+
+// The same for a text chosen on its own page, with what adding a setting needs to know about it.
+export async function findTextSettings(db: SupabaseClient, textId: string) {
+  const { data: text, error } = await db.from("texts").select("id, slug, title, text_tags(tags(name, type))").eq("id", textId).maybeSingle();
+  if (error) throw error;
+  if (!text) return null;
+  const communities = ((text.text_tags ?? []) as any[]).map((t) => t.tags).filter((t) => t?.type === "community").map((t) => t.name as string);
+  return { ...(await tunesOfText(db, text.id)), slug: text.slug as string, title: text.title as string, tuneNames: usesTuneNames(communities) };
+}
+
+// The song of this text that already has this recording.
+export async function settingWithRecording(db: SupabaseClient, textId: string, link: RecordingLink) {
+  const [column, recording] = link.kind === "youtube" ? ["youtube_url", link.id] : ["spotify_url", link.trackId];
+  const { data, error } = await db.from("songs")
+    .select(column === "youtube_url" ? "id, slug, song_recording_artists!inner(youtube_url)" : "id, slug, song_recording_artists!inner(spotify_url)")
+    .eq("text_id", textId).ilike(`song_recording_artists.${column}`, `%${recording.replace(/[\\%_]/g, "\\$&")}%`).limit(1).maybeSingle();
+  if (error) throw error;
+  const row = data as { id: string; slug: string | null } | null;
+  return row ? { id: row.id, slug: row.slug } : null;
+}
+
+async function tunesOfText(db: SupabaseClient, textId: string): Promise<TextTunes> {
   const { data, error: tunesError } = await db
     .from("songs")
     .select("id, slug, title, display_artist, tune_id, tunes(name), song_composers(people(name)), song_recording_artists(position, artists(name))")
-    .eq("text_id", song.text_id)
+    .eq("text_id", textId)
     .order("id");
   if (tunesError) throw tunesError;
   const { data: origins, error: originsError } = await db.rpc("song_origins", { p_song_ids: (data ?? []).map((s) => s.id) });
@@ -161,7 +184,7 @@ export async function findTextTunes(db: SupabaseClient, songId: string): Promise
       return { id: s.id, slug: s.slug, title: s.title, display_artist: artist === tune ? null : artist, tune_id: s.tune_id, tune };
     })
     .sort((a, b) => (a.tune === null ? 1 : 0) - (b.tune === null ? 1 : 0) || (a.tune ?? "").localeCompare(b.tune ?? ""));
-  return { text_id: song.text_id, tunes };
+  return { text_id: textId, tunes };
 }
 
 export type ExistingSong = { id: string; slug: string | null; title: string; display_artist: string | null; match: "same" | "possible" };

@@ -23,6 +23,7 @@ import {
   knownTuneHint,
   NO_MELODIES,
   type SongMelodies as Melodies,
+  wordsTabs,
   enrichmentInProgress,
   ENRICHMENT_WAIT_MS,
   songCreditLines,
@@ -51,6 +52,7 @@ import { nativeBrowseHref } from '@/lib/browseLinks';
 import CreditText from '@/components/CreditText';
 import { ensureLeadVoice } from '@/lib/leadVoice';
 import SongMelodies from '@/components/SongMelodies';
+import TextWords from '@/components/TextWords';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
 import AddToSetModal from '@/components/AddToSetModal';
 import ContentContainer from '@/components/ContentContainer';
@@ -326,7 +328,7 @@ export default function SongDetailScreen() {
           song_recording_artists(year, position, youtube_url, spotify_url, artists(name, slug)),
           song_productions(productions(name, year, slug)),
           song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
-          texts(slug, year, year_precision, songs(count), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
+          texts(slug, title, year, year_precision, songs(count), text_versions(kind, language, body, license, source, source_url), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
           tunes(name, slug, year, year_precision)
         `)
         .eq('id', songId)
@@ -908,6 +910,21 @@ export default function SongDetailScreen() {
             ))}
           </View>
         ) : null}
+
+        {(() => {
+          const text = song.textRef as any;
+          const tabs = wordsTabs(text?.text_versions);
+          if (!tabs.length) return null;
+          const settings = text.songs?.[0]?.count ?? 1;
+          return (
+            <View className="px-4 py-4 border-b border-slate-100">
+              <TextWords
+                tabs={tabs}
+                note={<>The words of <Text className="font-medium text-amber-700" onPress={() => openBrowse(nativeBrowseHref(browsePath('text', text.slug)))}>{text.title}</Text>{settings > 1 ? `, sung to ${settings} melodies` : ''}. A setting may repeat or leave out some lines.</>}
+              />
+            </View>
+          );
+        })()}
 
         {/* Lyrics card */}
         {(song.first_line || song.hook) ? (

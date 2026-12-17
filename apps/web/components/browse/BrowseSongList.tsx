@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepSettingsTogether } from "@singjam/core";
+import { keepSettingsTogether, settingTitle } from "@singjam/core";
 import type { BrowseSongRow } from "@/lib/browse";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
@@ -16,9 +16,12 @@ import { useUrlParam } from "@/hooks/useUrlParam";
 
 // A browse page's songs with the Song Library's filters, scoped to this page
 // (each row carries its own filter fields).
-export default function BrowseSongList({ songs, roles }: {
+// `settings` (a text's page): each card leads with its melody, and the sort and
+// filters only show once there are enough settings to need them.
+export default function BrowseSongList({ songs, roles, settings = false }: {
   songs: BrowseSongRow[];
   roles: Record<string, string>;
+  settings?: boolean;
 }) {
   const hierarchy = useTagHierarchy();
   const filters = useSongFilters(songs, "popularity", hierarchy);
@@ -41,7 +44,7 @@ export default function BrowseSongList({ songs, roles }: {
 
   return (
     <section className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 px-1">
+      {(!settings || songs.length > 6) && <div className="flex flex-wrap items-center gap-2 px-1">
         <SortDropdown value={sortBy} onChange={setSortBy} align="left" />
         {songs.length > 1 && (
           <FiltersButton count={activeFilterCount} onClick={() => setPanel(filtersOpen ? null : "open")} />
@@ -50,7 +53,7 @@ export default function BrowseSongList({ songs, roles }: {
           <HideMySongsToggle checked={hideMine} onChange={(on) => setMine(on ? "hide" : null)} />
         )}
         {(activeFilterCount > 0 || hideMine) && <span className="text-xs text-zinc-500">{shown.length} of {songs.length}</span>}
-      </div>
+      </div>}
       <ActiveFilterChips filters={filters} />
       {filtersOpen && <FilterPanel filters={filters} hierarchy={hierarchy} />}
 
@@ -82,6 +85,7 @@ export default function BrowseSongList({ songs, roles }: {
               popularity={r.popularity}
               youtubeId={r.youtube_id}
               spotifyTrackId={r.spotify_track_id}
+              setting={settings ? settingTitle(r) : null}
               {...actions.cardProps}
             />
           ))}

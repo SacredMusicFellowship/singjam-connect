@@ -3,6 +3,8 @@ import {
   capitalizeFirst, formatScriptureRef, formatSourceRef, scriptureBookFromSlug, scriptureBookSlug, scriptureKey, scriptureReadUrl,
   songSourceRefs, sortSources, APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, type SourceRef,
 } from "./scripture";
+import { usesTuneNames } from "./songVocabulary";
+import { TEXT_VERSION_COLUMNS, type TextVersion } from "./textVersions";
 import { englishEquivalent } from "./versification";
 import type { BrowseChip } from "./browseHub";
 import { fetchAllRows } from "./fetchAllRows";
@@ -66,7 +68,12 @@ export type BrowseEntity = {
   songIds: string[];
   // How each song relates to a person ("Music", "Words") or show.
   roles: Map<string, string>;
+  // A text's page: its words, other texts from the same chapter of scripture,
+  // and whether its melodies go by tune names (Jewish ones don't).
+  text?: { id: string; versions: TextVersion[]; samePassage: TextLink[]; tuneNames: boolean };
 };
+
+export type TextLink = { slug: string; title: string; passage: string };
 
 // Song cards link writers and artists by name (names are unique), so a person
 // or artist page takes either its slug or the name.
@@ -93,6 +100,22 @@ export async function loadBrowseEntity(db: any, kind: BrowseKind, slug: string, 
     for (const r of [...composed, ...wrote]) tradIds.add(r.song_id);
   }
   return { ...entity, traditionalOnly: true, allSongCount: entity.songIds.length, songIds: entity.songIds.filter((id) => tradIds.has(id)) };
+}
+
+// Other texts that set a chapter this one sets. An echo of scripture ("inspired") doesn't count.
+async function textsFromSamePassage(db: any, textId: string, sources: SourceRef[]): Promise<TextLink[]> {
+  const sets = (r: SourceRef) => !!r.book && r.chapter_start != null && r.relation !== "inspired";
+  const chapters = new Set(sources.filter(sets).map((r) => `${r.book} ${r.chapter_start}`));
+  if (!chapters.size) return [];
+  const books = [...new Set(sources.filter(sets).map((r) => r.book!))];
+  const rows = await fetchAllRows<SourceRef & { text_id: string; texts: { slug: string; title: string } | null }>((f: number, t: number) =>
+    db.from("text_sources").select("id, text_id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, relation, texts(slug, title)").in("book", books).order("id").range(f, t));
+  const found = new Map<string, TextLink>();
+  for (const r of rows) {
+    if (r.text_id === textId || !r.texts || !sets(r) || !chapters.has(`${r.book} ${r.chapter_start}`) || found.has(r.text_id)) continue;
+    found.set(r.text_id, { slug: r.texts.slug, title: r.texts.title, passage: formatScriptureRef(r) });
+  }
+  return [...found.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
 async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<BrowseEntity | null> {
@@ -174,10 +197,13 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   }
   if (kind === "text") {
     const { data: text } = await db.from("texts")
-      .select("id, title, year, year_precision, notes, text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation), text_tags(tags(name, slug, type))")
+      .select(`id, title, year, year_precision, notes, text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
       .eq("slug", slug).maybeSingle();
     if (!text) return null;
-    const songs = await fetchAllRows<{ id: string }>((f: number, t: number) => db.from("songs").select("id").eq("text_id", text.id).order("id").range(f, t));
+    const [songs, samePassage] = await Promise.all([
+      fetchAllRows<{ id: string }>((f: number, t: number) => db.from("songs").select("id").eq("text_id", text.id).order("id").range(f, t)),
+      textsFromSamePassage(db, text.id, text.text_sources ?? []),
+    ]);
     const tags = ((text.text_tags ?? []) as any[]).map((t) => t.tags).filter(Boolean) as LinkedTag[];
     const { origin, rest } = splitOrigin(tags);
     // "English" the culture already says "English" the language.
@@ -194,6 +220,10 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       ]),
       notes: text.notes ?? null, parents: [], children: [], related: rest.filter((t) => t.type !== "language"),
       songIds: songs.map((r) => r.id), roles: new Map(),
+      text: {
+        id: text.id, versions: text.text_versions ?? [], samePassage,
+        tuneNames: usesTuneNames(tags.filter((t) => t.type === "community").map((t) => t.name)),
+      },
     };
   }
   if (kind === "scripture") {

@@ -29,7 +29,7 @@ export function buildMcpServer(db: SupabaseClient, admin: SupabaseClient, userId
         "You can't invite people to jams or message them: give the member the musician's SingJam link instead. " +
         "Only songs already on SingJam can be added: find them with search_songs first. You can't add new songs to SingJam; point the member to the site for that. " +
         "Confirm with the member before removing songs or saying they're not going. " +
-        "SingJam doesn't store lyrics: link to a song's page instead of quoting words. " +
+        "Don't quote a song's words: link to its page instead, which shows them when they're free to share. " +
         "Ids come from the other tools: a jam_id from my_upcoming_jams, upcoming_public_jams or my_jam_invites; a set_id from my_sets, my_upcoming_jams or create_set; a song_id from search_songs, get_set, my_repertoire or another song list. " +
         "To make a set, call create_set, then add_songs_to_set. To suggest a set list for a jam, who_knows_songs_for_jam shows which songs the people going know. " +
         "For exact search_songs filter values, and for counts across the library (how many songs, the most common genres), use song_filter_options or search_songs' total_count rather than paging through every song. " +

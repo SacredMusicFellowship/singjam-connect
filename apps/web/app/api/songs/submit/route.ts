@@ -1,8 +1,9 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
-import { findExistingSong, findKnownArtist, findOrCreateArtist, resolveArtist, findOnSpotify, findTextTunes, spotifyTrack } from "@/lib/songLookup";
+import { findExistingSong, findKnownArtist, findOrCreateArtist, resolveArtist, findOnSpotify, findTextSettings, findTextTunes, settingWithRecording, spotifyTrack } from "@/lib/songLookup";
 import { triggerSongEnrichment } from "@/lib/triggerSongEnrichment";
 import { idsFor, tagIds } from "@/lib/songEnrichment";
 import { parseTagSpecs, parseWriters } from "@/lib/songAddDetails";
@@ -28,6 +29,8 @@ async function setContext(db: ReturnType<typeof admin>, setId: unknown): Promise
 // (kinds and their hints, writers_hint, first_line_hint, and set_id for the set
 // it's being added to), which enrichment uses but never saves as facts on their
 // own. A culture or tradition is kept only when it's one of our tags.
+// text_id (a text's own page) adds another setting of that text: it needs only
+// new_tune's recording link, and says who wrote the music in writers_hint.
 export async function POST(req: Request) {
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
@@ -70,7 +73,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only song editors can set writers, tags or a first line when adding a song" }, { status: 403 });
     }
   }
-  const existing = await findExistingSong(db, [title, body.title.trim()], artist);
+  const setting = typeof body.text_id === "string" && /^[0-9a-f-]{36}$/i.test(body.text_id) ? await findTextSettings(db, body.text_id) : null;
+  if (body.text_id && !setting) return NextResponse.json({ error: "We couldn't find that text." }, { status: 404 });
+  const existing = setting ? null : await findExistingSong(db, [title, body.title.trim()], artist);
   let recordingVideo = confirmedVideo;
   let videoArtist = namedPerformer ?? (body.youtube_official ? artist : null);
   const [context, origin, community] = await Promise.all([
@@ -84,11 +89,15 @@ export async function POST(req: Request) {
   // added only with a recording of it, which is how we know which melody it is.
   // A song with a recording artist and no tune sent is a different song that
   // shares the title (a pop "Hallelujah" beside the hymn), added the usual way.
-  const family = existing && body.add_anyway && (body.new_tune || !artist) ? await findTextTunes(db, existing.id) : null;
-  if (existing && family) {
+  const family = setting ?? (existing && body.add_anyway && (body.new_tune || !artist) ? await findTextTunes(db, existing.id) : null);
+  if (family) {
     const link = parseRecordingLink(body.new_tune?.recording_url);
     if (!link) return NextResponse.json({ error: "Add a link to a recording of this tune, so we know which melody it is." }, { status: 400 });
-    const tuneName = cleanTuneName(body.new_tune?.name);
+    if (setting) {
+      const held = await settingWithRecording(db, setting.text_id, link);
+      if (held) return NextResponse.json({ error: "That recording is already on one of these settings.", ...held }, { status: 409 });
+    }
+    const tuneName = setting && !setting.tuneNames ? null : cleanTuneName(body.new_tune?.name);
     let tuneHint: string | null = null;
     if (tuneName) {
       const { data: tune, error: tuneErr } = await db.from("tunes").select("id").ilike("name", tuneName.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
@@ -99,7 +108,7 @@ export async function POST(req: Request) {
       else tuneHint = tuneName;
     }
     textId = family.text_id;
-    title = existing.title;
+    title = setting?.title ?? existing!.title;
     artist = null;
     spotifyUrl = null;
     releaseYear = null;
@@ -118,6 +127,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "This song is already in our library.", id: existing.id, slug: existing.slug }, { status: 409 });
   }
 
+  let displayArtist = artist;
   const versions = new Map<string, { spotify_url: string | null; youtube_url: string | null }>();
   if (artist) {
     const id = await findOrCreateArtist(db, artist);
@@ -140,19 +150,22 @@ export async function POST(req: Request) {
       const id = performer === artist ? versions.keys().next().value : await findOrCreateArtist(db, performer);
       if (!id) return NextResponse.json({ error: "Could not save the video performer" }, { status: 500 });
       versions.set(id, { spotify_url: versions.get(id)?.spotify_url ?? null, youtube_url: recordingVideo });
+      // With no tune to tell it apart, a setting goes by who performs it.
+      if (setting && !tuneId && performer !== UNKNOWN_RECORDING_ARTIST) displayArtist ??= performer;
     }
   }
 
   const { data: song, error: songErr } = await db
     .from("songs")
     .insert({
-      title, display_artist: artist, first_line: firstLine, submitted_by: user.id, updated_at: new Date().toISOString(), enrichment_started_at: new Date().toISOString(),
+      title, display_artist: displayArtist, first_line: firstLine, submitted_by: user.id, updated_at: new Date().toISOString(), enrichment_started_at: new Date().toISOString(),
       add_hints: hints, text_id: textId, tune_id: tuneId,
     })
     .select("id, slug")
     .single();
   // Two songs with one title and no artist or tune can't both be added (songs_title_artist_unique).
   if (songErr?.code === "23505") {
+    if (setting) return NextResponse.json({ error: "Tell us who sings it, so we can tell this setting from the ones already here." }, { status: 400 });
     return NextResponse.json({ error: "A song with this title is already in our library. Open it, or add the recording artist so we can tell yours apart." }, { status: 409 });
   }
   if (songErr || !song) {
@@ -186,5 +199,6 @@ export async function POST(req: Request) {
   }
 
   await triggerSongEnrichment(song.id, releaseYear);
+  if (setting) revalidatePath(`/texts/${setting.slug}`);
   return NextResponse.json({ id: song.id, slug: song.slug });
 }
