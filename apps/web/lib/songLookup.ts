@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistName, isSameArtistSpelling, isSameTitle, sameSong, tidyArtistName, youTubeVideoId } from "@singjam/core";
+import { closestArtist, fetchAllRows, isNearTitle, isOfficialYouTubeUpload, isSameArtistName, isSameArtistSpelling, isSameTitle, sameSong, tidyArtistName, UNKNOWN_RECORDING_ARTIST, youTubeVideoId } from "@singjam/core";
 import { getSpotifyToken } from "@/lib/spotify";
 
 const REISSUE_SUFFIX = /\s+-\s+.*(remaster|version|mono|stereo|edit|mix|live).*$|\s*\((?:[^)]*(remaster|version|mono|stereo|edit|mix))[^)]*\)/i;
@@ -131,19 +131,35 @@ export type TextTune = { id: string; slug: string | null; title: string; display
 export type TextTunes = { text_id: string; tunes: TextTune[] };
 
 // When the song we found is a text we hold, every song of that text, one per
-// tune, so the person can pick theirs or add the tune they sing it to.
+// tune, so the person can pick theirs or add the tune they sing it to. A song
+// with no tune name goes by who wrote its music ("Nurit Hirsh", "Traditional
+// Jewish (Moroccan)"), and one with no artist line by its first recording.
 export async function findTextTunes(db: SupabaseClient, songId: string): Promise<TextTunes | null> {
   const { data: song, error } = await db.from("songs").select("text_id").eq("id", songId).maybeSingle();
   if (error) throw error;
   if (!song?.text_id) return null;
   const { data, error: tunesError } = await db
     .from("songs")
-    .select("id, slug, title, display_artist, tune_id, tunes(name)")
+    .select("id, slug, title, display_artist, tune_id, tunes(name), song_composers(people(name)), song_recording_artists(position, artists(name))")
     .eq("text_id", song.text_id)
     .order("id");
   if (tunesError) throw tunesError;
+  const { data: origins, error: originsError } = await db.rpc("song_origins", { p_song_ids: (data ?? []).map((s) => s.id) });
+  if (originsError) throw originsError;
+  const originOf = new Map(((origins ?? []) as any[]).map((o) => [o.song_id, o.origin as string | null]));
+  const musicBy = (s: any): string | null => {
+    const names: string[] = (s.song_composers ?? []).map((c: any) => c.people?.name).filter(Boolean).sort();
+    return names.map((n) => (n === "Traditional" && originOf.get(s.id) ? `Traditional ${originOf.get(s.id)}` : n)).join(", ") || null;
+  };
+  const firstRecording = (s: any): string | null =>
+    [...(s.song_recording_artists ?? [])].sort((a: any, b: any) => (a.position ?? 99) - (b.position ?? 99))
+      .map((r: any) => r.artists?.name).find((n: string | undefined) => n && n !== UNKNOWN_RECORDING_ARTIST) ?? null;
   const tunes = ((data ?? []) as any[])
-    .map((s) => ({ id: s.id, slug: s.slug, title: s.title, display_artist: s.display_artist, tune_id: s.tune_id, tune: s.tunes?.name ?? null }))
+    .map((s) => {
+      const tune = s.tunes?.name ?? musicBy(s);
+      const artist = s.display_artist ?? firstRecording(s);
+      return { id: s.id, slug: s.slug, title: s.title, display_artist: artist === tune ? null : artist, tune_id: s.tune_id, tune };
+    })
     .sort((a, b) => (a.tune === null ? 1 : 0) - (b.tune === null ? 1 : 0) || (a.tune ?? "").localeCompare(b.tune ?? ""));
   return { text_id: song.text_id, tunes };
 }

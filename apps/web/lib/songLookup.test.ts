@@ -113,7 +113,17 @@ describe("findTextTunes", () => {
     { id: "s4", slug: "harbour-hymn-3", title: "Harbour Hymn", display_artist: null, tune_id: null, tunes: null, text_id: "x1" },
     { id: "s3", slug: "lone-song", title: "Lone Song", display_artist: "Mara Quill", tune_id: null, tunes: null, text_id: null },
   ];
+  const settings = [
+    { id: "j1", slug: "peace-song", title: "Peace Song", display_artist: null, tune_id: null, tunes: null, text_id: "x2",
+      song_composers: [{ people: { name: "Nessa Calder" } }], song_recording_artists: [{ position: 1, artists: { name: "Second Choir" } }, { position: 0, artists: { name: "Harbour Choir" } }] },
+    { id: "j2", slug: "peace-song-2", title: "Peace Song", display_artist: "Abel Wren", tune_id: null, tunes: null, text_id: "x2",
+      song_composers: [{ people: { name: "Abel Wren" } }], song_recording_artists: [] },
+    { id: "j3", slug: "peace-song-3", title: "Peace Song", display_artist: null, tune_id: null, tunes: null, text_id: "x2",
+      song_composers: [{ people: { name: "Traditional" } }], song_recording_artists: [{ position: 0, artists: { name: "Unknown recording artist" } }] },
+  ];
+  rows.push(...(settings as any[]));
   const db = {
+    rpc: async () => ({ data: [{ song_id: "j3", origin: "Jewish (Moroccan)" }], error: null }),
     from: () => {
       const filters: Record<string, unknown> = {};
       const q: any = {
@@ -131,6 +141,15 @@ describe("findTextTunes", () => {
     const found = await findTextTunes(db, "s1");
     expect(found?.text_id).toBe("x1");
     expect(found?.tunes.map((t) => t.tune)).toEqual(["Beacon", "Westerly", null]);
+  });
+
+  it("names a song with no tune by its composer or tradition, and its first recording", async () => {
+    const found = await findTextTunes(db, "j1");
+    expect(found?.tunes.map((t) => [t.tune, t.display_artist])).toEqual([
+      ["Abel Wren", null],
+      ["Nessa Calder", "Harbour Choir"],
+      ["Traditional Jewish (Moroccan)", null],
+    ]);
   });
 
   it("returns nothing for a song with no text", async () => {

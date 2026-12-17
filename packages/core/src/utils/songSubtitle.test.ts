@@ -266,6 +266,11 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
     expect(songRowText({ ...base, composers: ["Fanny Crosby"], identity: { tune: "X", words: ["Fanny Crosby"], music: ["Fanny Crosby"] } }).writers).toBe("F. Crosby");
   });
 
+  it("credits words and music apart without a tune name", () => {
+    expect(songRowText({ ...base, composers: ["Craig Taubman", "Shlomo Halevi Alkabetz"], identity: { tune: null, words: ["Shlomo Halevi Alkabetz"], music: ["Craig Taubman"] } }).writers)
+      .toBe("Words: S. Halevi Alkabetz · Music: C. Taubman");
+  });
+
   it("credits an ilahi's poet alone even before its maqam is known", () => {
     expect(songRowText({ ...base, composers: ["Yunus Emre", "Dede Efendi"], identity: { poets: ["Yunus Emre"], words: ["Yunus Emre"], music: ["Dede Efendi"] } }).writers).toBe("Yunus Emre");
   });

@@ -206,3 +206,13 @@ export function findTagByName<T extends { name: string; aliases?: readonly strin
   const key = name.trim().toLowerCase();
   return tags.find((t) => t.name.trim().toLowerCase() === key) ?? tags.find((t) => (t.aliases ?? []).some((a) => a.trim().toLowerCase() === key));
 }
+
+export function isJewishCommunity(name: string): boolean {
+  return name === "Jewish" || (TAG_PARENTS.community[name] ?? []).some(isJewishCommunity);
+}
+
+// Jewish songs aren't known by tune names: each melody is a song of its own. A
+// song other faiths also sing (The God of Abraham Praise) keeps its hymn tune.
+export function usesTuneNames(communities: readonly string[]): boolean {
+  return !communities.length || !communities.every(isJewishCommunity);
+}

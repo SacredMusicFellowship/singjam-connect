@@ -164,3 +164,30 @@ test("a member adds another tune of words we already have, with a recording of i
     await admin.from("texts").delete().eq("id", text!.id);
   }
 });
+
+test("a setting with no tune name is offered by its composer and recording", async ({ page, freshMember }) => {
+  const s = freshMember.id.slice(0, 8);
+  const title = `Lantern Prayer ${s}`;
+  const { data: text } = await admin.from("texts").insert({ title, slug: "x", kind: "liturgy" }).select("id").single();
+  const { data: person } = await admin.from("people").insert({ name: `Nessa Calder ${s}` }).select("id").single();
+  const { data: artist } = await admin.from("artists").insert({ name: `Harbour Choir ${s}` }).select("id").single();
+  try {
+    const { data: song } = await admin.from("songs").insert({ title, text_id: text!.id }).select("id").single();
+    await admin.from("song_composers").insert({ song_id: song!.id, person_id: person!.id });
+    await admin.from("song_recording_artists").insert({ song_id: song!.id, artist_id: artist!.id, position: 0 });
+    await openAddForm(page);
+    await page.getByPlaceholder("e.g. Proud Mary").fill(title);
+    const lookUp = page.getByRole("button", { name: "Look up" });
+    const setting = page.getByText(`Nessa Calder ${s} · Harbour Choir ${s}`);
+    await expect(async () => {
+      if (await lookUp.isVisible()) await lookUp.click();
+      await expect(setting).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(page.getByText("Tune not named")).toHaveCount(0);
+  } finally {
+    await admin.from("songs").delete().eq("text_id", text!.id);
+    await admin.from("people").delete().eq("id", person!.id);
+    await admin.from("artists").delete().eq("id", artist!.id);
+    await admin.from("texts").delete().eq("id", text!.id);
+  }
+});

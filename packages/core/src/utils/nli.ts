@@ -1,7 +1,7 @@
 import { hasHebrewScript, hebrewSounds, transliterationKey, transliterationSounds } from "./sefaria";
 import { samePerson } from "./hymnary";
 import type { ModelAnswer } from "./songEnrichmentRules";
-import { SONG_TAG_VOCABULARY, TAG_PARENTS } from "./songVocabulary";
+import { isJewishCommunity, SONG_TAG_VOCABULARY } from "./songVocabulary";
 
 // The National Library of Israel's catalogue (its Open Library search API)
 // holds song sheets, scores and recordings of Jewish and Israeli music, with
@@ -59,8 +59,7 @@ export function nliComposers(records: NliRecord[], title: string): string[] {
 
 const JEWISH_LANGUAGES = ["Hebrew", "Yiddish", "Ladino", "Aramaic"];
 const JEWISH_GENRES = ["Cantorial", "Contemporary Jewish", "Klezmer", "Mizrahi"];
-const isJewish = (name: string): boolean => name === "Jewish" || (TAG_PARENTS.community[name] ?? []).some(isJewish);
-const JEWISH_COMMUNITIES = SONG_TAG_VOCABULARY.community.filter(isJewish);
+const JEWISH_COMMUNITIES = SONG_TAG_VOCABULARY.community.filter(isJewishCommunity);
 
 // The composers worth checking: any a model names, however sure (the library
 // must still credit that exact person), for a song tagged, or placed by either
