@@ -52,3 +52,15 @@ describe("settingTitle", () => {
     expect(settingTitle({ display_artist: null, recording_artists: [{ name: "Unknown recording artist", year: null }] })).toBeNull();
   });
 });
+
+describe("settingTitle with the tune's own credits", () => {
+  it("credits an arranger as the tune's page does", () => {
+    const row = { display_artist: null, recording_artists: [], card_identity: { tune: "Kingsfold", tune_slug: "kingsfold", music: ["Ralph Vaughan Williams", "Traditional"], origin: "English" } };
+    const tuneWriters = { kingsfold: [
+      { text: "Traditional", link: { kind: "person" as const, key: "traditional" } },
+      { lead: "arr. ", text: "Ralph Vaughan Williams", link: { kind: "person" as const, key: "ralph-vaughan-williams" } },
+    ] };
+    expect(settingTitle(row, tuneWriters)?.by.map((c) => `${c.lead ?? ""}${c.text}`)).toEqual(["Traditional English", "arr. Ralph Vaughan Williams"]);
+    expect(settingTitle(row)?.by.map((c) => c.text)).toEqual(["Ralph Vaughan Williams", "Traditional English"]);
+  });
+});

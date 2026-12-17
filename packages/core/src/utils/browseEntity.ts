@@ -70,7 +70,7 @@ export type BrowseEntity = {
   roles: Map<string, string>;
   // A text's page: its words, other texts from the same chapter of scripture,
   // and whether its melodies go by tune names (Jewish ones don't).
-  text?: { id: string; versions: TextVersion[]; samePassage: TextLink[]; tuneNames: boolean };
+  text?: { id: string; versions: TextVersion[]; samePassage: TextLink[]; tuneNames: boolean; tuneWriters: Record<string, CardCredit[]> };
 };
 
 export type TextLink = { slug: string; title: string; passage: string };
@@ -186,7 +186,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     return {
       kind, name: tune.tune_label, subtitle: null,
       facts: labelled([
-        ["Music", [writerFacts(credits, { composer: "", arranger: "arr. ", adapter: "adapted by " })]],
+        ["Music", [writerFacts(credits, TUNE_ROLES)]],
         ...originFacts(origin),
         ["Date", dateGroups(formatYear(tune.year, tune.year_precision), tune.published_in)],
         ["Meter", [when(tune.meter)]],
@@ -201,9 +201,10 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       .eq("slug", slug).maybeSingle();
     if (!text) return null;
     const [songs, samePassage] = await Promise.all([
-      fetchAllRows<{ id: string }>((f: number, t: number) => db.from("songs").select("id").eq("text_id", text.id).order("id").range(f, t)),
+      fetchAllRows<{ id: string; tune_id: string | null }>((f: number, t: number) => db.from("songs").select("id, tune_id").eq("text_id", text.id).order("id").range(f, t)),
       textsFromSamePassage(db, text.id, text.text_sources ?? []),
     ]);
+    const tuneWriters = await tuneWritersOf(db, [...new Set(songs.map((r) => r.tune_id).filter((id): id is string => !!id))]);
     const tags = ((text.text_tags ?? []) as any[]).map((t) => t.tags).filter(Boolean) as LinkedTag[];
     const { origin, rest } = splitOrigin(tags);
     // "English" the culture already says "English" the language.
@@ -222,6 +223,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       songIds: songs.map((r) => r.id), roles: new Map(),
       text: {
         id: text.id, versions: text.text_versions ?? [], samePassage,
+        tuneWriters,
         tuneNames: usesTuneNames(tags.filter((t) => t.type === "community").map((t) => t.name)),
       },
     };
@@ -397,6 +399,7 @@ function dateGroups(year: string | null, publishedIn: string | null | undefined)
   return [when(year), printed];
 }
 
+const TUNE_ROLES = { composer: "", arranger: "arr. ", adapter: "adapted by " };
 const when = (v: string | number | null | undefined): CardCredit[] => (v == null || v === "" ? [] : [{ text: String(v), link: null }]);
 const tagFact = (t: LinkedTag): CardCredit => ({ text: t.name, link: { kind: t.type, key: t.slug } });
 
@@ -421,6 +424,20 @@ function sourceFact(r: SourceRef): CardCredit {
 }
 
 // Writers by role, "Traditional" first: "Traditional, arr. Ralph Vaughan Williams".
+// A tune's writers by its slug, credited as on the tune's page: "Traditional, arr. Ralph Vaughan Williams".
+async function tuneWritersOf(db: any, tuneIds: string[]): Promise<Record<string, CardCredit[]>> {
+  if (!tuneIds.length) return {};
+  const { data, error } = await db.from("tunes").select("slug, tune_label, tune_credits(role, people(name, slug)), tune_tags(tags(name, slug, type))").in("id", tuneIds);
+  if (error) throw error;
+  return Object.fromEntries(((data ?? []) as any[]).map((t) => {
+    // The melody's own origin, not the words': New Britain is American, Amazing Grace's words English.
+    const { origin } = splitOrigin(((t.tune_tags ?? []) as any[]).map((x) => x.tags).filter(Boolean));
+    const from = origin.find((o) => o.type === "culture") ?? origin[0];
+    const writers = writerFacts((t.tune_credits ?? []).filter((c: any) => c.people && c.people.name !== t.tune_label), TUNE_ROLES);
+    return [t.slug, writers.map((c) => (from && c.text.toLowerCase() === "traditional" ? { ...c, text: `Traditional ${from.name}`, link: null } : c))];
+  }));
+}
+
 function writerFacts(credits: any[], prefix: Record<string, string>): CardCredit[] {
   const order = Object.keys(prefix);
   const trad = (c: any) => (c.people.name.toLowerCase() === "traditional" ? 0 : 1);

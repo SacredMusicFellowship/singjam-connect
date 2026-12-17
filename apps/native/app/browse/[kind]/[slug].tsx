@@ -91,6 +91,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
   }, [cards, activeCount, expanded, sortBy, hideMine, myConfidence]);
   const roles = entity?.roles;
   const isText = !!entity?.text;
+  const tuneWriters = entity?.text?.tuneWriters;
   const renderItem = useCallback(({ item }: { item: { song: Suggestion; row: BrowseSongRow } }) => (
     <SuggestionCard
       song={item.song}
@@ -100,9 +101,9 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       onView={viewSong}
       onOpenBrowse={openBrowse}
       tools={tools}
-      setting={isText ? settingTitle(item.row) : null}
+      setting={isText ? settingTitle(item.row, tuneWriters) : null}
     />
-  ), [myConfidence, roles, addSong, viewSong, openBrowse, tools, isText]);
+  ), [myConfidence, roles, addSong, viewSong, openBrowse, tools, isText, tuneWriters]);
 
   if (entity === undefined) {
     return (<><Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} /><ActivityIndicator className="mt-16" color="#d97706" /></>);

@@ -120,7 +120,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
           <Link href="/search" className="font-medium text-amber-600 hover:underline">Browse the Song Library</Link>
         </div>
       ) : (
-        <BrowseSongList songs={songs} roles={Object.fromEntries(entity.roles)} settings={!!text} />
+        <BrowseSongList songs={songs} roles={Object.fromEntries(entity.roles)} settings={!!text} tuneWriters={text?.tuneWriters} />
       )}
 
       {text && <AddSetting textId={text.id} title={entity.name} path={browsePath(kind, entity.slug ?? decoded)} tuneNames={text.tuneNames} />}
