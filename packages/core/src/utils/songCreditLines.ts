@@ -5,7 +5,11 @@ import { songTraditionTag, type SongTagRow } from "./songTags";
 
 export type CreditPerson = { name: string; slug?: string | null };
 export type CreditTextRef = { slug: string; year?: number | null; year_precision?: string | null; songs?: { count: number }[] | null; text_sources?: SourceRef[] | null } | null | undefined;
-export type CreditTune = { name: string | null; slug: string; year?: number | null; year_precision?: string | null } | null | undefined;
+export type CreditTune = {
+  name: string | null; slug: string; year?: number | null; year_precision?: string | null;
+  tune_credits?: { role: string; people: CreditPerson | null }[] | null;
+  tune_tags?: { tags: { name: string; type: string } | null }[] | null;
+} | null | undefined;
 
 // One line of a song page's Songwriters section: "Words & music", "Words" or
 // "Music", then groups of linked parts shown " · " apart (names in a group are
@@ -74,12 +78,29 @@ export function songCreditLines(o: {
   ].filter((g) => g.length);
   const music: CardCredit[][] = [
     tune ? [{ text: tune.name!, link: { kind: "tune" as const, key: tune.slug } }] : [],
-    writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null),
+    tuneWriters(tune, o) ?? writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null),
     yearCredit(o.tune?.year, o.tune?.year_precision),
   ].filter((g) => g.length);
   return [
     ...(words.length ? [{ label: "Words" as const, groups: words }] : []),
     ...(music.length ? [{ label: "Music" as const, groups: music }] : []),
+  ];
+}
+
+// A named tune credits its melody as its own page does, "Traditional English,
+// arr. Ralph Vaughan Williams", with the tune's own origin: a song's composers
+// can't say who arranged it, and the song's origin may be its words'. Null when
+// the tune credits no composer.
+function tuneWriters(tune: CreditTune, o: { musicCultures: string[]; origin?: SongOrigin | null; musicOrigin?: SongOrigin | null }): CardCredit[] | null {
+  const credits = (tune?.tune_credits ?? []).filter((c) => c.people && c.people.name !== tune?.name);
+  const composers = credits.filter((c) => c.role === "composer").map((c) => c.people!);
+  if (!composers.length) return null;
+  const tag = (tune?.tune_tags ?? []).map((t) => t.tags).filter((t) => t && (t.type === "culture" || t.type === "community"))
+    .sort((a, b) => Number(b!.type === "culture") - Number(a!.type === "culture") || a!.name.localeCompare(b!.name))[0];
+  const own: SongOrigin | null = tag ? { text: tag.name, kind: tag.type as SongOrigin["kind"], key: tag.name } : null;
+  return [
+    ...(own ? writers(composers, [], null, own) : writers(composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null)),
+    ...credits.filter((c) => c.role === "arranger").map((c): CardCredit => ({ lead: "arr. ", text: c.people!.name, link: { kind: "person", key: c.people!.slug ?? c.people!.name } })),
   ];
 }
 

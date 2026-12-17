@@ -329,7 +329,7 @@ export default function SongDetailScreen() {
           song_productions(productions(name, year, slug)),
           song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
           texts(slug, title, year, year_precision, songs(count), text_versions(kind, language, body, license, source, source_url), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
-          tunes(name, slug, year, year_precision)
+          tunes(name, slug, year, year_precision, tune_credits(role, people(name, slug)), tune_tags(tags(name, type)))
         `)
         .eq('id', songId)
         .single(),

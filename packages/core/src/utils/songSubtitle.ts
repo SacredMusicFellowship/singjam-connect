@@ -53,6 +53,10 @@ export type CardIdentity = {
   poets?: string[] | null;
   words?: string[] | null;
   music?: string[] | null;
+  // The tune's own culture or community (migration 293), for "Music: Trad. American".
+  music_origin?: string | null;
+  music_origin_kind?: string | null;
+  music_origin_key?: string | null;
 } | null | undefined;
 
 // "Maqam: Hicaz · Usul: Sofyan" (migration 256). A family named in the singular
@@ -153,7 +157,7 @@ export function songCardCredits(o: {
   const writers: CardCredit[] = poets.length
     ? poets.map((name): CardCredit => (name.toLowerCase() === "traditional" ? traditionalCredit("Trad.", origin) : { text: name, link: { kind: "person", key: name } }))
     : words.length && music.length && !sameNames(words, music)
-      ? [...labelled("Words: ", words, "", origin), ...labelled("Music: ", music, " · ", origin)]
+      ? [...labelled("Words: ", words, "", origin), ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
       : [
           ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
           ...named.map(shortCredit),
@@ -203,6 +207,11 @@ function labelled(lead: string, names: string[], sep: string, origin: SongOrigin
       : shortCredit(name);
     return { ...credit, ...(i === 0 ? { lead, ...(sep ? { sep } : {}) } : {}) };
   });
+}
+
+// Where a song's tune comes from, when the tune is tagged with it (migration 293).
+export function musicOrigin(identity: CardIdentity): SongOrigin | null {
+  return songOrigin({ text: identity?.music_origin, kind: identity?.music_origin_kind, key: identity?.music_origin_key });
 }
 
 function sameNames(a: string[], b: string[]): boolean {

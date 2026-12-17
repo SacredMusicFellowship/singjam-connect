@@ -77,18 +77,16 @@ export type SettingTitle = { heading: string; by: CardCredit[]; line: CardCredit
 // On a text's own page every song has the same title, so each card leads with
 // what tells its melody apart: the tune's name, else who wrote the music, else
 // who recorded it. Null when there's nothing to lead with, and the card keeps its title.
-// `tuneWriters` (by tune slug, from the text's page) credits a tune as its own page
-// does, arranger and origin included: a song's composers can't say who arranged
-// it, and the song's origin may be its words'.
 export function settingTitle(row: {
   card_identity?: CardIdentity;
   display_artist: string | null;
   recording_artists: { name: string; year: number | null }[] | null;
-}, tuneWriters?: Record<string, CardCredit[]>): SettingTitle | null {
+}): SettingTitle | null {
   const id = row.card_identity;
   const music = id?.music ?? [];
   const named = music.filter((n) => n.toLowerCase() !== "traditional");
-  const traditional = music.length > named.length ? `Traditional${id?.origin ? ` ${id.origin}` : ""}` : null;
+  const origin = id?.music_origin ?? id?.origin;
+  const traditional = music.length > named.length ? `Traditional${origin ? ` ${origin}` : ""}` : null;
   const recordings = sortRecordingsByYear(row.recording_artists ?? []).filter((r) => r.name !== UNKNOWN_RECORDING_ARTIST);
   const writers: CardCredit[] = [
     ...named.map((name): CardCredit => ({ text: name, link: { kind: "person", key: name } })),
@@ -98,13 +96,8 @@ export function settingTitle(row: {
   if (!heading) return null;
   return {
     heading,
-    by: id?.tune?.trim() ? fromTune(id.tune_slug ? tuneWriters?.[id.tune_slug] : undefined, id.origin) ?? writers : [],
+    by: id?.tune?.trim() ? writers : [],
     line: recordings.filter((r) => r.name !== heading)
       .map((r): CardCredit => ({ text: r.name, ...(r.year ? { suffix: ` (${r.year})` } : {}), link: { kind: "artist", key: r.name } })),
   };
-}
-
-function fromTune(credits: CardCredit[] | undefined, origin: string | null | undefined): CardCredit[] | null {
-  if (!credits?.length) return null;
-  return credits.map((c) => (c.text.toLowerCase() === "traditional" ? { ...c, text: `Traditional${origin ? ` ${origin}` : ""}`, link: null } : c));
 }

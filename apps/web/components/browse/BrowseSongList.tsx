@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepSettingsTogether, settingTitle, type CardCredit } from "@singjam/core";
+import { keepSettingsTogether, settingTitle } from "@singjam/core";
 import type { BrowseSongRow } from "@/lib/browse";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
@@ -18,11 +18,10 @@ import { useUrlParam } from "@/hooks/useUrlParam";
 // (each row carries its own filter fields).
 // `settings` (a text's page): each card leads with its melody, and the sort and
 // filters only show once there are enough settings to need them.
-export default function BrowseSongList({ songs, roles, settings = false, tuneWriters }: {
+export default function BrowseSongList({ songs, roles, settings = false }: {
   songs: BrowseSongRow[];
   roles: Record<string, string>;
   settings?: boolean;
-  tuneWriters?: Record<string, CardCredit[]>;
 }) {
   const hierarchy = useTagHierarchy();
   const filters = useSongFilters(songs, "popularity", hierarchy);
@@ -86,7 +85,7 @@ export default function BrowseSongList({ songs, roles, settings = false, tuneWri
               popularity={r.popularity}
               youtubeId={r.youtube_id}
               spotifyTrackId={r.spotify_track_id}
-              setting={settings ? settingTitle(r, tuneWriters) : null}
+              setting={settings ? settingTitle(r) : null}
               {...actions.cardProps}
             />
           ))}

@@ -135,3 +135,20 @@ describe("songCreditLines", () => {
     expect(songPartOrigin(rows, "lyrics")).toBeNull();
   });
 });
+
+describe("songCreditLines with a tune's own credits", () => {
+  const base = { composers: [{ name: "Traditional" }, { name: "Ralph Vaughan Williams" }], lyricists: [{ name: "Phillips Brooks" }], musicCultures: ["American"], lyricsCultures: ["American"] };
+  const text = (line: { groups: { lead?: string; text: string }[][] }) => line.groups.map((g) => g.map((c) => `${c.lead ?? ""}${c.text}`).join(", ")).join(" · ");
+  it("credits the tune's composer and arranger with the tune's origin", () => {
+    const lines = songCreditLines({ ...base, tune: {
+      name: "Kingsfold", slug: "kingsfold", year: 1906,
+      tune_credits: [{ role: "arranger", people: { name: "Ralph Vaughan Williams", slug: "rvw" } }, { role: "composer", people: { name: "Traditional", slug: "traditional" } }],
+      tune_tags: [{ tags: { name: "English", type: "culture" } }, { tags: { name: "Christian", type: "community" } }],
+    } });
+    expect(text(lines.find((l) => l.label === "Music")!)).toBe("Kingsfold · Traditional English, arr. Ralph Vaughan Williams · 1906");
+  });
+  it("falls back to the song's composers when the tune credits none", () => {
+    const lines = songCreditLines({ ...base, composers: [{ name: "Lewis H. Redner" }], tune: { name: "St. Louis", slug: "st-louis", tune_credits: [], tune_tags: [] } });
+    expect(text(lines.find((l) => l.label === "Music")!)).toBe("St. Louis · Lewis H. Redner");
+  });
+});

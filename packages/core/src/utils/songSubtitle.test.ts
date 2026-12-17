@@ -275,3 +275,11 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
     expect(songRowText({ ...base, composers: ["Yunus Emre", "Dede Efendi"], identity: { poets: ["Yunus Emre"], words: ["Yunus Emre"], music: ["Dede Efendi"] } }).writers).toBe("Yunus Emre");
   });
 });
+
+describe("songCardCredits with a tune's origin", () => {
+  it("names the melody's own tradition, not the words'", () => {
+    const { writers } = songCardCredits({ title: "Amazing Grace", byline: null, displayArtist: null, composers: ["John Newton", "Traditional"], cultures: ["English"], recordingArtists: [],
+      identity: { tune: "New Britain", words: ["John Newton"], music: ["Traditional"], origin: "English", origin_kind: "culture", origin_key: "English", music_origin: "American", music_origin_kind: "culture", music_origin_key: "American" } });
+    expect(writers.map((c) => `${c.lead ?? ""}${c.text}`)).toEqual(["Words: J. Newton", "Music: Trad. American"]);
+  });
+});
