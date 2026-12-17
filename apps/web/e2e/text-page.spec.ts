@@ -17,7 +17,7 @@ test("a visitor reads a text's words in each version, and sees each setting by i
     await admin.from("text_versions").insert([
       { text_id: text.id, kind: "original", language: "he", body: "שָׁלוֹם עַל הַנָּמֵל", license: "public_domain", source: "A harbour siddur" },
       { text_id: text.id, kind: "transliteration", language: "he", body: "Shalom al hanamel\n\nSecond verse", license: "singjam" },
-      { text_id: text.id, kind: "translation", language: "en", body: "Peace upon the harbour", license: "cc0" },
+      { text_id: text.id, kind: "translation", language: "en", body: [1, 2, 3, 4, 5, 6].map((n) => `Peace upon the harbour ${n}\nand on the boats`).join("\n\n"), license: "cc0" },
     ]);
     const { data: song } = await admin.from("songs").insert({ title: `Lantern Psalm ${s}`, text_id: text.id }).select("id").single();
     await admin.from("song_composers").insert({ song_id: song!.id, person_id: person!.id });
@@ -30,7 +30,12 @@ test("a visitor reads a text's words in each version, and sees each setting by i
     await expect(page.getByText("שָׁלוֹם עַל הַנָּמֵל")).toBeVisible();
     await expect(page.getByText("A harbour siddur · Public domain")).toBeVisible();
     await page.getByRole("tab", { name: "English" }).click();
-    await expect(page.getByText("Peace upon the harbour")).toBeVisible();
+    await expect(page.getByText("Peace upon the harbour 1")).toBeVisible();
+    await expect(page.getByText("Peace upon the harbour 6")).toBeHidden();
+    await page.getByRole("button", { name: "Show all 6 verses" }).click();
+    await expect(page.getByText("Peace upon the harbour 6")).toBeVisible();
+    await page.getByRole("button", { name: "Show fewer verses" }).click();
+    await expect(page.getByText("Peace upon the harbour 6")).toBeHidden();
 
     await expect(page.getByRole("main")).toContainText("1 setting");
     await expect(page.getByRole("link", { name: `Lantern Psalm ${s}: Nessa Calder ${s}` }).first()).toBeVisible();

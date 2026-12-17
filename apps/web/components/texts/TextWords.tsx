@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { stanzasShown, type WordsTab } from "@singjam/core";
 
 // A text's words, a tab for each version. Every line is in the served page;
@@ -10,11 +10,18 @@ import { stanzasShown, type WordsTab } from "@singjam/core";
 export default function TextWords({ tabs, note, headingOutside = false }: { tabs: WordsTab[]; note?: React.ReactNode; headingOutside?: boolean }) {
   const [active, setActive] = useState(0);
   const [all, setAll] = useState(false);
+  const ref = useRef<HTMLElement>(null);
   if (!tabs.length) return null;
   const tab = tabs[Math.min(active, tabs.length - 1)];
   const shown = all ? tab.stanzas.length : stanzasShown(tab.stanzas);
+  const folds = stanzasShown(tab.stanzas) < tab.stanzas.length;
+  const toggle = () => {
+    setAll(!all);
+    // Folding from far down the verses would leave the reader below the box.
+    if (all && ref.current && ref.current.getBoundingClientRect().top < 0) ref.current.scrollIntoView({ block: "start" });
+  };
   return (
-    <section aria-labelledby="words-heading" className={headingOutside ? "space-y-2" : "space-y-3 rounded-xl border border-slate-200 bg-white p-5"}>
+    <section ref={ref} aria-labelledby="words-heading" className={headingOutside ? "space-y-2" : "space-y-3 rounded-xl border border-slate-200 bg-white p-5"}>
       <div className={`flex flex-wrap items-center gap-2 ${headingOutside ? (tabs.length > 1 ? "" : "hidden") : "justify-between"}`}>
         <h2 id="words-heading" className={headingOutside ? "sr-only" : "text-xs font-semibold uppercase tracking-wide text-slate-500"}>Words</h2>
         {tabs.length > 1 && (
@@ -35,16 +42,16 @@ export default function TextWords({ tabs, note, headingOutside = false }: { tabs
         )}
       </div>
       <div className={headingOutside ? "space-y-3 rounded-2xl border border-zinc-200 p-5" : "space-y-3"}>
-      <div role={tabs.length > 1 ? "tabpanel" : undefined} lang={tab.lang} dir={tab.rtl ? "rtl" : "ltr"} className={`space-y-4 text-slate-800 ${tab.rtl ? "text-lg leading-loose" : "text-base leading-relaxed"}`}>
+      <div role={tabs.length > 1 ? "tabpanel" : undefined} lang={tab.lang} dir={tab.rtl ? "rtl" : "ltr"} className={`space-y-4 text-slate-800 ${tab.rtl ? "text-base leading-loose" : "text-sm leading-relaxed"}`}>
         {tab.stanzas.map((stanza, i) => (
           <p key={i} className={i < shown ? undefined : "hidden"}>
             {stanza.map((line, j) => <span key={j} className="block">{line}</span>)}
           </p>
         ))}
       </div>
-      {shown < tab.stanzas.length && (
-        <button type="button" onClick={() => setAll(true)} className="text-sm font-medium text-amber-700 hover:underline">
-          Show all {tab.stanzas.length} verses
+      {folds && (
+        <button type="button" onClick={toggle} aria-expanded={all} className="text-sm font-medium text-amber-700 hover:underline">
+          {all ? "Show fewer verses" : `Show all ${tab.stanzas.length} verses`}
         </button>
       )}
       <p className="text-xs text-slate-400">

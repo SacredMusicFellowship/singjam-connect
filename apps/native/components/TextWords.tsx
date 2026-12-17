@@ -34,14 +34,14 @@ export default function TextWords({ tabs, note, headingOutside = false }: { tabs
       <View className={headingOutside ? 'rounded-xl border border-slate-200 bg-white p-4' : ''}>
       <View style={{ gap: 14 }}>
         {tab.stanzas.slice(0, shown).map((stanza, i) => (
-          <Text key={i} className={`text-slate-800 ${tab.rtl ? 'text-lg leading-8' : 'text-base leading-6'}`} style={{ writingDirection: tab.rtl ? 'rtl' : 'ltr', textAlign: tab.rtl ? 'right' : 'left' }}>
+          <Text key={i} className={`text-slate-800 ${tab.rtl ? 'text-base leading-7' : 'text-sm leading-6'}`} style={{ writingDirection: tab.rtl ? 'rtl' : 'ltr', textAlign: tab.rtl ? 'right' : 'left' }}>
             {stanza.join('\n')}
           </Text>
         ))}
       </View>
-      {shown < tab.stanzas.length ? (
-        <TouchableOpacity onPress={() => setAll(true)} className="mt-3">
-          <Text className="text-sm font-medium text-amber-700">Show all {tab.stanzas.length} verses</Text>
+      {stanzasShown(tab.stanzas) < tab.stanzas.length ? (
+        <TouchableOpacity onPress={() => setAll(!all)} className="mt-3" accessibilityState={{ expanded: all }}>
+          <Text className="text-sm font-medium text-amber-700">{all ? 'Show fewer verses' : `Show all ${tab.stanzas.length} verses`}</Text>
         </TouchableOpacity>
       ) : null}
       <Text className="mt-3 text-xs text-slate-400" onPress={tab.source_url ? () => Linking.openURL(tab.source_url!) : undefined}>{tab.credit}</Text>
