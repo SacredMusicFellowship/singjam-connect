@@ -195,7 +195,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
             <View className="flex-row flex-wrap">
               {g.chips.map(c => (
                 <TouchableOpacity key={c.href} onPress={() => router.push(nativeBrowseHref(c.href) as any)} className="px-2.5 py-1 rounded-full border border-slate-200 bg-white mr-1.5 mb-1.5">
-                  <Text className="text-xs text-slate-700">{c.label}<Text className="text-slate-400">{`  ${c.count}`}</Text></Text>
+                  <Text className="text-xs text-slate-700">{c.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>

@@ -110,7 +110,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
               <span className="mr-1 w-full text-xs text-slate-500 sm:w-32">{g.title}</span>
               {g.chips.map((c) => (
                 <Link key={c.href} href={c.href} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:border-amber-300 hover:text-amber-700">
-                  {c.label} <span className="tabular-nums text-slate-400">{c.count}</span>
+                  {c.label}
                 </Link>
               ))}
             </div>
