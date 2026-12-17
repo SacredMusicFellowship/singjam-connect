@@ -158,6 +158,13 @@ describe("reviewEnrichment for a hymn or carol", () => {
     expect(r.agreed).not.toContain("text");
   });
 
+  it("suggests no tune for a Jewish song", () => {
+    const r = reviewEnrichment(carol(), [], { existing: { communities: ["Jewish"] } });
+    expect(r.suggestions.tune).toBeNull();
+    expect(r.agreed).not.toContain("tune");
+    expect(r.suggestions.text?.title).toBeTruthy();
+  });
+
   it("never suggests a tune Hymnary doesn't print the text to", () => {
     const r = reviewEnrichment(carol({ gpt: { composers: hi(["Traditional"]), tune: hi("IRIS") }, claude: { composers: hi(["Traditional"]), tune: hi("IRIS") } }), []);
     expect(r.suggestions.tune).toBeNull();

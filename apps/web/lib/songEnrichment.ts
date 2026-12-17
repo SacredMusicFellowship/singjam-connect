@@ -13,6 +13,7 @@ import {
   samePerson,
   tonalityFromKey,
   trimTrailing,
+  usesTuneNames,
   addHintLines,
   fallbackGenres,
   hintKinds,
@@ -512,7 +513,7 @@ async function fillSong(
     await admin.from("song_alternate_titles").upsert({ song_id: songId, title: sefaria.hebrewTitle }, { onConflict: "song_id,title", ignoreDuplicates: true });
   if (sefaria?.sources.length && !(s.song_sources ?? []).length)
     await admin.from("song_sources").insert(sefaria.sources.map((source) => ({ song_id: songId, ...source })));
-  if (hymn && tune) await linkTextAndTune(admin, songId, hymn, tune).catch((e) => console.error("[song-enrichment] couldn't link the text and tune:", e instanceof Error ? e.message : e));
+  if (hymn && tune && usesTuneNames(religion.communities)) await linkTextAndTune(admin, songId, hymn, tune).catch((e) => console.error("[song-enrichment] couldn't link the text and tune:", e instanceof Error ? e.message : e));
   return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
 }
 

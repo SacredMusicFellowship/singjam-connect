@@ -1,4 +1,4 @@
-import { SONG_CULTURES, SONG_METERS, SONG_TONALITIES, specificTags, type VocabularyTagType } from "./songVocabulary";
+import { SONG_CULTURES, SONG_METERS, SONG_TONALITIES, specificTags, usesTuneNames, type VocabularyTagType } from "./songVocabulary";
 import { sameArtist } from "./landmarkRecordings";
 import { titleCase } from "./songTitleCase";
 import { hymnTuneCredits, pickHymnaryText, tonalityFromKey, samePerson, trimTrailing, type HymnaryText, type HymnaryTune } from "./hymnary";
@@ -534,8 +534,10 @@ export function reviewEnrichment(
   suggestions.text = hymn
     ? { title: hymn.title, first_line: trimTrailing(hymn.firstLine.trim()), authors: hymn.authors, url: hymn.url }
     : null;
-  suggestions.tune = tune ? { name: hymnTuneName(tune.name), ...hymnTuneCredits(tune) } : null;
-  if (chosen) agreed.add("text").add("tune");
+  const tuneNamed = usesTuneNames([...(existing.communities ?? []), ...suggestions.communities]);
+  suggestions.tune = tune && tuneNamed ? { name: hymnTuneName(tune.name), ...hymnTuneCredits(tune) } : null;
+  if (chosen) agreed.add("text");
+  if (chosen && tuneNamed) agreed.add("tune");
   // The hymnal's printed key and the melody's origin, as the fill uses them.
   const tuneCulture = chosen ? hymnTuneCredits(chosen).cultures[0] : undefined;
   if (tuneCulture && !agreed.has("music_culture")) { suggestions.music_culture = tuneCulture; agreed.add("music_culture"); }

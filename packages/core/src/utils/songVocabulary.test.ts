@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findTagByName, SONG_TAG_VOCABULARY, specificTags, TAG_HEADINGS, TAG_PARENTS } from "./songVocabulary";
+import { findTagByName, SONG_TAG_VOCABULARY, specificTags, TAG_HEADINGS, TAG_PARENTS, usesTuneNames } from "./songVocabulary";
 
 describe("specificTags", () => {
   it("drops a parent when its child is chosen", () => {
@@ -63,5 +63,16 @@ describe("findTagByName", () => {
 
   it("finds nothing for an unknown name", () => {
     expect(findTagByName(tags, "Tagalo")).toBeUndefined();
+  });
+});
+
+describe("usesTuneNames", () => {
+  it("is false only for a song of Jewish communities alone", () => {
+    expect(usesTuneNames(["Jewish"])).toBe(false);
+    expect(usesTuneNames(["Moroccan"])).toBe(false);
+    expect(usesTuneNames(["Chabad", "Renewal"])).toBe(false);
+    expect(usesTuneNames(["Christian"])).toBe(true);
+    expect(usesTuneNames(["Christian", "Jewish"])).toBe(true);
+    expect(usesTuneNames([])).toBe(true);
   });
 });
