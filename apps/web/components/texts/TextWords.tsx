@@ -7,7 +7,7 @@ import { stanzasShown, type WordsTab } from "@singjam/core";
 // "Show all" only reveals the stanzas past the first few. `headingOutside` (a
 // text's page, where the words need no heading) puts the tabs above the box and
 // keeps the heading for screen readers only; on a song page each box holds its own.
-export default function TextWords({ tabs, note, headingOutside = false }: { tabs: WordsTab[]; note?: React.ReactNode; headingOutside?: boolean }) {
+export default function TextWords({ tabs, note, links, headingOutside = false }: { tabs: WordsTab[]; note?: React.ReactNode; links?: React.ReactNode; headingOutside?: boolean }) {
   const [active, setActive] = useState(0);
   const [all, setAll] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -54,8 +54,9 @@ export default function TextWords({ tabs, note, headingOutside = false }: { tabs
           {all ? "Show fewer verses" : `Show all ${tab.stanzas.length} verses`}
         </button>
       )}
+      {links}
       <p className="text-xs text-slate-400">
-        {tab.source_url ? <a href={tab.source_url} target="_blank" rel="noopener noreferrer" className="hover:underline">{tab.credit}</a> : tab.credit}
+        {tab.source_url ? <a href={tab.source_url} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-slate-600 hover:underline">{tab.credit}</a> : tab.credit}
       </p>
       {note && <p className="text-xs text-slate-500">{note}</p>}
       </div>

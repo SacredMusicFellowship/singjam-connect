@@ -926,8 +926,8 @@ export default function SongDetailScreen() {
           );
         })()}
 
-        {/* Lyrics card */}
-        {(song.first_line || song.hook) ? (
+        {/* Lyrics card: its opening line and hook are in the words, when they're shown */}
+        {(song.first_line || song.hook) && !wordsTabs((song.textRef as any)?.text_versions).length ? (
           <View className="px-4 py-4 border-b border-slate-100">
             <SectionHeader title="Lyrics" />
             {song.first_line ? (

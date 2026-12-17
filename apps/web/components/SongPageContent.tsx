@@ -346,6 +346,25 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
     musicCultures, lyricsCultures, origin, musicOrigin: songPartOrigin(tagRows, "music"), lyricsOrigin: songPartOrigin(tagRows, "lyrics"), text: (song as any).texts, tune: (song as any).tunes,
     sources: (song as any).song_sources,
   });
+  // Shown words carry the song's opening line and hook, so the Lyrics box gives
+  // way to them and its links move into theirs.
+  const wordsShown = wordsTabs((song as any).texts?.text_versions).length > 0;
+  const lyricsLinks = song.genius_url || song.translation_url ? (
+    <div className="flex flex-wrap gap-2">
+      {song.genius_url && (
+        <a href={song.genius_url} target="_blank" rel="noopener noreferrer"
+          className="inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
+          Full lyrics
+        </a>
+      )}
+      {song.translation_url && (
+        <a href={song.translation_url} target="_blank" rel="noopener noreferrer"
+          className="inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
+          Translation
+        </a>
+      )}
+    </div>
+  ) : null;
   const tagLists = (["genre", "form", "occasion", "community", "theme", "language", "culture"] as const)
     .map((type) => ({
       label: TAG_TYPE_LABELS[type],
@@ -562,12 +581,13 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
         return (
           <TextWords
             tabs={tabs}
+            links={lyricsLinks}
             note={<>The words of <Link href={browsePath("text", text.slug)} className="font-medium text-amber-700 hover:underline">{text.title}</Link>{settings > 1 ? `, sung to ${settings} melodies` : ""}. A setting may repeat or leave out some lines.</>}
           />
         );
       })()}
 
-      {(song.first_line || song.hook || song.genius_url || song.translation_url) && (
+      {!wordsShown && (song.first_line || song.hook || lyricsLinks) && (
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Lyrics</h2>
           {song.first_line && (
@@ -582,18 +602,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
               <em>{song.hook}</em>
             </p>
           )}
-          {song.genius_url && (
-            <a href={song.genius_url} target="_blank" rel="noopener noreferrer"
-              className="inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
-              Full lyrics
-            </a>
-          )}
-          {song.translation_url && (
-            <a href={song.translation_url} target="_blank" rel="noopener noreferrer"
-              className="ml-2 inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
-              Translation
-            </a>
-          )}
+          {lyricsLinks}
         </section>
       )}
 
