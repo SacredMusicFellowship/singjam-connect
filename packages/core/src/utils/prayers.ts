@@ -32,6 +32,20 @@ export function prayerFamily(prayers: Prayer[], id: string): Set<string> {
   return out;
 }
 
+// Prayers in tree order (each under its group), with how deep each sits.
+export function prayerTree(prayers: Prayer[], tradition: Prayer["tradition"]): { prayer: Prayer; depth: number }[] {
+  const out: { prayer: Prayer; depth: number }[] = [];
+  const byOrder = (a: Prayer, b: Prayer) => a.sort - b.sort || a.name.localeCompare(b.name);
+  const walk = (parent: string | null, depth: number) => {
+    for (const p of prayers.filter((x) => x.tradition === tradition && x.parent_id === parent).sort(byOrder)) {
+      out.push({ prayer: p, depth });
+      walk(p.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return out;
+}
+
 // Each song that sets a prayer, with the prayer and how its words use it: the
 // song's own sources, or the sources of the text it sets.
 async function prayerSongs(db: any, prayerIds: string[]): Promise<{ song_id: string; prayer_id: string; relation: string | null }[]> {

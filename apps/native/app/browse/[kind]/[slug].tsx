@@ -20,6 +20,7 @@ import CreditText from '@/components/CreditText';
 import { useMySongTools } from '@/lib/useMySongTools';
 import TextWords from '@/components/TextWords';
 import AddSetting from '@/components/AddSetting';
+import AddWords from '@/components/AddWords';
 import EditCatalogButton from '@/components/EditCatalogButton';
 
 type SortBy = SongSortBy;
@@ -138,7 +139,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       </TouchableOpacity>
       <View className="mt-1 flex-row flex-wrap items-center" style={{ gap: 12 }}>
         <Text className="text-2xl font-semibold text-slate-900">{entity.name}</Text>
-        {kind === 'text' || kind === 'tune' ? <EditCatalogButton path={`/song-editor/${kind}s/${entity.slug ?? slug}`} /> : null}
+        {kind === 'text' || kind === 'tune' || kind === 'prayer' ? <EditCatalogButton path={`/song-editor/${kind}s/${entity.slug ?? slug}`} /> : null}
       </View>
       {entity.subtitle ? <Text className="text-base text-slate-500">{entity.subtitle}</Text> : null}
       {entity.facts && entity.facts.length > 0 ? (
@@ -221,7 +222,8 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       <View className="h-2" />
     </View>
   );
-  const addSetting = text ? <AddSetting textId={text.id} title={entity.name} tuneNames={text.tuneNames} /> : null;
+  const addSetting = text ? <AddSetting textId={text.id} title={entity.name} tuneNames={text.tuneNames} />
+    : entity.tune ? <AddWords tuneId={entity.tune.id} tune={entity.name} /> : null;
   const footer = related.length > 0 ? (
     <View className="pb-12">
       {addSetting}

@@ -8,6 +8,7 @@ import CreditLinks from "@/components/CreditLinks";
 import EditCatalogLink from "@/components/browse/EditCatalogLink";
 import TextWords from "@/components/texts/TextWords";
 import AddSetting from "@/components/texts/AddSetting";
+import AddWords from "@/components/tunes/AddWords";
 
 function TagLinks({ label, tags }: { label: string; tags: LinkedTag[] }) {
   if (tags.length === 0) return null;
@@ -49,7 +50,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
         </Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-2xl font-semibold text-slate-900 text-balance">{entity.name}</h1>
-          {(kind === "text" || kind === "tune") && <EditCatalogLink href={`/song-editor/${kind}s/${entity.slug ?? decoded}`} />}
+          {(kind === "text" || kind === "tune" || kind === "prayer") && <EditCatalogLink href={`/song-editor/${kind}s/${entity.slug ?? decoded}`} />}
         </div>
         {entity.subtitle && <p className="text-base text-slate-500">{entity.subtitle}</p>}
         {entity.facts && entity.facts.length > 0 && (
@@ -130,6 +131,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
       )}
 
       {text && <AddSetting textId={text.id} title={entity.name} path={browsePath(kind, entity.slug ?? decoded)} tuneNames={text.tuneNames} />}
+      {entity.tune && <AddWords tuneId={entity.tune.id} tune={entity.name} path={browsePath(kind, entity.slug ?? decoded)} />}
 
       {related.length > 0 && (
         <section className="space-y-3">

@@ -72,4 +72,35 @@ test.describe("as a song editor", () => {
       await admin.from("people").delete().eq("id", person!.id);
     }
   });
+
+  test("a song editor adds a prayer to a group, describes it, and reaches its editor from its page", async ({ page }) => {
+    const name = `Evening Canticle ${randomUUID().slice(0, 8)}`;
+    try {
+      await openPage(page, "/song-editor/prayers");
+      await (await hydrated(page.getByLabel("Name"))).fill(name);
+      await page.getByLabel("Tradition").selectOption("christian");
+      await page.getByLabel("Part of").selectOption({ label: "Canticles" });
+      await page.getByRole("button", { name: "New prayer" }).click();
+
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await page.getByLabel("About it (shown on its page)").fill("Sung at the close of evening prayer.");
+      await page.getByRole("button", { name: "Save details" }).click();
+      await expect(page.getByText("Saved")).toBeVisible();
+
+      const { data } = await admin.from("prayers").select("slug, tradition, notes, parent:parent_id(slug)").eq("name", name).single();
+      expect(data).toMatchObject({ tradition: "christian", notes: "Sung at the close of evening prayer.", parent: { slug: "canticles" } });
+
+      await openPage(page, `/prayers/${data!.slug}`);
+      await expect(page.getByText("Sung at the close of evening prayer.")).toBeVisible();
+      await (await hydrated(page.getByRole("link", { name: "Edit", exact: true }))).click();
+      await expect(page).toHaveURL(`/song-editor/prayers/${data!.slug}`);
+
+      page.once("dialog", (d) => d.accept());
+      await page.getByRole("button", { name: "Delete this prayer" }).click();
+      await expect(page).toHaveURL("/song-editor/prayers");
+      await expect.poll(async () => (await admin.from("prayers").select("id").eq("name", name)).data?.length).toBe(0);
+    } finally {
+      await admin.from("prayers").delete().eq("name", name);
+    }
+  });
 });

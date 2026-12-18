@@ -74,6 +74,8 @@ export type BrowseEntity = {
   // A text's page: its words, other texts from the same chapter of scripture,
   // and whether its melodies go by tune names (Jewish ones don't).
   text?: { id: string; versions: TextVersion[]; samePassage: TextLink[]; tuneNames: boolean };
+  // A tune's page, which takes other words sung to it.
+  tune?: { id: string };
 };
 
 export type TextLink = { slug: string; title: string; passage: string };
@@ -197,7 +199,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
         ["Meter", [when(tune.meter)]],
       ]),
       notes: tune.notes ?? null, parents: [], children: [], related: rest,
-      songIds: songs.map((r) => r.id), roles: new Map(),
+      songIds: songs.map((r) => r.id), roles: new Map(), tune: { id: tune.id },
     };
   }
   if (kind === "text") {

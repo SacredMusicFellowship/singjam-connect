@@ -470,6 +470,57 @@ describe("POST /api/songs/submit", () => {
     });
   });
 
+  describe("other words added from a tune's page", () => {
+    const TUNE = "4f1c2a8e-7b3d-4c6e-9a1f-2d3e4f5a6b7c";
+    const tune = { id: TUNE, slug: "fernhollow", name: "Fernhollow", tune_credits: [{ role: "composer", person_id: "p-pell" }, { role: "arranger", person_id: "p-arr" }] };
+    function db({ found = tune, same = null }: { found?: any; same?: any } = {}) {
+      const inserts: Record<string, any> = {};
+      mockFrom.mockImplementation((table: string) => {
+        const c: any = {};
+        for (const m of ["select", "ilike", "is", "limit", "eq"]) c[m] = vi.fn().mockReturnValue(c);
+        c.maybeSingle = vi.fn().mockResolvedValue({ data: table === "tunes" ? found : table === "songs" ? same : null, error: null });
+        c.insert = vi.fn((row: any) => {
+          inserts[table] = row;
+          return { select: () => ({ single: async () => ({ data: table === "songs" ? { id: "s-new", slug: "evening-lantern" } : { id: "a1" } }) }) };
+        });
+        return c;
+      });
+      return inserts;
+    }
+    beforeEach(() => mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } }));
+
+    it("adds the words on the tune, credits the tune's composer, and asks enrichment only for who wrote the words", async () => {
+      const inserts = db();
+      const res = await POST(req({ title: "Evening Lantern", tune_id: TUNE, confirmed: true, writers_hint: "Ada Fenn" }));
+      expect(res.status).toBe(200);
+      expect(mockFindExisting).not.toHaveBeenCalled();
+      expect(inserts.songs).toMatchObject({ title: "Evening Lantern", display_artist: null, text_id: null, tune_id: TUNE, add_hints: { other_words: true, tune: "Fernhollow", writers: "Ada Fenn" } });
+      expect(inserts.song_composers).toEqual([{ song_id: "s-new", person_id: "p-pell" }]);
+      expect(inserts.song_recording_artists).toBeUndefined();
+    });
+
+    it("keeps a recording linked with them", async () => {
+      const inserts = db();
+      const res = await POST(req({ title: "Evening Lantern", tune_id: TUNE, confirmed: true, recording_url: "https://youtu.be/dQw4w9WgXcQ", youtube_performer: "Harbour Choir" }));
+      expect(res.status).toBe(200);
+      expect(inserts.song_recording_artists).toEqual([expect.objectContaining({ youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })]);
+    });
+
+    it("opens the song when these words are already sung to the tune", async () => {
+      db({ same: { id: "s-old", slug: "evening-lantern-old" } });
+      const res = await POST(req({ title: "Evening Lantern", tune_id: TUNE, confirmed: true }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ slug: "evening-lantern-old" });
+    });
+
+    it("refuses a link that isn't a recording, and is a 404 for a tune we don't have", async () => {
+      db();
+      expect((await POST(req({ title: "Evening Lantern", tune_id: TUNE, confirmed: true, recording_url: "not a link" }))).status).toBe(400);
+      db({ found: null });
+      expect((await POST(req({ title: "Evening Lantern", tune_id: TUNE, confirmed: true }))).status).toBe(404);
+    });
+  });
+
   it("answers 409, not 500, when the title is already taken by a song with no artist or tune", async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     mockFrom.mockImplementation(() => {
