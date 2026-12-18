@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bylineCredits, cardRowText, songCardCredits, songCardIdentity, songOrigin, songRowText, traditionalCredit, songSubtitle, songSubtitleText } from "./songSubtitle";
+import { bylineCredits, cardContextShown, cardRowText, songCardCredits, songCardIdentity, songOrigin, songRowText, traditionalCredit, songSubtitle, songSubtitleText } from "./songSubtitle";
 
 describe("songSubtitle", () => {
   it("names the show when the song is from one", () => {
@@ -281,5 +281,16 @@ describe("songCardCredits with a tune's origin", () => {
     const { writers } = songCardCredits({ title: "Amazing Grace", byline: null, displayArtist: null, composers: ["John Newton", "Traditional"], cultures: ["English"], recordingArtists: [],
       identity: { tune: "New Britain", words: ["John Newton"], music: ["Traditional"], origin: "English", origin_kind: "culture", origin_key: "English", music_origin: "American", music_origin_kind: "culture", music_origin_key: "American" } });
     expect(writers.map((c) => `${c.lead ?? ""}${c.text}`)).toEqual(["Words: J. Newton", "Music: Trad. American"]);
+  });
+});
+
+describe("cardContextShown", () => {
+  const labelled = [{ lead: "Words: ", text: "H. Bonar", link: null }, { lead: "Music: ", text: "J. B. Dykes", link: null }];
+  it("drops a writer's role the card's credits already name", () => {
+    expect(cardContextShown("Music", labelled)).toBeNull();
+  });
+  it("keeps it when the credits don't say who wrote what, and keeps other context", () => {
+    expect(cardContextShown("Words", [{ text: "H. Bonar", link: null }])).toBe("Words");
+    expect(cardContextShown("Harbour Choir · 1972", labelled)).toBe("Harbour Choir · 1972");
   });
 });

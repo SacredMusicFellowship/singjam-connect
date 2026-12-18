@@ -209,6 +209,14 @@ function labelled(lead: string, names: string[], sep: string, origin: SongOrigin
   });
 }
 
+// A songwriter's page says what each song's writer wrote ("Words"), unless the
+// card's credits already say it ("Words: H. Bonar · Music: J. B. Dykes").
+export function cardContextShown(context: string | null | undefined, writers: CardCredit[]): string | null {
+  if (!context) return null;
+  const roles = ["Words", "Music", "Music & words"];
+  return roles.includes(context) && writers.some((c) => c.lead === "Words: " || c.lead === "Music: ") ? null : context;
+}
+
 // Where a song's tune comes from, when the tune is tagged with it (migration 293).
 export function musicOrigin(identity: CardIdentity): SongOrigin | null {
   return songOrigin({ text: identity?.music_origin, kind: identity?.music_origin_kind, key: identity?.music_origin_key });

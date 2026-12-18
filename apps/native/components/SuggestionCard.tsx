@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Pressable, Alert, Linking } from 'react-n
 import type { GestureResponderEvent } from 'react-native';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import CreditText from '@/components/CreditText';
-import { browsePath, productionCredits, songCardCredits, songCardPills, type CardIdentity, type ProductionCredit, type RecordingArtistCredit } from '@singjam/core';
+import { browsePath, cardContextShown, productionCredits, songCardCredits, songCardPills, type CardIdentity, type ProductionCredit, type RecordingArtistCredit } from '@singjam/core';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
 import RolePill from '@/components/RolePill';
 import MyKeyChip from '@/components/MyKeyChip';
@@ -124,7 +124,7 @@ function SuggestionCard({ song, onAdd, onView, confidence, context, onOpenBrowse
           ) : credits.line.length > 0 ? (
             <Text className="text-sm text-zinc-500"><CreditText credits={credits.line} onOpen={onOpenBrowse} /></Text>
           ) : null}
-          {context ? <Text className="text-xs text-zinc-500">{context}</Text> : null}
+          {cardContextShown(context, credits.writers) ? <Text className="text-xs text-zinc-500">{context}</Text> : null}
         </View>
 
         <View className="shrink-0 flex-row items-center">
