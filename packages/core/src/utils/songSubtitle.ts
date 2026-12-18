@@ -156,7 +156,7 @@ export function songCardCredits(o: {
   const music = o.identity?.music ?? [];
   const writers: CardCredit[] = poets.length
     ? poets.map((name): CardCredit => (name.toLowerCase() === "traditional" ? traditionalCredit("Trad.", origin) : { text: name, link: { kind: "person", key: name } }))
-    : words.length && music.length && !sameNames(words, music)
+    : words.length && music.length && !words.some((n) => music.includes(n))
       ? [...labelled("Words: ", words, "", origin), ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
       : [
           ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
@@ -196,7 +196,7 @@ function shortCredit(name: string): CardCredit {
   return { text: w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : name, link: { kind: "person", key: name } };
 }
 
-// A tune's writers apart from its words' (song_cards sends both for a song with a named tune):
+// Words and music apart when no one wrote both (song_cards sends both for every song):
 // "Words: C. Wesley · Music: R. Prichard", so the tune's composer doesn't read as a co-author of the text.
 // A traditional side names its tradition, "Music: Trad. Irish", so the middle dot still only
 // separates the words from the music.
@@ -220,10 +220,6 @@ export function cardContextShown(context: string | null | undefined, writers: Ca
 // Where a song's tune comes from, when the tune is tagged with it (migration 293).
 export function musicOrigin(identity: CardIdentity): SongOrigin | null {
   return songOrigin({ text: identity?.music_origin, kind: identity?.music_origin_kind, key: identity?.music_origin_key });
-}
-
-function sameNames(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((n) => b.includes(n));
 }
 
 // A compact row's text (My songs, a set's Add songs lists): the card's credits

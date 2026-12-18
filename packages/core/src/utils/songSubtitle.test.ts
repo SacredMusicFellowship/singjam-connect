@@ -266,7 +266,12 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
     expect(songRowText({ ...base, composers: ["Fanny Crosby"], identity: { tune: "X", words: ["Fanny Crosby"], music: ["Fanny Crosby"] } }).writers).toBe("F. Crosby");
   });
 
-  it("credits words and music apart without a tune name", () => {
+  it("keeps one plain list when someone wrote both words and music", () => {
+    expect(songRowText({ ...base, composers: ["Bono", "The Edge"], identity: { tune: null, words: ["Bono"], music: ["Bono", "The Edge"] } }).writers).toBe("Bono, T. Edge");
+    expect(songRowText({ ...base, composers: ["John Lennon", "Yoko Ono"], identity: { tune: null, words: ["John Lennon", "Yoko Ono"], music: ["John Lennon"] } }).writers).toBe("J. Lennon, Y. Ono");
+  });
+
+  it("credits words and music apart on any song when different people wrote them", () => {
     expect(songRowText({ ...base, composers: ["Craig Taubman", "Shlomo Halevi Alkabetz"], identity: { tune: null, words: ["Shlomo Halevi Alkabetz"], music: ["Craig Taubman"] } }).writers)
       .toBe("Words: S. Halevi Alkabetz · Music: C. Taubman");
   });
