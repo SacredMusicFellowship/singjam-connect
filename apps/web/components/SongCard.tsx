@@ -121,7 +121,7 @@ function SongCard({
             </Link>
             {credits.writers.length > 0 && (
               <span className="ml-1 font-normal text-zinc-400">
-                (<CreditLinks credits={credits.writers} linkClassName="relative z-10" />)
+                (<CreditLinks credits={credits.writers} linkClassName="relative z-10" plainClassName="text-slate-900" />)
               </span>
             )}
           </div>
