@@ -1,4 +1,5 @@
 import Link from "next/link";
+import EditCatalogLink from "@/components/browse/EditCatalogLink";
 import { loadPrayerIndex } from "@singjam/core";
 import { supabaseAnon } from "@/lib/supabase/anon";
 
@@ -12,7 +13,10 @@ export default async function PrayerIndex() {
     <div className="space-y-6 pb-16">
       <div className="space-y-1">
         <Link href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">Browse</Link>
-        <h1 className="text-2xl font-semibold text-slate-900">Prayers</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-2xl font-semibold text-slate-900">Prayers</h1>
+          <EditCatalogLink href="/song-editor/prayers" />
+        </div>
         <p className="text-sm text-slate-500">Prayers and parts of services whose words songs on SingJam sing, or follow. Grey numbers are songs.</p>
       </div>
       {traditions.map((t) => (

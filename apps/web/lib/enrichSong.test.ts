@@ -240,6 +240,27 @@ describe("enrichSong — another tune of a text we hold", () => {
   });
 });
 
+describe("enrichSong — other words added on a tune", () => {
+  it("asks who wrote the words and saves only them, keeping the tune's composer", async () => {
+    answers.claudePrompts = [];
+    answers.gpt = { composers: hi(["Traditional"]), lyricists: hi(["Ada Fenn"]) };
+    answers.claude = { composers: hi(["Traditional"]), lyricists: hi(["Ada Fenn"]) };
+    const { db, writes } = fakeDb([], {
+      ...newSong, title: "Evening Lantern", tune_id: "u1",
+      song_composers: [{ people: { name: "Josiah Pell" } }], song_lyricists: [], add_hints: { other_words: true, tune: "Fernhollow" },
+    });
+
+    await enrichSong(db, "song-1");
+
+    const asked = fieldsAsked(answers.claudePrompts);
+    expect(asked).toContain("lyricists");
+    for (const f of ["tonality", "meter"]) expect(asked).not.toContain(f);
+    expect(answers.claudePrompts.join("\n")).toContain('sung here to the tune "Fernhollow"');
+    expect(writes.filter((w) => w.table === "song_composers")).toEqual([]);
+    expect(writes).toContainEqual({ table: "song_lyricists", row: [{ song_id: "song-1", person_id: "people:Ada Fenn" }] });
+  });
+});
+
 describe("enrichSong — productions and alternate titles", () => {
   it("adds what both models name, skipping the song's own title", async () => {
     answers.gpt = { productions: hi(["Pitch Perfect"]), alternate_titles: hi(["Cups"]) };

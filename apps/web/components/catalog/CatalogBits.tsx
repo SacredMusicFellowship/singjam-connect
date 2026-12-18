@@ -72,6 +72,8 @@ export function useCatalogSave() {
     try {
       const res = await work();
       if (res && (res as any).error) throw (res as any).error;
+      // Browse pages keep their data for an hour; clear them so the change shows.
+      await fetch("/api/songs/revalidate", { method: "POST" }).catch(() => {});
       setStatus(done);
       router.refresh();
     } catch (e: any) {

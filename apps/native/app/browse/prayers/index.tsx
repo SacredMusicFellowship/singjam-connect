@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { loadPrayerIndex, type PrayerIndexGroup } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import ContentContainer from '@/components/ContentContainer';
+import EditCatalogButton from '@/components/EditCatalogButton';
 import { nativeBrowseHref } from '@/lib/browseLinks';
 
 // Every prayer songs sing, by tradition and part of the service — web's /prayers.
@@ -16,7 +17,7 @@ export default function PrayerIndexScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Prayers', headerTintColor: '#d97706' }} />
+      <Stack.Screen options={{ title: 'Prayers', headerTintColor: '#d97706', headerRight: () => <EditCatalogButton path="/song-editor/prayers" /> }} />
       <ScrollView className="flex-1 bg-slate-50">
         <ContentContainer>
           <View className="px-4 pb-12">

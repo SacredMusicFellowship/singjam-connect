@@ -20,6 +20,7 @@ tsconfig.tsbuildinfo
 
 # Playwright e2e output and saved sign-ins
 apps/web/.next-e2e/
+apps/web/.next-e2e-prod/
 apps/web/e2e/.auth/
 apps/web/e2e/.results/
 apps/web/e2e/.report/
