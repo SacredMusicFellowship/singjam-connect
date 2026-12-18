@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { songSavePayload, type SongForm } from "./songSavePayload";
+import { initialLyricistIds, songSavePayload, type SongForm } from "./songSavePayload";
 
 const people = [{ id: "trad", name: "Traditional" }, { id: "p1", name: "John Lennon" }];
 const artists = [{ id: "a1", name: "The Beatles" }];
@@ -104,5 +104,23 @@ describe("songSavePayload", () => {
   it("sends existing productions by id and new ones by name and year", () => {
     const p = build({ productions: ["pr1"], pendingProductionNames: ["Hamilton"], productionYears: { pr1: "1939", "new:Hamilton": "2015" } });
     expect(p.productions).toEqual([{ id: "pr1", year: 1939 }, { id: null, name: "Hamilton", year: 2015 }]);
+  });
+});
+
+describe("initialLyricistIds", () => {
+  const song = (over: Partial<Parameters<typeof initialLyricistIds>[0]> = {}) =>
+    ({ song_composers: [{ person_id: "p1" }], song_lyricists: [], ...over });
+
+  it("starts a song with no lyricists on its composers", () => {
+    expect(initialLyricistIds(song())).toEqual(["p1"]);
+  });
+
+  it("keeps the lyricists a song already has", () => {
+    expect(initialLyricistIds(song({ song_lyricists: [{ person_id: "p2" }] }))).toEqual(["p2"]);
+  });
+
+  it("leaves the words uncredited on a setting of a text, prayer or verse", () => {
+    expect(initialLyricistIds(song({ text_id: "t1" }))).toEqual([]);
+    expect(initialLyricistIds(song({ song_sources: [{ corpus: "liturgy" }] }))).toEqual([]);
   });
 });
