@@ -3,15 +3,20 @@ import type { Page } from "@playwright/test";
 import { openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
-// WebKit on CI can lose a click while /search is still settling, so the form
-// is opened, and the hymn ticked, by clicking until it takes.
+// The add form sits below /search's song list, which loads another page each
+// time its end scrolls into view. Each page pushes the form down, so a click
+// aimed at it can land on a song card. Scroll the full list in first.
 async function openAddForm(page: Page, path = "/search") {
   await openPage(page, path);
-  const title = page.getByPlaceholder("e.g. Proud Mary");
-  await expect(async () => {
-    if (!(await title.isVisible())) await page.getByRole("button", { name: "Add a missing song" }).click();
-    await expect(title).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
+  if (path === "/search") {
+    const end = page.getByText(/^All \d+ songs shown$/);
+    await expect(async () => {
+      await page.getByText("Loading more…").or(end).scrollIntoViewIfNeeded({ timeout: 2_000 });
+      await expect(end).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+  }
+  await page.getByRole("button", { name: "Add a missing song" }).click();
+  await expect(page.getByPlaceholder("e.g. Proud Mary")).toBeVisible();
 }
 
 test("what a member searched for fills in the missing song's title", async ({ page, freshMember }) => {
@@ -28,10 +33,8 @@ test("ticking a hymn asks for its tune, and the writers typed go in as a hint", 
     await expect(page.getByLabel("Recording artist")).toBeVisible();
     await expect(page.getByLabel("Tune name")).toHaveCount(0);
     const hymn = page.getByRole("checkbox", { name: "A hymn" });
-    await expect(async () => {
-      if ((await hymn.getAttribute("aria-checked")) !== "true") await hymn.click();
-      await expect(hymn).toHaveAttribute("aria-checked", "true", { timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+    await hymn.click();
+    await expect(hymn).toHaveAttribute("aria-checked", "true");
     await page.getByLabel("Tune name").fill("Harbour Lights");
     await page.getByLabel("Songwriters or composers").fill("Marisol Penhallow");
     await page.getByRole("button", { name: "Look up" }).click();
