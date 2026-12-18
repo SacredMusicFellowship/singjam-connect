@@ -7,6 +7,9 @@ name: CI
 
 on:
   pull_request:
+    # labeled and unlabeled, so adding or removing no-e2e takes effect straight away. Any other label
+    # restarts the run too; GitHub can't limit the trigger to one label.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -60,31 +63,75 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      rls: ${{ steps.diff.outputs.rls }}
+      playwright: ${{ steps.diff.outputs.playwright }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # A PR that only changes docs skips the e2e job. A skipped job still counts as passing, so this
-      # works with required checks, unlike a workflow-level paths-ignore.
+      # A PR that only changes docs or the native app skips the RLS and Playwright jobs; the native
+      # app's own tests run in the checks job above. The no-e2e label also skips Playwright, but never
+      # the RLS tests, so a migration PR can carry it. main always runs both.
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          NO_E2E: ${{ contains(github.event.pull_request.labels.*.name, 'no-e2e') }}
         run: |
-          if [ "$EVENT" != "pull_request" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "rls=true" >> "$GITHUB_OUTPUT"; echo "playwright=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           changed=$(git diff --name-only "$BASE" "$HEAD")
-          code=$(printf '%s\n' "$changed" | grep -vE '(\.md$|^docs/|^LICENSE$)' | grep -c . || true)
           echo "Changed files:"; printf '%s\n' "$changed"
-          if [ -z "$changed" ] || [ "$code" -gt 0 ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
+          code=$(printf '%s\n' "$changed" | grep -vE '(\.md$|^docs/|^LICENSE$|^apps/native/)' | grep -c . || true)
+          if [ -z "$changed" ] || [ "$code" -gt 0 ]; then rls=true; else rls=false; fi
+          playwright=$rls
+          if [ "$NO_E2E" = "true" ]; then playwright=false; echo "The no-e2e label is on: Playwright is skipped."; fi
+          echo "rls=$rls" >> "$GITHUB_OUTPUT"; echo "playwright=$playwright" >> "$GITHUB_OUTPUT"
+          echo "RLS tests: $rls. Playwright: $playwright."
+
+  rls:
+    name: Local Supabase and RLS tests
+    needs: changes
+    if: needs.changes.outputs.rls == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Supabase's ports sit inside Linux's range for outgoing connections' local ports (see the e2e
+      # job below), so reserve them before anything downloads.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Same install as the e2e job below.
+      - name: Install the Supabase CLI
+        env:
+          SUPABASE_CLI_VERSION: 3.0.0
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download "v${SUPABASE_CLI_VERSION}" --repo supabase/cli \
+            --pattern "supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz" --pattern checksums.txt
+          grep " supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz$" checksums.txt | sha256sum --check
+          tar -xzf "supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz" supabase
+          sudo install supabase /usr/local/bin/supabase
+          supabase --version
+      - name: Start local Supabase (every migration, then the fake seed)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: RLS tests
+        run: npm run test:rls
 
   e2e:
     # The suite is split across four runners that each start their own Supabase and dev server,
     # so a PR waits for a quarter of the tests instead of all of them.
-    name: Local Supabase, RLS and Playwright (${{ matrix.shard }}/4)
+    name: Local Supabase and Playwright (${{ matrix.shard }}/4)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.playwright == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -120,10 +167,6 @@ jobs:
           supabase --version
       - name: Start local Supabase (every migration, then the fake seed)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
-
-      - name: RLS tests
-        if: matrix.shard == 1
-        run: npm run test:rls
 
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -191,3 +234,30 @@ jobs:
             apps/web/e2e/.report
             apps/web/e2e/.results
           retention-days: 14
+
+  # The one check main requires for e2e. It passes when every RLS and Playwright job passed, or was
+  # skipped on purpose (a docs-only or native-only PR, or the no-e2e label), and fails when one
+  # failed or was cancelled, so a cancelled shard can't let a PR through. A run that a newer push
+  # replaced is cancelled whole, this job included; the newer run's result is the one that counts.
+  e2e-result:
+    name: E2E result
+    needs: [changes, rls, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          RLS: ${{ needs.rls.result }}
+          E2E: ${{ needs.e2e.result }}
+          RUN_RLS: ${{ needs.changes.outputs.rls }}
+          RUN_PLAYWRIGHT: ${{ needs.changes.outputs.playwright }}
+        run: |
+          echo "Decide: $CHANGES. RLS: $RLS (needed: $RUN_RLS). Playwright: $E2E (needed: $RUN_PLAYWRIGHT)."
+          [ "$CHANGES" = success ] || { echo "::error::Couldn't decide which jobs to run."; exit 1; }
+          check() {
+            if [ "$2" = true ] && [ "$1" != success ]; then echo "::error::$3 didn't pass ($1)."; exit 1; fi
+          }
+          check "$RLS" "$RUN_RLS" "RLS tests"
+          check "$E2E" "$RUN_PLAYWRIGHT" "Playwright"
+          echo "OK to merge as far as e2e goes."
