@@ -6,9 +6,10 @@ import { searchFirstLineIfInSet, searchFirstLineOnce, songsNeedingFirstLine } fr
 // work started in-process would be frozen once the response is sent. Netlify's
 // build-time NETLIFY/URL variables aren't reliably set inside the Next.js
 // handler at runtime, so this keys off the production build instead. Under
-// `next dev` there's no function runtime, so the work runs in-process.
+// `next dev`, and the production build CI's e2e suite runs (E2E=1), there's no
+// function runtime, so the work runs in-process.
 async function dispatch(body: Record<string, unknown>, runLocally: (admin: SupabaseClient) => Promise<unknown>) {
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && process.env.E2E !== "1") {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://singjam.org";
     try {
       const res = await fetch(`${siteUrl}/.netlify/functions/enrich-song-background`, {

@@ -65,7 +65,9 @@ test.describe("ticket promo codes", () => {
     await page.getByRole("checkbox", { name: /Cover the .* processing fee/ }).uncheck();
     await page.getByRole("button", { name: "Buy 1 ticket · $7.50" }).click();
 
-    await expect(page).toHaveURL(/\/tickets\/pay\?order_id=/);
+    // The Stripe mock reports every session as complete, so the pay page passes straight on to the
+    // receipt; either address means checkout went through.
+    await expect(page).toHaveURL(/\/tickets\/(pay|complete)\?order_id=/);
     await expect.poll(async () => (await orderFor(event.id, freshMember.id))?.promo_code_id).toBe(promo.id);
     const order = (await orderFor(event.id, freshMember.id))!;
     expect(order.status).toBe("pending");
