@@ -214,7 +214,7 @@ export type SourceCheck = { name: string; ok: boolean };
 
 // Each source gets a deadline; one that errors or runs over counts as having no
 // answer, so a slow or broken source can never stall or fail a run.
-async function timed<T>(name: string, ms: number, checks: SourceCheck[], work: () => Promise<T | null>): Promise<T | null> {
+export async function timed<T>(name: string, ms: number, checks: SourceCheck[], work: () => Promise<T | null>): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => {

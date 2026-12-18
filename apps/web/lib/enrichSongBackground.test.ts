@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { enrichSong, runEnrichmentReview } = vi.hoisted(() => ({ enrichSong: vi.fn(), runEnrichmentReview: vi.fn() }));
 vi.mock("./songEnrichment", () => ({ enrichSong, runEnrichmentReview }));
+const { runCatalogReview } = vi.hoisted(() => ({ runCatalogReview: vi.fn() }));
+vi.mock("./catalogEnrichment", () => ({ runCatalogReview }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({}) }));
 
 import { handler } from "../netlify/functions/enrich-song-background";
@@ -28,6 +30,14 @@ describe("enrich-song-background", () => {
     await call({ songId: "song-1", spotifyReleaseYear: 1964 });
     expect(enrichSong).toHaveBeenCalledWith(expect.anything(), "song-1", { spotifyReleaseYear: 1964 });
     expect(runEnrichmentReview).not.toHaveBeenCalled();
+  });
+
+  it("runs a text, tune or prayer review, and nothing for an unknown kind", async () => {
+    vi.stubEnv("ENRICH_SECRET", "s3cret");
+    await call({ catalogKind: "tune", catalogId: "tune-1", review: "2026-12-18T00:00:00.000Z" });
+    expect(runCatalogReview).toHaveBeenCalledWith(expect.anything(), "tune", "tune-1", "2026-12-18T00:00:00.000Z");
+    expect(await call({ catalogKind: "song", catalogId: "x", review: "t" })).toEqual({ statusCode: 400 });
+    expect(enrichSong).not.toHaveBeenCalled();
   });
 
   it("refuses a request without the secret", async () => {

@@ -1,6 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { enrichSong, runEnrichmentReview } from "./songEnrichment";
 import { searchFirstLineIfInSet, searchFirstLineOnce, songsNeedingFirstLine } from "./firstLineSearch";
+import { runCatalogReview } from "./catalogEnrichment";
+import type { CatalogKind } from "@singjam/core";
 
 // Deployed builds hand the work to the background function (15-minute limit) —
 // work started in-process would be frozen once the response is sent. Netlify's
@@ -17,7 +19,7 @@ async function dispatch(body: Record<string, unknown>, runLocally: (admin: Supab
         headers: { "Content-Type": "application/json", "x-enrich-secret": process.env.ENRICH_SECRET ?? "" },
         body: JSON.stringify(body),
       });
-      if (res.status !== 202) console.error(`[enrich-song] trigger for ${body.songId} returned ${res.status}`);
+      if (res.status !== 202) console.error(`[enrich-song] trigger for ${body.songId ?? body.catalogId} returned ${res.status}`);
     } catch (e) {
       console.error("[enrich-song] trigger failed:", e);
     }
@@ -45,4 +47,9 @@ export async function triggerFirstLineSearches(admin: SupabaseClient, songIds: s
 
 export async function triggerEnrichmentReview(songId: string, requestedAt: string) {
   await dispatch({ songId, review: requestedAt }, (admin) => runEnrichmentReview(admin, songId, requestedAt));
+}
+
+// "Suggest improvements" on a text, tune or prayer (catalogEnrichment.ts).
+export async function triggerCatalogReview(kind: CatalogKind, id: string, requestedAt: string) {
+  await dispatch({ catalogKind: kind, catalogId: id, review: requestedAt }, (admin) => runCatalogReview(admin, kind, id, requestedAt));
 }

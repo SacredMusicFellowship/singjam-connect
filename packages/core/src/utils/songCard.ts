@@ -39,7 +39,9 @@ export function songCardPills(
   return out;
 }
 
-const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// Letters and digits in any script, without accents or vowel points, so a
+// search in Hebrew shows the Hebrew title it matched.
+const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 // The alternate titles worth showing: only when the search matched one of them
 // and not the title itself ("Nettleton" finds Come Thou Fount → aka Nettleton).

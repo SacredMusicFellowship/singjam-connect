@@ -18,7 +18,7 @@ test("a song editor links a recording artist to their songwriter, then clears th
 
     await (await hydrated(page.getByPlaceholder("Search songwriters…"))).fill(`Tamsin Reed ${s}`);
     await page.getByRole("button", { name: `Tamsin Reed ${s}`, exact: true }).click();
-    await page.getByRole("button", { name: "Save link" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Linked to")).toBeVisible();
     await expect.poll(async () => (await admin.from("artists").select("person_id").eq("id", artist!.id).single()).data!.person_id).toBe(person!.id);
 

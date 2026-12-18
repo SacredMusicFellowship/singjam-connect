@@ -21,6 +21,7 @@ export default async function TunePage({ params }: { params: Promise<{ slug: str
   const t = tune as any;
   return (
     <TuneEditor
+      slug={decodeURIComponent(slug)}
       tune={{ id: t.id, label: t.tune_label, name: t.name, meter: t.meter, fixed_melody: t.fixed_melody, year: t.year, year_precision: t.year_precision, published_in: t.published_in, recording_url: t.recording_url, notes: t.notes }}
       credits={(t.tune_credits ?? []).map((c: any) => ({ person_id: c.person_id, role: c.role, name: c.people?.name ?? "?" }))}
       tagIds={(t.tune_tags ?? []).map((x: any) => x.tag_id)}

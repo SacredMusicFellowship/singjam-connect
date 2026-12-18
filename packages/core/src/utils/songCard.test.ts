@@ -49,4 +49,9 @@ describe("matchedAlternateTitles", () => {
     expect(matchedAlternateTitles(["Nettleton"], "fount", "Come Thou Fount of Every Blessing")).toEqual([]);
     expect(matchedAlternateTitles(["Nettleton"], "", "Come Thou Fount")).toEqual([]);
   });
+
+  it("matches a title in another script, with or without vowel points", () => {
+    expect(matchedAlternateTitles(["Sholom Aleichem", "שלום עליכם"], "שָׁלוֹם", "Shalom Aleichem")).toEqual(["שלום עליכם"]);
+    expect(matchedAlternateTitles(["Χριστὸς ἀνέστη"], "χριστος", "Christ Is Risen")).toEqual(["Χριστὸς ἀνέστη"]);
+  });
 });

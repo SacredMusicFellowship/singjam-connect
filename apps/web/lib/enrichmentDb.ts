@@ -44,15 +44,17 @@ export async function tagIds(admin: SupabaseClient, type: TagType, names: string
 // Best effort: a failed write never fails the enrichment itself.
 export async function recordEnrichmentUsage(
   admin: SupabaseClient,
-  songId: string,
+  songId: string | null,
   kind: "fill" | "review" | "first_line",
   usage: ModelUsage[],
   checks?: { name: string; ok: boolean }[],
+  // A text, tune or prayer's review (migration 302) instead of a song's.
+  catalog?: { kind: "text" | "tune" | "prayer"; id: string },
 ) {
   if (!usage.length) return;
   const { usd, unpriced } = usageCost(usage);
   if (unpriced.length) console.warn(`[song-enrichment] no price for ${unpriced.join(", ")}; cost recorded without them`);
-  const { error } = await admin.from("song_enrichment_runs").insert({ song_id: songId, kind, usage, checks: checks ?? null, cost_usd: Number(usd.toFixed(5)) });
+  const { error } = await admin.from("song_enrichment_runs").insert({ song_id: songId, kind, usage, checks: checks ?? null, cost_usd: Number(usd.toFixed(5)), ...(catalog ? { catalog_kind: catalog.kind, catalog_id: catalog.id } : {}) });
   if (error) console.error("[song-enrichment] couldn't record usage:", error.message);
   if (checks?.some((c) => !c.ok)) await alertOnOutage(admin).catch((e) => console.error("[song-enrichment] outage check failed:", e));
 }

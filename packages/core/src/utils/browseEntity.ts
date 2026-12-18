@@ -205,7 +205,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   }
   if (kind === "text") {
     const { data: text } = await db.from("texts")
-      .select(`id, title, year, year_precision, notes, text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug)), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
+      .select(`id, title, year, year_precision, notes, text_titles(title, kind), text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug)), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
       .eq("slug", slug).maybeSingle();
     if (!text) return null;
     const [songs, samePassage] = await Promise.all([
@@ -218,7 +218,8 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     const languages = rest.filter((t) => t.type === "language" && !origin.some((o) => o.name === t.name));
     const sources = sortSources((text.text_sources ?? []) as (SourceRef & { id: string })[]);
     return {
-      kind, name: text.title, subtitle: null,
+      // Its title in its own script ("שלום עליכם") under the one it's known by.
+      kind, name: text.title, subtitle: ((text.text_titles ?? []) as { title: string; kind: string }[]).find((t) => t.kind === "original")?.title ?? null,
       facts: labelled([
         ["Words", [writerFacts(text.text_credits ?? [], { author: "", translator: "trans. ", adapter: "adapted by " })]],
         ...originFacts(origin),
