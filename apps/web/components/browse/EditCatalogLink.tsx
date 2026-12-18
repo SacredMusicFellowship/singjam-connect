@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useProfile } from "@/components/ProfileProvider";
 
-// "Edit" beside a text's, tune's or prayer's name (or the list of them), for the people who can edit it.
+// "Edit" beside a text's, tune's, prayer's or recording artist's name (or the list of them), for the people who can edit it.
 export default function EditCatalogLink({ href }: { href: string }) {
   const { profile } = useProfile();
   if (profile?.role !== "admin" && profile?.role !== "song_editor") return null;
