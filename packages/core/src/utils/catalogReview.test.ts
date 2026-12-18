@@ -72,5 +72,7 @@ describe("hymnaryTunePublication", () => {
     expect(hymnaryTunePublication("Irish melody")).toEqual({});
     expect(hymnaryTunePublication("The Sacred Harp")).toEqual({ published_in: "The Sacred Harp" });
     expect(hymnaryTunePublication(undefined)).toEqual({});
+    expect(hymnaryTunePublication("<<script>alert(1)</script>Harp")).toEqual({ published_in: "alert(1)Harp" });
+    expect(hymnaryTunePublication("<".repeat(50_000) + "x").published_in).toBe("x");
   });
 });

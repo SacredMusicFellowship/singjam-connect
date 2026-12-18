@@ -127,7 +127,7 @@ export function reviewCatalog(kind: CatalogKind, src: CatalogSources): CatalogSu
 // Sacred Music, Part Second, </i>1813"): the collection and its year. A folk
 // melody's note ("Irish melody") names no collection.
 export function hymnaryTunePublication(sources: string | undefined): { published_in?: string; year?: number } {
-  const plain = (sources ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  const plain = (sources ?? "").replace(/<[^<>]*>/g, "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
   if (!plain || /\b(melody|traditional|trad\.|folk|carol|air)\b/i.test(plain)) return {};
   const m = plain.match(/^(.*?)[,\s]*\(?(1[4-9]\d\d|20\d\d)\)?\.?$/);
   const published = trimTrailing((m ? m[1] : plain).trim(), ",;:.").trim();
