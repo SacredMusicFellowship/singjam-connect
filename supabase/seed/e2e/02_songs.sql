@@ -35,6 +35,9 @@ insert into public.artists (id, name, person_id) values
 insert into public.texts (id, title, slug, kind) values
   ('ccc90214-8620-40e6-a220-b65c28c9f4ae', 'Lantern of the Morning', 'x', 'hymn');
 
+insert into public.text_sources (text_id, corpus, relation, prayer_id) values
+  ('ccc90214-8620-40e6-a220-b65c28c9f4ae', 'liturgy', 'paraphrase', (select id from public.prayers where slug = 'te-deum'));
+
 insert into public.tunes (id, name, slug) values
   ('6308e71f-7855-4fb8-8744-54d49c19dc73', 'Fernhollow', 'x'),
   ('99014c89-bcce-4c83-a44d-b4148182441e', 'Carrow Green', 'x');

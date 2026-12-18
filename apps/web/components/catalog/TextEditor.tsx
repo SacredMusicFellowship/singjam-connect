@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { formatSourceRef } from "@singjam/core";
+import { formatSourceRef, needsCredit, TEXT_LANGUAGES, TEXT_LICENSES, TEXT_VERSION_KINDS, type TextLicense, type TextVersion } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { CreditsEditor, Section, TagsEditor, useCatalogSave, YearPrecisionField, type Credit, type Person } from "@/components/catalog/CatalogBits";
 import { personIdFor, syncTags } from "@/components/catalog/catalogWrites";
@@ -14,6 +14,7 @@ export type TextEditorProps = {
   titles: { id: string; title: string; kind: string }[];
   credits: Credit[];
   sources: Source[];
+  versions: (TextVersion & { id: string })[];
   tagIds: string[];
   tagOptions: { id: string; name: string; type: string }[];
   people: Person[];
@@ -60,6 +61,12 @@ export default function TextEditor(props: TextEditorProps) {
         >
           Save details
         </button>
+      </Section>
+
+      <Section title="Words">
+        <p className="text-sm text-slate-500">Only words that are free to share: public domain, or a free licence with its source named. They show on the text&apos;s page and on every song that sets it.</p>
+        {props.versions.map((v) => <WordsForm key={v.id} version={v} onSave={(row) => run(() => saveWords(db, text.id, row, v.id))} onRemove={() => run(() => saveWords(db, text.id, null, v.id))} />)}
+        <WordsForm key={props.versions.length} onSave={(row) => run(() => saveWords(db, text.id, row))} />
       </Section>
 
       <Section title="Other titles">
@@ -109,7 +116,7 @@ export default function TextEditor(props: TextEditorProps) {
             </li>
           ))}
         </ul>
-        <ScriptureSourceForm onAdd={(source) => run(() => db.from("text_sources").insert({ text_id: text.id, ...source }))} />
+        <ScriptureSourceForm onAdd={({ prayers: _shown, ...source }) => run(() => db.from("text_sources").insert({ text_id: text.id, ...source }))} />
       </Section>
 
       <Section title="Songs with this text">
@@ -123,6 +130,69 @@ export default function TextEditor(props: TextEditorProps) {
           ))}
         </ul>
       </Section>
+    </div>
+  );
+}
+
+type WordsRow = Omit<TextVersion, "id">;
+const EMPTY: WordsRow = { kind: "original", language: "en", body: "", license: "public_domain", source: null, source_url: null };
+
+// The public pages are cached, so a change to the words clears them.
+async function saveWords(db: ReturnType<typeof supabaseBrowser>, textId: string, row: WordsRow | null, id?: string) {
+  const res = row === null
+    ? await db.from("text_versions").delete().eq("id", id!)
+    : id
+      ? await db.from("text_versions").update({ ...row, updated_at: new Date().toISOString() }).eq("id", id)
+      : await db.from("text_versions").insert({ ...row, text_id: textId });
+  if (res.error) throw res.error;
+  await fetch("/api/songs/revalidate", { method: "POST" }).catch(() => {});
+}
+
+// One version of the words, or a new one. Verses are separated by a blank line.
+function WordsForm({ version, onSave, onRemove }: { version?: TextVersion; onSave: (row: WordsRow) => void; onRemove?: () => void }) {
+  const [row, setRow] = useState<WordsRow>(version ? { kind: version.kind, language: version.language, body: version.body, license: version.license, source: version.source, source_url: version.source_url } : EMPTY);
+  const [open, setOpen] = useState(!!version);
+  const set = (patch: Partial<WordsRow>) => setRow((r) => ({ ...r, ...patch }));
+  const missingCredit = needsCredit(row.license as TextLicense) && !row.source?.trim();
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="rounded-full border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50">Add words</button>;
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+      <div className="grid gap-2 sm:grid-cols-3">
+        <label className="text-sm text-slate-600">Version
+          <select value={row.kind} onChange={(e) => set({ kind: e.target.value as WordsRow["kind"] })} className="input mt-1">
+            {TEXT_VERSION_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </label>
+        <label className="text-sm text-slate-600">Language
+          <select value={row.language} onChange={(e) => set({ language: e.target.value })} className="input mt-1">
+            {Object.entries(TEXT_LANGUAGES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+        <label className="text-sm text-slate-600">Terms
+          <select value={row.license} onChange={(e) => set({ license: e.target.value as TextLicense })} className="input mt-1">
+            {Object.entries(TEXT_LICENSES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        <label className="text-sm text-slate-600 sm:col-span-2">Source{needsCredit(row.license as TextLicense) ? " (required for this licence)" : ""}
+          <input value={row.source ?? ""} onChange={(e) => set({ source: e.target.value || null })} placeholder="The Metsudah Siddur (1981), via Sefaria" className="input mt-1" />
+        </label>
+        <label className="text-sm text-slate-600">Source link
+          <input value={row.source_url ?? ""} onChange={(e) => set({ source_url: e.target.value || null })} inputMode="url" placeholder="https://" className="input mt-1" />
+        </label>
+      </div>
+      <label className="block text-sm text-slate-600">Words (a blank line between verses)
+        <textarea value={row.body} onChange={(e) => set({ body: e.target.value })} rows={8} dir="auto" className="input mt-1 font-normal" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={!row.body.trim() || missingCredit} onClick={() => onSave({ ...row, body: row.body.trim() })} className="rounded-full bg-amber-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-50">
+          {version ? "Save words" : "Add words"}
+        </button>
+        {onRemove ? (
+          <button type="button" onClick={onRemove} className="rounded-full border border-slate-300 px-3 py-1 text-sm text-red-600 hover:bg-red-50">Remove</button>
+        ) : (
+          <button type="button" onClick={() => { setOpen(false); setRow(EMPTY); }} className="rounded-full border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50">Cancel</button>
+        )}
+      </div>
     </div>
   );
 }

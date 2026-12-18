@@ -6,8 +6,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import CreditLinks from "@/components/CreditLinks";
-import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, type SongMelodies as Melodies } from "@singjam/core";
+import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, wordsTabs, type SongMelodies as Melodies } from "@singjam/core";
 import SongMelodies from "@/components/SongMelodies";
+import TextWords from "@/components/texts/TextWords";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import RepertoireButton from "@/components/RepertoireButton";
 import MySongNotes from "@/components/MySongNotes";
@@ -341,10 +342,31 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
     .map((name) => ({ name, slug: personSlugs.get(name) ?? null }));
   const origin = songOrigin((song as any).byline_origin);
   const creditLines = songCreditLines({
-    composers: people(song.song_composers as any[]), lyricists: people(song.song_lyricists as any[]),
+    composers: people(song.song_composers as any[]),
+    lyricists: people((song.song_lyricists as any[]).filter((x) => x.part !== "added")),
+    addedLyricists: people((song.song_lyricists as any[]).filter((x) => x.part === "added")),
     musicCultures, lyricsCultures, origin, musicOrigin: songPartOrigin(tagRows, "music"), lyricsOrigin: songPartOrigin(tagRows, "lyrics"), text: (song as any).texts, tune: (song as any).tunes,
     sources: (song as any).song_sources,
   });
+  // Shown words carry the song's opening line and hook, so the Lyrics box gives
+  // way to them and its links move into theirs.
+  const wordsShown = wordsTabs((song as any).texts?.text_versions).length > 0;
+  const lyricsLinks = song.genius_url || song.translation_url ? (
+    <div className="flex flex-wrap gap-2">
+      {song.genius_url && (
+        <a href={song.genius_url} target="_blank" rel="noopener noreferrer"
+          className="inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
+          Full lyrics
+        </a>
+      )}
+      {song.translation_url && (
+        <a href={song.translation_url} target="_blank" rel="noopener noreferrer"
+          className="inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
+          Translation
+        </a>
+      )}
+    </div>
+  ) : null;
   const tagLists = (["genre", "form", "occasion", "community", "theme", "language", "culture"] as const)
     .map((type) => ({
       label: TAG_TYPE_LABELS[type],
@@ -553,7 +575,21 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
         );
       })()}
 
-      {(song.first_line || song.hook || song.genius_url || song.translation_url) && (
+      {(() => {
+        const text = (song as any).texts;
+        const tabs = wordsTabs(text?.text_versions);
+        if (!tabs.length) return null;
+        const settings = text.songs?.[0]?.count ?? 1;
+        return (
+          <TextWords
+            tabs={tabs}
+            links={lyricsLinks}
+            note={<>The words of <Link href={browsePath("text", text.slug)} className="font-medium text-amber-700 hover:underline">{text.title}</Link>{settings > 1 ? `, sung to ${settings} melodies` : ""}. A setting may repeat or leave out some lines.</>}
+          />
+        );
+      })()}
+
+      {!wordsShown && (song.first_line || song.hook || lyricsLinks) && (
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Lyrics</h2>
           {song.first_line && (
@@ -568,18 +604,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
               <em>{song.hook}</em>
             </p>
           )}
-          {song.genius_url && (
-            <a href={song.genius_url} target="_blank" rel="noopener noreferrer"
-              className="inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
-              Full lyrics
-            </a>
-          )}
-          {song.translation_url && (
-            <a href={song.translation_url} target="_blank" rel="noopener noreferrer"
-              className="ml-2 inline-block rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-amber-400 hover:text-amber-600">
-              Translation
-            </a>
-          )}
+          {lyricsLinks}
         </section>
       )}
 

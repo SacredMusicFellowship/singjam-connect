@@ -72,7 +72,14 @@ export function scriptureCorpus(book: string): "tanakh" | "new_testament" | "apo
 
 // A text's source as stored (text_sources): where the words come from and how
 // they use it. `corpus` is null for sources entered before it was read.
-export type SourceRef = ScriptureRef & { corpus?: string | null; relation?: string | null };
+export type SourceRef = ScriptureRef & {
+  corpus?: string | null; relation?: string | null;
+  // A liturgy source's prayer (migration 297): the Kaddish, the Magnificat.
+  prayer_id?: string | null; prayers?: { name: string; slug: string } | null;
+};
+
+// The columns every view reads a song's or text's sources with.
+export const SOURCE_COLUMNS = "corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug)";
 
 const BOOKS = [...TANAKH_BOOKS, ...NEW_TESTAMENT_BOOKS, ...APOCRYPHA_BOOKS];
 const RELATION_ORDER = ["quoted", "metrical", "paraphrase", "inspired"];
@@ -99,6 +106,12 @@ export function scriptureBookFromSlug(slug: string): string | null {
 // ("after Psalm 90"), and inspiration is only "inspired by" (never shown as the
 // source on a song or card).
 export function formatSourceRef(r: SourceRef): string {
+  if (!r.book && r.prayers?.name) {
+    const name = r.prayers.name;
+    if (r.relation === "paraphrase" || r.relation === "metrical") return `after the ${name}`;
+    if (r.relation === "inspired") return `inspired by the ${name}`;
+    return name;
+  }
   const english = englishEquivalent(r);
   const ref = english ? `${formatScriptureRef(r)} (English ${english})` : formatScriptureRef(r);
   if (!ref || !r.book) return ref;

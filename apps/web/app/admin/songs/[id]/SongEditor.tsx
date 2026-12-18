@@ -92,7 +92,7 @@ type Song = {
   byline_origin?: { text?: string | null; kind?: string | null; key?: string | null } | null;
   song_tags: SongTagRow[];
   song_composers: { person_id: string }[];
-  song_lyricists: { person_id: string }[];
+  song_lyricists: { person_id: string; part?: string | null }[];
   song_recording_artists: { artist_id: string; year: number | null; position: number | null; youtube_url: string | null; spotify_url: string | null }[];
   song_alternate_titles: AltTitle[];
   song_productions: { production_id: string }[];
@@ -214,6 +214,10 @@ export default function SongEditor({
   const [composers, setComposers] = useState<Set<string>>(toSet(initialComposerIds));
   const [lyricists, setLyricists] = useState<Set<string>>(
     toSet(initialLyricistIds.length ? initialLyricistIds : initialComposerIds)
+  );
+  // Lyricists who added lines of their own to the text the song sets (migration 297).
+  const [addedLyricists, setAddedLyricists] = useState<Set<string>>(
+    toSet(song?.song_lyricists.filter((x) => x.part === "added").map((x) => x.person_id) ?? [])
   );
   type RecordingArtistEntry = { id: string; year: number | null; youtube_url: string | null; spotify_url?: string | null };
   const initialRecordingArtistEntries: RecordingArtistEntry[] = (song?.song_recording_artists ?? [])
@@ -358,7 +362,7 @@ export default function SongEditor({
 
   const formSnapshot = JSON.stringify([
     title, displayArtist, firstLine, hook, notes, geniusUrl, chordChartUrl, scoreUrl, translationUrl, year, yearWritten, yearWrittenPrecision, tonalities, meters, vibe,
-    [...composers], [...lyricists], pendingComposerNames, pendingLyricistNames, recordingArtists, pendingRecordingArtists,
+    [...composers], [...lyricists], [...addedLyricists], pendingComposerNames, pendingLyricistNames, recordingArtists, pendingRecordingArtists,
     isFromProduction, [...productions], pendingProductionNames, productionYears, genres, themes, cultures, languages,
     forms, occasions, communities, maqams, usuls, musicOrigin, lyricsOrigin, cardLine, textId, tuneId, sources,
   ]);
@@ -649,6 +653,7 @@ export default function SongEditor({
             productions, pendingProductionNames, productionYears,
             hadRecordingArtists: (song?.song_recording_artists.length ?? 0) > 0,
             sources,
+            addedLyricists: [...addedLyricists].filter((id) => lyricists.has(id)),
           },
           { people: allPeople, artists: allArtists },
         ),
@@ -873,6 +878,21 @@ export default function SongEditor({
             onRemovePending={(name) => setPendingLyricistNames((prev) => prev.filter((n) => n !== name))}
             pendingItems={pendingLyricistNames}
           />
+          {lyricists.size > 0 && (textId || sources.length > 0 || textSources.length > 0) && (
+            <fieldset className="space-y-1">
+              <legend className="text-xs text-slate-500">Who added lines of their own to the text, rather than writing it?</legend>
+              {[...lyricists].map((id) => allPeople.find((p) => p.id === id)).filter((p): p is Lookup => !!p).map((p) => (
+                <label key={p.id} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={addedLyricists.has(p.id)}
+                    onChange={(e) => setAddedLyricists((prev) => { const s = new Set(prev); if (e.target.checked) s.add(p.id); else s.delete(p.id); return s; })}
+                  />
+                  {p.name} added words
+                </label>
+              ))}
+            </fieldset>
+          )}
           <OriginField
             value={lyricsOrigin}
             onChange={setLyricsOrigin}

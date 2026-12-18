@@ -106,7 +106,7 @@ describe("sortBrowseHub", () => {
     writerTotal: 2, artists: [], artistTotal: 0,
     shows: [{ medium: "film", label: "Film", chips: [{ href: "/s/b", label: "Beta", count: 4 }, { href: "/s/a", label: "Alpha", count: 1 }] }],
     traditional: [{ href: "/c/s", label: "Scottish", count: 9 }, { href: "/c/i", label: "Irish", count: 2 }],
-    scripture: [],
+    scripture: [], prayers: [],
     texts: [{ href: "/t/o", label: "Oseh Shalom", count: 4 }, { href: "/t/a", label: "Adon Olam", count: 2 }], textTotal: 2,
     tunes: [{ href: "/u/s", label: "Slane", count: 3 }, { href: "/u/a", label: "Ash Grove", count: 2 }], tuneTotal: 2,
   };

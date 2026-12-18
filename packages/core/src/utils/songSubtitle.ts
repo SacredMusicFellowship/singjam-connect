@@ -40,6 +40,9 @@ export type CardIdentity = {
   tune_slug?: string | null;
   text_slug?: string | null;
   source?: SourceRef | null;
+  // The prayers the words quote (migration 297), and who added their own lines to them.
+  prayers?: { name: string; slug: string }[] | null;
+  added_words?: string[] | null;
   first_line?: string | null;
   hook?: string | null;
   line?: CardLine | null;
@@ -53,6 +56,10 @@ export type CardIdentity = {
   poets?: string[] | null;
   words?: string[] | null;
   music?: string[] | null;
+  // The tune's own culture or community (migration 293), for "Music: Trad. American".
+  music_origin?: string | null;
+  music_origin_kind?: string | null;
+  music_origin_key?: string | null;
 } | null | undefined;
 
 // "Maqam: Hicaz · Usul: Sofyan" (migration 256). A family named in the singular
@@ -94,6 +101,20 @@ function scriptureCredit(identity: CardIdentity): CardCredit | null {
   const ref = formatSourceRef(identity.source);
   const key = scriptureKey(identity.source);
   return ref ? { text: capitalizeFirst(ref), link: key ? { kind: "scripture", key } : identity.text_slug ? { kind: "text", key: identity.text_slug } : null } : null;
+}
+
+// Words no one wrote name the prayers they come from ("Amidah and Kaddish"), or
+// else the verse they quote.
+function wordsSourceCredits(identity: CardIdentity): CardCredit[] {
+  const prayers = identity?.prayers ?? [];
+  if (prayers.length) {
+    return prayers.map((p, i): CardCredit => ({
+      text: p.name, link: { kind: "prayer", key: p.slug },
+      ...(i > 0 && i === prayers.length - 1 ? { sep: " and " } : {}),
+    }));
+  }
+  const verse = identity?.source?.relation === "quoted" && identity.source.book ? scriptureCredit(identity) : null;
+  return verse ? [verse] : [];
 }
 
 // A loop, not /[…]+$/: that regex backtracks quadratically on long runs of spaces.
@@ -150,10 +171,17 @@ export function songCardCredits(o: {
   const poets = o.identity?.poets ?? [];
   const words = o.identity?.words ?? [];
   const music = o.identity?.music ?? [];
+  // Words no one is credited with are their prayer's or verse's; anyone who
+  // added lines of their own follows ("Words: Amidah and Kaddish, E. Jagoda").
+  const sourced = words.length ? [] : wordsSourceCredits(o.identity);
+  const added = (o.identity?.added_words ?? []).map(shortCredit);
+  const wordsSide = [...(words.length ? labelled("", words, "", origin) : sourced), ...added]
+    .map((c, i): CardCredit => (i === 0 ? { ...c, lead: "Words: " } : c));
+  const apart = music.length > 0 && wordsSide.length > 0 && (sourced.length > 0 || added.length > 0 || !words.some((n) => music.includes(n)));
   const writers: CardCredit[] = poets.length
     ? poets.map((name): CardCredit => (name.toLowerCase() === "traditional" ? traditionalCredit("Trad.", origin) : { text: name, link: { kind: "person", key: name } }))
-    : words.length && music.length && !sameNames(words, music)
-      ? [...labelled("Words: ", words, "", origin), ...labelled("Music: ", music, " · ", origin)]
+    : apart
+      ? [...wordsSide, ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
       : [
           ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
           ...named.map(shortCredit),
@@ -192,7 +220,7 @@ function shortCredit(name: string): CardCredit {
   return { text: w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : name, link: { kind: "person", key: name } };
 }
 
-// A tune's writers apart from its words' (song_cards sends both for a song with a named tune):
+// Words and music apart when no one wrote both (song_cards sends both for every song):
 // "Words: C. Wesley · Music: R. Prichard", so the tune's composer doesn't read as a co-author of the text.
 // A traditional side names its tradition, "Music: Trad. Irish", so the middle dot still only
 // separates the words from the music.
@@ -205,8 +233,9 @@ function labelled(lead: string, names: string[], sep: string, origin: SongOrigin
   });
 }
 
-function sameNames(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((n) => b.includes(n));
+// Where a song's tune comes from, when the tune is tagged with it (migration 293).
+export function musicOrigin(identity: CardIdentity): SongOrigin | null {
+  return songOrigin({ text: identity?.music_origin, kind: identity?.music_origin_kind, key: identity?.music_origin_key });
 }
 
 // A compact row's text (My songs, a set's Add songs lists): the card's credits

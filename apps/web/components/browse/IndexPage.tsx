@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BROWSE_INDEX, loadBrowseIndex, type BrowseIndexKind } from "@singjam/core";
 import { supabaseAnon } from "@/lib/supabase/anon";
+import EditCatalogLink from "@/components/browse/EditCatalogLink";
 
 const letterOf = (label: string) => {
   const c = label.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/^the\s+/i, "").charAt(0).toUpperCase();
@@ -18,7 +19,10 @@ export default async function IndexPage({ kind }: { kind: BrowseIndexKind }) {
     <div className="space-y-6 pb-16">
       <div className="space-y-1">
         <Link href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">Browse</Link>
-        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+          {(kind === "text" || kind === "tune") && <EditCatalogLink href={`/song-editor/${kind}s`} />}
+        </div>
         {about && <p className="text-sm text-slate-500">{about}</p>}
         <p className="text-sm text-slate-500">{chips.length} with songs on SingJam. Numbers are songs.</p>
       </div>

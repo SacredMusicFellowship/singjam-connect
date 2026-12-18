@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Linking } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  browsePath, KIND_LABEL, loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, traditionalCultureChips,
-  songMatchesFilters, songSortOptions, type SongSortBy, type BrowseEntity, type BrowseKind, type BrowseRelatedGroup, type BrowseSongRow, type LinkedTag, type SongFilterState,
+  browsePath, groupWordsOnlyTexts, KIND_LABEL, loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, traditionalCultureChips,
+  songMatchesFilters, songSortOptions, wordsTabs, type SongSortBy, type BrowseEntity, type BrowseKind, type BrowseRelatedGroup, type BrowseSongRow, type LinkedTag, type TextGroup, type SongFilterState,
 } from '@singjam/core';
 import SongFilterSheet, { emptyFilterDimensions } from '@/components/SongFilterSheet';
 import SuggestionCard, { type Suggestion } from '@/components/SuggestionCard';
+import TextGroupCard from '@/components/TextGroupCard';
 import { useMySongs } from '@/lib/useMySongs';
 import { useFilterFacets } from '@/lib/useFilterFacets';
 import InlineDropdown from '@/components/InlineDropdown';
@@ -17,6 +18,10 @@ import FiltersButton from '@/components/FiltersButton';
 import HideMySongsToggle from '@/components/HideMySongsToggle';
 import CreditText from '@/components/CreditText';
 import { useMySongTools } from '@/lib/useMySongTools';
+import TextWords from '@/components/TextWords';
+import AddSetting from '@/components/AddSetting';
+import AddWords from '@/components/AddWords';
+import EditCatalogButton from '@/components/EditCatalogButton';
 
 type SortBy = SongSortBy;
 const SORT_OPTIONS = songSortOptions(['popularity', 'title_asc', 'title_desc']).map(({ value, label }) => ({ key: value, label }));
@@ -88,7 +93,18 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     return list;
   }, [cards, activeCount, expanded, sortBy, hideMine, myConfidence]);
   const roles = entity?.roles;
-  const renderItem = useCallback(({ item }: { item: { song: Suggestion } }) => (
+  // A songwriter's text sung to several melodies shows once (groupWordsOnlyTexts, as on web).
+  type Card = (typeof shownCards)[number];
+  type Item = { key: string; text: TextGroup<BrowseSongRow> } | { key: string; card: Card };
+  const items = useMemo((): Item[] => {
+    const byId = new Map(shownCards.map((c) => [c.row.song_id, c]));
+    return groupWordsOnlyTexts(shownCards.map((c) => c.row), entity?.wordsOnly)
+      .map((i): Item => ('text' in i ? { key: `text:${i.text.slug}`, text: i.text } : { key: i.song.song_id, card: byId.get(i.song.song_id)! }));
+  }, [shownCards, entity?.wordsOnly]);
+  const renderItem = useCallback(({ item: listItem }: { item: Item }) => {
+    if (!('card' in listItem)) return <TextGroupCard text={listItem.text} onOpenBrowse={openBrowse} onView={viewSong} />;
+    const item = listItem.card;
+    return (
     <SuggestionCard
       song={item.song}
       confidence={myConfidence.get(item.song.song_id) ?? null}
@@ -98,7 +114,8 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       onOpenBrowse={openBrowse}
       tools={tools}
     />
-  ), [myConfidence, roles, addSong, viewSong, openBrowse, tools]);
+    );
+  }, [myConfidence, roles, addSong, viewSong, openBrowse, tools]);
 
   if (entity === undefined) {
     return (<><Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} /><ActivityIndicator className="mt-16" color="#d97706" /></>);
@@ -111,14 +128,19 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       </>
     );
   }
-  const total = entity.songIds.length;
+  const total = entity.songIds.length - (songs.length - groupWordsOnlyTexts(songs, entity.wordsOnly).length);
+  const text = entity.text;
+  const unit = text ? 'setting' : 'song';
   const byCulture = kind === 'person' && entity.slug === 'traditional' ? traditionalCultureChips(songs) : [];
   const header = (
     <View className="px-4 pt-4">
       <TouchableOpacity onPress={() => router.push('/browse' as any)}>
         <Text className="text-xs font-medium text-amber-700 uppercase tracking-wide">{entity.label ?? KIND_LABEL[kind]}</Text>
       </TouchableOpacity>
-      <Text className="text-2xl font-semibold text-slate-900 mt-1">{entity.name}</Text>
+      <View className="mt-1 flex-row flex-wrap items-center" style={{ gap: 12 }}>
+        <Text className="text-2xl font-semibold text-slate-900">{entity.name}</Text>
+        {kind === 'text' || kind === 'tune' || kind === 'prayer' ? <EditCatalogButton path={`/song-editor/${kind}s/${entity.slug ?? slug}`} /> : null}
+      </View>
       {entity.subtitle ? <Text className="text-base text-slate-500">{entity.subtitle}</Text> : null}
       {entity.facts && entity.facts.length > 0 ? (
         <View className="mt-1">
@@ -133,7 +155,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
         </View>
       ) : null}
       <Text className="text-sm text-slate-500 mt-1">
-        {entity.traditionalOnly ? `${total} traditional song${total === 1 ? '' : 's'} · ` : `${total} song${total === 1 ? '' : 's'}`}
+        {entity.traditionalOnly ? `${total} traditional song${total === 1 ? '' : 's'} · ` : `${total} ${unit}${total === 1 ? '' : 's'}`}
         {entity.traditionalOnly ? (
           <Text>
             <Text className="font-medium text-amber-700" onPress={() => router.replace(nativeBrowseHref(browsePath(kind!, entity.slug ?? slug!)) as any)}>Show all {entity.allSongCount}</Text>
@@ -144,6 +166,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
         {members > 0 ? ` · ${members} member${members === 1 ? '' : 's'} know${members === 1 ? 's' : ''} at least one` : ''}
       </Text>
       {entity.notes ? <Text className="text-sm text-slate-600 mt-3">{entity.notes}</Text> : null}
+      {text && text.versions.length > 0 ? <View className="mt-4"><TextWords tabs={wordsTabs(text.versions)} headingOutside /></View> : null}
       {entity.readUrl ? (
         <Text className="text-sm font-medium text-amber-700 mt-3" onPress={() => Linking.openURL(entity.readUrl!.href)}>
           Read {entity.name} on {entity.readUrl.site} ↗
@@ -172,7 +195,21 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
         </View>
       )}
 
-      <View className="flex-row flex-wrap items-center mt-4" style={{ gap: 8 }}>
+      {text && text.samePassage.length > 0 ? (
+        <View className="mt-4">
+          <Text className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">From the same passage</Text>
+          <View className="flex-row flex-wrap">
+            {text.samePassage.map(t => (
+              <TouchableOpacity key={t.slug} onPress={() => openBrowse(browsePath('text', t.slug))} className="px-3 py-1.5 rounded-full border border-slate-200 bg-white mr-2 mb-2">
+                <Text className="text-sm text-slate-700">{t.title}<Text className="text-slate-400">{` · ${t.passage}`}</Text></Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {text && total > 0 ? <Text className="text-xs font-semibold text-slate-500 uppercase tracking-wide mt-4">Settings</Text> : null}
+      {!text || songs.length > 6 ? <View className="flex-row flex-wrap items-center mt-4" style={{ gap: 8 }}>
         {songs.length > 1 && (
           <InlineDropdown value={sortBy} options={SORT_OPTIONS} onChange={setSortBy} accessibilityLabel="Sort" />
         )}
@@ -181,12 +218,16 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
           <HideMySongsToggle checked={hideMine} onPress={() => setHideMine(h => !h)} />
         )}
         {activeCount > 0 || hideMine ? <Text className="text-xs text-zinc-500">{shownCards.length} of {songs.length}</Text> : null}
-      </View>
+      </View> : null}
       <View className="h-2" />
     </View>
   );
+  const addSetting = text ? <AddSetting textId={text.id} title={entity.name} tuneNames={text.tuneNames} />
+    : entity.tune ? <AddWords tuneId={entity.tune.id} tune={entity.name} /> : null;
   const footer = related.length > 0 ? (
-    <View className="px-4 pb-12">
+    <View className="pb-12">
+      {addSetting}
+      <View className="px-4">
       <View className="mt-6">
         <Text className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Explore from here</Text>
         {related.map(g => (
@@ -195,15 +236,16 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
             <View className="flex-row flex-wrap">
               {g.chips.map(c => (
                 <TouchableOpacity key={c.href} onPress={() => router.push(nativeBrowseHref(c.href) as any)} className="px-2.5 py-1 rounded-full border border-slate-200 bg-white mr-1.5 mb-1.5">
-                  <Text className="text-xs text-slate-700">{c.label}<Text className="text-slate-400">{`  ${c.count}`}</Text></Text>
+                  <Text className="text-xs text-slate-700">{c.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           </View>
         ))}
       </View>
+      </View>
     </View>
-  ) : <View className="h-12" />;
+  ) : <View className="pb-12">{addSetting}</View>;
 
   return (
     <>
@@ -211,8 +253,8 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       <View className="flex-1 bg-slate-50">
       <ContentContainer>
       <FlatList
-        data={shownCards}
-        keyExtractor={c => c.song.song_id}
+        data={items}
+        keyExtractor={i => i.key}
         renderItem={renderItem}
         ListHeaderComponent={header}
         ListFooterComponent={footer}

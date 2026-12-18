@@ -83,6 +83,13 @@ export function scenarioToSql(scenario: Scenario, anchor: Date = FIXED_NOW): See
     insert("public.people", scenario.people.map((p) => ({ id: p.id, name: p.name }))),
     insert("public.artists", scenario.artists.map((a) => ({ id: a.id, name: a.name, person_id: a.person_id ?? null }))),
     insert("public.texts", scenario.texts.map((t) => ({ id: t.id, title: t.title, slug: "x", kind: t.kind }))),
+    insert(
+      "public.text_sources",
+      scenario.textSources.map((r) => ({
+        text_id: r.text_id, corpus: "liturgy", relation: r.relation,
+        prayer_id: raw(`(select id from public.prayers where slug = ${literal(r.prayer_slug)})`),
+      })),
+    ),
     insert("public.tunes", scenario.tunes.map((t) => ({ id: t.id, name: t.name, slug: "x" }))),
     insert("public.tune_credits", scenario.tuneCredits.map((r) => ({ tune_id: r.tune_id, person_id: r.person_id, role: "composer" }))),
     insert(

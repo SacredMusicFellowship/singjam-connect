@@ -1,6 +1,6 @@
 import type { FixtureContext } from "../context";
 import { ARTISTS, SINGER_SONGWRITER, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
-import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TuneCreditRow, TuneRow } from "../types";
+import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TextSourceRow, TuneCreditRow, TuneRow } from "../types";
 
 export type SongCatalog = {
   people: PersonRow[];
@@ -102,9 +102,10 @@ export function buildIlahi(ctx: FixtureContext): IlahiFixture {
 // One hymn text sung to two tunes: each pairing (a setting) is its own song, as
 // in the catalogue (one card per tune, 2026-11-24), so cards credit "Words: … ·
 // Music: …" and lists keep the two side by side. Built without the random
-// source, like the ilahi. Text, tunes and writers are invented.
+// source, like the ilahi. Text, tunes and writers are invented; the text is a
+// paraphrase of the Te Deum so the prayer pages have songs to list.
 export type HymnSettingsFixture = {
-  people: PersonRow[]; texts: TextRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
+  people: PersonRow[]; texts: TextRow[]; textSources: TextSourceRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
   songs: SongRow[]; songComposers: SongComposerRow[]; songLyricists: SongLyricistRow[]; songTags: SongTagRow[];
   songSources: SongSourceRow[];
 };
@@ -124,6 +125,7 @@ export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
   return {
     people: [poet, ...settings.map((s) => s.composer)],
     texts: [text],
+    textSources: [{ text_id: text.id, prayer_slug: "te-deum", relation: "paraphrase" }],
     tunes: settings.map((s) => s.tune),
     tuneCredits: settings.map((s) => ({ tune_id: s.tune.id, person_id: s.composer.id })),
     songs: settings.map((s) => ({
