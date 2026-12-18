@@ -32,6 +32,8 @@ export const SCREENS: Screen[] = [
   { name: "browse-scripture", url: "/scripture", as: "visitor" },
   { name: "text", url: "/texts/lantern-of-the-morning", as: "member" },
   { name: "tune", url: "/tunes/fernhollow", as: "member" },
+  { name: "browse-prayers", url: "/prayers", as: "visitor" },
+  { name: "prayer", url: "/prayers/te-deum", as: "member" },
   { name: "songwriter-words", url: "/people/ada-whitcombe", as: "member" },
   { name: "friends", url: "/friends", as: "member" },
   { name: "repertoire", url: "/repertoire", as: "member" },

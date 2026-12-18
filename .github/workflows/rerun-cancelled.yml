@@ -1,0 +1,38 @@
+# When a CI run ends with a cancelled job, most often a Playwright shard stopped by its time limit,
+# rerun its failed and cancelled jobs once. The "E2E result" check blocks the merge until they pass.
+# A run cancelled because a newer push or label change replaced it is left alone: the newer run is
+# the one that counts. Only the first attempt is rerun, so a second cancellation waits for a person.
+# Runs from main's copy of this file with the repository's own token, and never checks out PR code.
+name: Rerun cancelled CI jobs
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    name: Rerun cancelled jobs once
+    if: github.event.workflow_run.run_attempt == 1 && contains(fromJSON('["cancelled", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          cancelled=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/1/jobs" --paginate \
+            --jq '.jobs[] | select(.conclusion == "cancelled") | .name')
+          if [ -z "$cancelled" ]; then echo "No job was cancelled: a real failure, left for a person."; exit 0; fi
+          echo "Cancelled jobs:"; printf '%s\n' "$cancelled"
+          # A newer CI run for the same branch means this one was replaced, not stuck.
+          newest=$(gh run list --repo "$REPO" --workflow ci.yml --branch "$BRANCH" --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ "$newest" != "$RUN_ID" ]; then echo "Run $newest replaced this one; nothing to rerun."; exit 0; fi
+          echo "Rerunning the failed and cancelled jobs of run $RUN_ID ($HEAD_SHA)."
+          gh run rerun "$RUN_ID" --repo "$REPO" --failed

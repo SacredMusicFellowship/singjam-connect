@@ -32,7 +32,7 @@ screenshots are safe to share in this public repo.
 | `npm run e2e:screenshots` | Every main screen at phone and desktop size into `pr-assets/<branch>/web/` |
 | `npm run e2e:db:reset` | Reload the migrations and the fake seed |
 
-CI runs all of these except the screenshots and native e2e on every pull request. Web and core unit tests run in `.github/workflows/checks.yml`; the rest run in `.github/workflows/ci.yml`. A PR that only changes Markdown, `docs/` or `LICENSE` skips the Supabase and Playwright job. CI uses no secrets and no paid services: the repo-rule check fails if a workflow references any secret other than `GITHUB_TOKEN`.
+CI runs all of these except the screenshots and native e2e on every pull request. Web and core unit tests run in `.github/workflows/checks.yml`; the rest run in `.github/workflows/ci.yml`. A PR that only changes Markdown, `docs/`, `LICENSE` or `apps/native/` skips the RLS tests and Playwright, and the `no-e2e` label skips Playwright alone (CLAUDE.md, "Merging", says when to use it). CI uses no secrets and no paid services: the repo-rule check fails if a workflow references any secret other than `GITHUB_TOKEN`.
 
 ## The fake world
 
@@ -114,6 +114,10 @@ Native e2e isn't in CI yet; it needs a macOS runner.
 - The e2e web server (`next dev` on port 3100, built into `.next-e2e`, so your `npm run dev` on 3000
   is untouched) loads them through `instrumentation.ts` when `E2E=1`. Every key it reads is set to a
   fake value in `playwright.config.ts`.
+- CI runs the suite against a production build (`next build` and `next start`, into
+  `.next-e2e-prod`) instead, because `next dev` compiles pages on demand and is too slow under load.
+  If a test fails in CI but passes locally, run it against the same build, about a minute slower to
+  start: `E2E_PROD=1 npx playwright test song-search.spec.ts` from `apps/web`.
 - Any request to an outside host without a handler **fails the test**. A new integration needs a
   handler in `packages/test-fixtures/src/msw`.
 - Stripe.js can't load in the test browser, so ticket tests finish a payment the way Stripe does: a

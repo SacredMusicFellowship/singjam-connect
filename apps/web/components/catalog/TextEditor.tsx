@@ -116,7 +116,7 @@ export default function TextEditor(props: TextEditorProps) {
             </li>
           ))}
         </ul>
-        <ScriptureSourceForm onAdd={(source) => run(() => db.from("text_sources").insert({ text_id: text.id, ...source }))} />
+        <ScriptureSourceForm onAdd={({ prayers: _shown, ...source }) => run(() => db.from("text_sources").insert({ text_id: text.id, ...source }))} />
       </Section>
 
       <Section title="Songs with this text">

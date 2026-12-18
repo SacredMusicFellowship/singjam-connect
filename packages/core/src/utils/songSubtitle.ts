@@ -40,8 +40,9 @@ export type CardIdentity = {
   tune_slug?: string | null;
   text_slug?: string | null;
   source?: SourceRef | null;
-  // Where in the service the words are said ("Amidah and Kaddish"; migration 296).
-  service?: string | null;
+  // The prayers the words quote (migration 297), and who added their own lines to them.
+  prayers?: { name: string; slug: string }[] | null;
+  added_words?: string[] | null;
   first_line?: string | null;
   hook?: string | null;
   line?: CardLine | null;
@@ -102,9 +103,18 @@ function scriptureCredit(identity: CardIdentity): CardCredit | null {
   return ref ? { text: capitalizeFirst(ref), link: key ? { kind: "scripture", key } : identity.text_slug ? { kind: "text", key: identity.text_slug } : null } : null;
 }
 
-function wordsSourceCredit(identity: CardIdentity): CardCredit | null {
-  if (identity?.service) return { text: identity.service, link: null };
-  return identity?.source?.relation === "quoted" && identity.source.book ? scriptureCredit(identity) : null;
+// Words no one wrote name the prayers they come from ("Amidah and Kaddish"), or
+// else the verse they quote.
+function wordsSourceCredits(identity: CardIdentity): CardCredit[] {
+  const prayers = identity?.prayers ?? [];
+  if (prayers.length) {
+    return prayers.map((p, i): CardCredit => ({
+      text: p.name, link: { kind: "prayer", key: p.slug },
+      ...(i > 0 && i === prayers.length - 1 ? { sep: " and " } : {}),
+    }));
+  }
+  const verse = identity?.source?.relation === "quoted" && identity.source.book ? scriptureCredit(identity) : null;
+  return verse ? [verse] : [];
 }
 
 // A loop, not /[…]+$/: that regex backtracks quadratically on long runs of spaces.
@@ -161,14 +171,17 @@ export function songCardCredits(o: {
   const poets = o.identity?.poets ?? [];
   const words = o.identity?.words ?? [];
   const music = o.identity?.music ?? [];
-  // Words no one is credited with are the prayer's, or else the verse's they quote.
-  const sourced = !words.length && music.length ? wordsSourceCredit(o.identity) : null;
+  // Words no one is credited with are their prayer's or verse's; anyone who
+  // added lines of their own follows ("Words: Amidah and Kaddish, E. Jagoda").
+  const sourced = words.length ? [] : wordsSourceCredits(o.identity);
+  const added = (o.identity?.added_words ?? []).map(shortCredit);
+  const wordsSide = [...(words.length ? labelled("", words, "", origin) : sourced), ...added]
+    .map((c, i): CardCredit => (i === 0 ? { ...c, lead: "Words: " } : c));
+  const apart = music.length > 0 && wordsSide.length > 0 && (sourced.length > 0 || added.length > 0 || !words.some((n) => music.includes(n)));
   const writers: CardCredit[] = poets.length
     ? poets.map((name): CardCredit => (name.toLowerCase() === "traditional" ? traditionalCredit("Trad.", origin) : { text: name, link: { kind: "person", key: name } }))
-    : sourced
-      ? [{ ...sourced, lead: "Words: " }, ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
-    : words.length && music.length && !words.some((n) => music.includes(n))
-      ? [...labelled("Words: ", words, "", origin), ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
+    : apart
+      ? [...wordsSide, ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
       : [
           ...(traditional ? [traditionalCredit("Trad.", origin)] : []),
           ...named.map(shortCredit),

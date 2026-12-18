@@ -80,6 +80,9 @@ export type SongAddHints = {
   // the person called it when it matched no tune we have.
   other_tune?: true;
   tune?: string;
+  // Set by the server: added from a tune's page as other words sung to that
+  // tune (named in tune), so the music is the tune's and only the words are looked up.
+  other_words?: true;
 };
 
 // A tune name someone typed, or null when it's too short or long to be one.
@@ -164,6 +167,8 @@ export function addHintLines(hints: SongAddHints | null | undefined, artist: str
   if (hints.known_as === "recording" && artist) lines.push(`The person adding it knows it from ${artist}'s recording.`);
   if (hints.first_line) lines.push(`They say it starts: "${hints.first_line}" (from memory, may be inexact).`);
   if (hints.context?.length) lines.push(`It was added for an event tagged: ${hints.context.join(", ")}.`);
+  if (hints.other_words)
+    lines.push(`These words are sung here to the tune ${hints.tune ? `"${hints.tune}"` : "the person chose"}, which may not be the usual one; describe the words, not any one melody.`);
   if (hints.other_tune)
     lines.push(`These words are sung here to a different tune from the usual one${hints.tune ? ` (they call it "${hints.tune}")` : ""}; describe the words, not any one melody.`);
   return lines;

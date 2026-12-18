@@ -27,6 +27,10 @@ const nextConfig = {
   // again on the next visit. The e2e browsers' hot-reload sockets are silenced
   // (e2e/fixtures.ts), so they never ping; keep every page built instead.
   ...(process.env.E2E ? { onDemandEntries: { maxInactiveAge: 24 * 60 * 60 * 1000, pagesBufferLength: 1000 } } : {}),
+  // The e2e production build keeps cached pages in memory. On disk, a Mac's case-insensitive file
+  // system serves the cached /modes/Hicaz (a redirect to /modes/hicaz) for /modes/hicaz, and the
+  // router follows that redirect forever.
+  ...(process.env.E2E ? { experimental: { isrFlushToDisk: false } } : {}),
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
   // MSW only loads under the e2e suite (instrumentation.ts); Node resolves it rather than webpack.
@@ -49,6 +53,9 @@ const nextConfig = {
         destination: "https://singjam.org/:route/:rest*",
         permanent: false,
       },
+      // Here rather than as a page that calls redirect(): a cached page re-rendered by `next start`
+      // sends its Location header twice, which Safari follows to /search,%20/search.
+      { source: "/songs", destination: "/search", permanent: false },
     ];
   },
   async rewrites() {

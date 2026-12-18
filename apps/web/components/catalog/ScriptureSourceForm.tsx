@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  formatSourceRef, hasEnglishNumbering, hebrewFromEnglish, parseScriptureRef, scriptureCorpus,
-  type Numbering, type ScriptureParse,
+  formatSourceRef, hasEnglishNumbering, hebrewFromEnglish, loadPrayers, parseScriptureRef, scriptureCorpus, TRADITION_LABEL,
+  type Numbering, type Prayer, type ScriptureParse,
 } from "@singjam/core";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type NewSource = {
   corpus: string;
@@ -15,6 +16,9 @@ export type NewSource = {
   verse_end: number | null;
   citation: string | null;
   relation: string;
+  // A liturgy source's prayer (migration 297); `prayers` names it in lists before it's saved.
+  prayer_id?: string | null;
+  prayers?: { name: string; slug: string } | null;
 };
 
 const OTHER = [
@@ -37,6 +41,13 @@ export default function ScriptureSourceForm({ onAdd }: { onAdd: (source: NewSour
   const [other, setOther] = useState<string | null>(null);
   const [citation, setCitation] = useState("");
   const [relation, setRelation] = useState("quoted");
+  const [prayers, setPrayers] = useState<Prayer[] | null>(null);
+  const [prayerId, setPrayerId] = useState("");
+  const [unlisted, setUnlisted] = useState(false);
+  useEffect(() => {
+    if (other === "liturgy" && !prayers) loadPrayers(supabaseBrowser()).then(setPrayers, () => setPrayers([]));
+  }, [other, prayers]);
+  const prayer = (other === "liturgy" && !unlisted && prayers?.find((p) => p.id === prayerId)) || null;
   const [numbering, setNumbering] = useState<Numbering>("english");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -60,7 +71,7 @@ export default function ScriptureSourceForm({ onAdd }: { onAdd: (source: NewSour
         return twoNumberings && numbering === "english" ? hebrewFromEnglish(p) : p;
       })()
     : null;
-  const ready = other ? !!citation.trim() : !!stored;
+  const ready = other ? !!prayer || !!citation.trim() : !!stored;
 
   function pickNumbering(n: Numbering) {
     setNumbering(n);
@@ -79,8 +90,13 @@ export default function ScriptureSourceForm({ onAdd }: { onAdd: (source: NewSour
   async function add() {
     if (!ready) return;
     if (other) {
-      await onAdd({ corpus: other, book: null, chapter_start: null, verse_start: null, chapter_end: null, verse_end: null, citation: citation.trim(), relation });
+      await onAdd({
+        corpus: other, book: null, chapter_start: null, verse_start: null, chapter_end: null, verse_end: null,
+        citation: prayer ? null : citation.trim(), relation,
+        ...(prayer ? { prayer_id: prayer.id, prayers: { name: prayer.name, slug: prayer.slug } } : {}),
+      });
       setCitation("");
+      setPrayerId("");
     } else {
       await onAdd(stored!);
       setText("");
@@ -92,7 +108,17 @@ export default function ScriptureSourceForm({ onAdd }: { onAdd: (source: NewSour
   return (
     <div className="space-y-2">
       <div className="grid gap-2 sm:grid-cols-6">
-        {other ? (
+        {other === "liturgy" && !unlisted ? (
+          <select aria-label="Prayer" value={prayerId} onChange={(e) => setPrayerId(e.target.value)} className="input sm:col-span-3">
+            <option value="">{prayers ? "Choose a prayer…" : "Loading prayers…"}</option>
+            {(["jewish", "christian"] as const).map((t) => (
+              <optgroup key={t} label={TRADITION_LABEL[t]}>
+                {(prayers ?? []).filter((p) => p.tradition === t && !p.parent_id).flatMap((g) => [g, ...(prayers ?? []).filter((p) => p.parent_id === g.id)])
+                  .map((p) => <option key={p.id} value={p.id}>{p.parent_id ? `\u00a0\u00a0${p.name}` : p.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        ) : other ? (
           <input aria-label="Citation" value={citation} onChange={(e) => setCitation(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
             placeholder="Citation, e.g. Masnavi I.1 or Kabbalat Shabbat" className="input sm:col-span-3" />
         ) : (
@@ -144,6 +170,11 @@ export default function ScriptureSourceForm({ onAdd }: { onAdd: (source: NewSour
           </span>
         )}
         {!other && stored && <span role="status">Saved as {formatSourceRef({ ...stored, relation: "quoted" })}</span>}
+        {other === "liturgy" && (
+          unlisted
+            ? <button type="button" onClick={() => { setUnlisted(false); setCitation(""); }} className="text-teal-700 hover:underline">Choose a prayer instead</button>
+            : <button type="button" onClick={() => { setUnlisted(true); setPrayerId(""); }} className="text-teal-700 hover:underline">Not listed? Type a citation</button>
+        )}
         {!other && parsed.kind === "error" && !typingBook && <span role="status" className="text-red-600">{parsed.message}</span>}
         <span className="flex items-center gap-1">
           {other ? (

@@ -102,6 +102,9 @@ export default function BrowseHubScreen() {
             {hub && hub.scripture.length > 0 && (
               <><Heading title="Scripture" /><ChipCloud chips={hub.scripture} more={{ href: '/scripture', label: 'See books and chapters' }} onPress={open} /></>
             )}
+            {hub && hub.prayers.length > 0 && (
+              <><Heading title="Prayers" /><ChipCloud chips={hub.prayers} more={{ href: '/prayers', label: 'See every prayer' }} onPress={open} /></>
+            )}
             {hub && hub.textTotal > 0 && (
               <><Heading title="Texts" /><ChipCloud chips={hub.texts} more={{ href: '/texts', label: `See all ${hub.textTotal} texts` }} onPress={open} /></>
             )}

@@ -46,6 +46,8 @@ function writers(people: CreditPerson[], cultures: string[], origin: SongOrigin 
 export function songCreditLines(o: {
   composers: CreditPerson[];
   lyricists: CreditPerson[];
+  // Who added lines of their own to the text (song_lyricists.part, migration 297).
+  addedLyricists?: CreditPerson[];
   musicCultures: string[];
   lyricsCultures: string[];
   origin?: SongOrigin | null;
@@ -60,11 +62,13 @@ export function songCreditLines(o: {
   // A text "inspired" by a verse (Amazing Grace and 1 Chronicles 17) doesn't set it.
   const refs = songSourceRefs(o.sources, text?.text_sources).filter((s) => s.relation !== "inspired" && formatSourceRef(s));
   const verse = refs.find((s) => s.book);
-  const service = refs.find((s) => s.corpus === "liturgy");
-  const shown = verse && service ? [verse, service] : refs.slice(0, 1);
+  const serviceKey = (s: SourceRef) => s.prayers?.slug ?? s.citation ?? "";
+  const services = refs.filter((s, i) => s.corpus === "liturgy" && refs.findIndex((r) => r.corpus === "liturgy" && serviceKey(r) === serviceKey(s)) === i);
+  const shown = verse ? [verse] : services.length ? [] : refs.slice(0, 1);
+  const added = o.addedLyricists ?? [];
   const others = Math.max(0, (text?.songs?.[0]?.count ?? 1) - 1);
   const key = (p: CreditPerson[]) => p.map((x) => x.name.toLowerCase()).sort().join("|");
-  if (o.composers.length && key(o.composers) === key(o.lyricists) && (o.musicOrigin?.key ?? null) === (o.lyricsOrigin?.key ?? null) && !tune && !shown.length && !others && text?.year == null) {
+  if (o.composers.length && key(o.composers) === key(o.lyricists) && (o.musicOrigin?.key ?? null) === (o.lyricsOrigin?.key ?? null) && !tune && !shown.length && !services.length && !added.length && !others && text?.year == null) {
     return [{ label: "Words & music", groups: [writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null)] }];
   }
   const words: CardCredit[][] = [
@@ -74,6 +78,12 @@ export function songCreditLines(o: {
       const passage = scriptureKey(ref);
       return [{ text: formatSourceRef(ref), link: passage ? { kind: "scripture", key: passage } : text ? { kind: "text", key: text.slug } : null }];
     }),
+    // Where in the service the words are said: "Amidah and Kaddish", each opening its prayer's page.
+    services.map((ref, i): CardCredit => ({
+      text: formatSourceRef(ref), link: ref.prayers ? { kind: "prayer", key: ref.prayers.slug } : null,
+      ...(i > 0 ? { sep: i === services.length - 1 ? " and " : ", " } : {}),
+    })),
+    added.map((p, i): CardCredit => ({ ...(i === 0 ? { lead: "added words by " } : {}), text: p.name, link: { kind: "person", key: p.slug ?? p.name } })),
     others && text ? [{ text: `also sung to ${others} other tune${others === 1 ? "" : "s"}`, link: { kind: "text" as const, key: text.slug } }] : [],
   ].filter((g) => g.length);
   const music: CardCredit[][] = [

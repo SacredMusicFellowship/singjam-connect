@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { BROWSE_INDEX, loadBrowseIndex, type BrowseChip, type BrowseIndexKind } from '@singjam/core';
 import { supabase } from '@/lib/supabase';
 import ContentContainer from '@/components/ContentContainer';
+import EditCatalogButton from '@/components/EditCatalogButton';
 import { nativeBrowseHref } from '@/lib/browseLinks';
 
 const KINDS: Record<string, BrowseIndexKind> = { people: 'person', artists: 'artist', texts: 'text', tunes: 'tune' };
@@ -33,7 +34,10 @@ export default function BrowseIndexScreen() {
   const { title, one, about } = BROWSE_INDEX[kind];
   return (
     <>
-      <Stack.Screen options={{ title, headerTintColor: '#d97706' }} />
+      <Stack.Screen options={{
+        title, headerTintColor: '#d97706',
+        headerRight: kind === 'text' || kind === 'tune' ? () => <EditCatalogButton path={`/song-editor/${kind}s`} /> : undefined,
+      }} />
       <ContentContainer>
         <View className="flex-1 bg-slate-50">
           {about && <Text className="mx-4 mt-3 text-sm text-slate-500">{about}</Text>}

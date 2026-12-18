@@ -8,7 +8,7 @@ export default async function TextPage({ params }: { params: Promise<{ slug: str
   const supabase = await getServerSupabase();
   const { data: text } = await supabase
     .from("texts")
-    .select("id, title, first_line, kind, year, year_precision, notes, text_titles(id, title, kind), text_credits(person_id, role, people(name)), text_sources(*), text_tags(tag_id), text_versions(id, kind, language, body, license, source, source_url), songs(id, slug, title, tunes(tune_label))")
+    .select("id, title, first_line, kind, year, year_precision, notes, text_titles(id, title, kind), text_credits(person_id, role, people(name)), text_sources(*, prayers(name, slug)), text_tags(tag_id), text_versions(id, kind, language, body, license, source, source_url), songs(id, slug, title, tunes(tune_label))")
     .eq("slug", decodeURIComponent(slug))
     .maybeSingle();
   if (!text) notFound();

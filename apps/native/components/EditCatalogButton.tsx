@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://singjam.org';
 
-// "Edit" beside a text's or tune's name for admins and song editors. The editor
+// "Edit" beside a text's, tune's, prayer's or recording artist's name (or the list of them) for admins and song editors. The editor
 // is web-only, so it opens in the browser, as on a song's page.
 export default function EditCatalogButton({ path }: { path: string }) {
   const [canEdit, setCanEdit] = useState(false);

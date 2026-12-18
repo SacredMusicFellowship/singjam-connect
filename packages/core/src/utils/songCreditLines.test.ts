@@ -78,7 +78,7 @@ describe("songCreditLines", () => {
     const service = { book: null, chapter_start: null, verse_start: null, citation: "Amidah and Kaddish", corpus: "liturgy", relation: "quoted" };
     const both = [
       [{ text: "Job 25:2", link: { kind: "scripture", key: "job/25" } }],
-      [{ text: "Amidah and Kaddish", link: { kind: "text", key: "oseh-shalom" } }],
+      [{ text: "Amidah and Kaddish", link: null }],
     ];
     const words = (own: SourceRef[], fromText: SourceRef[]) => songCreditLines({
       composers: [], lyricists: [], musicCultures: [], lyricsCultures: [],
@@ -88,7 +88,22 @@ describe("songCreditLines", () => {
     expect(words([job], [service])).toEqual([{ label: "Words", groups: both }]);
     expect(words([service], [job])).toEqual([{ label: "Words", groups: both }]);
     expect(words([], [service, { ...job, relation: "inspired" }])).toEqual([{ label: "Words", groups: [both[1]] }]);
-    expect(words([{ ...service, citation: "Shabbat, Maariv" }], [service])[0]!.groups).toEqual([[{ text: "Shabbat, Maariv", link: { kind: "text", key: "oseh-shalom" } }]]);
+    expect(words([{ ...service, citation: "Shabbat, Maariv" }], [service])[0]!.groups)
+      .toEqual([[{ text: "Shabbat, Maariv", link: null }, { text: "Amidah and Kaddish", link: null, sep: " and " }]]);
+  });
+
+  it("names each prayer the words come from, opening its page, then who added words", () => {
+    const prayer = (name: string, slug: string) => ({ book: null, chapter_start: null, verse_start: null, corpus: "liturgy", relation: "quoted", prayers: { name, slug } });
+    const lines = songCreditLines({
+      composers: [{ name: "Elana Jagoda", slug: "elana-jagoda" }], lyricists: [], addedLyricists: [{ name: "Elana Jagoda", slug: "elana-jagoda" }],
+      musicCultures: [], lyricsCultures: [],
+      text: { slug: "oseh-shalom", songs: [{ count: 1 }], text_sources: [prayer("Amidah", "amidah"), prayer("Kaddish", "kaddish")] },
+      sources: [prayer("Kaddish", "kaddish")],
+    });
+    expect(lines[0]).toEqual({ label: "Words", groups: [
+      [{ text: "Kaddish", link: { kind: "prayer", key: "kaddish" } }, { text: "Amidah", link: { kind: "prayer", key: "amidah" }, sep: " and " }],
+      [{ lead: "added words by ", text: "Elana Jagoda", link: { kind: "person", key: "elana-jagoda" } }],
+    ] });
   });
 
   it("dates the words and the music at their precision", () => {

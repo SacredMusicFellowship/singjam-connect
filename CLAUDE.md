@@ -93,13 +93,22 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 
 `.github/workflows/checks.yml` runs on every PR and push to `main`: `scripts/check-repo-rules.mjs` (no test files or helpers in `apps/web/netlify/functions`, explicit grants for every new table from migration 201 on, `block_connector_writes` for every new table from 275 on, unique migration numbers, no `select('*')` from `jams`, no secret other than `GITHUB_TOKEN` in any `.github/workflows` file) and the web + core unit tests. When a rule bites us, add it to that script.
 
-`.github/workflows/ci.yml` type-checks both apps and runs the Playwright suite split across four parallel jobs.
+`.github/workflows/ci.yml` type-checks both apps, runs the RLS tests against a local Supabase, and runs the Playwright suite split across four parallel jobs; its "E2E result" job sums up the RLS and Playwright jobs. `.github/workflows/rerun-cancelled.yml` reruns a CI run's cancelled jobs once.
 
 ## Merging
 
-`main` has no required checks, and Netlify deploys on merge whether CI has finished or not, so how long to wait is a judgement call:
-- **Trivial** (as defined under Testing): merge once "Type check and unit tests" and "Unit tests (web + core)" pass, a couple of minutes in. Don't wait for Playwright; if it later fails on main, fix forward
-- **Everything else**: wait for every check, Playwright included
+`main` requires three checks through the "Require quick checks on main" ruleset, and GitHub won't merge until they pass. Org admins can bypass it in an emergency. CodeQL isn't required. Netlify deploys as soon as a PR merges.
+- **"Type check and unit tests"** and **"Unit tests (web + core)"**: about 2 minutes
+- **"E2E result"**: passes once the RLS tests and all four Playwright shards have passed, or were skipped on purpose (below). A failed or cancelled shard fails it. A cancelled shard, usually one that hit its time limit, is rerun once automatically; if it fails again, rerun the failed jobs by hand
+
+Which PRs skip Playwright:
+- **Docs or the native app only** (Markdown, `docs/`, `LICENSE`, `apps/native/`): CI skips the RLS tests and Playwright by itself
+- **The `no-e2e` label** skips Playwright but never the RLS tests. Use it only for:
+  - **Trivial** changes, as defined under Testing
+  - **Data-only migrations**: rows inserted, updated or deleted, with no change to a table, column, policy, grant or function
+  - Repo scripts and tooling the web app doesn't run
+- Anything **Contained** or **Broad or risky** (as defined under Testing) waits for Playwright, with no label
+- Adding or removing the label restarts CI on the PR. `main` always runs everything, so if Playwright fails there after a `no-e2e` PR, fix forward
 
 ## Pull Requests
 

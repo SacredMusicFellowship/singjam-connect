@@ -3,12 +3,13 @@ import {
   capitalizeFirst, formatScriptureRef, formatSourceRef, scriptureBookFromSlug, scriptureBookSlug, scriptureKey, scriptureReadUrl,
   songSourceRefs, sortSources, APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, type SourceRef,
 } from "./scripture";
+import { loadPrayerPage, TRADITION_LABEL } from "./prayers";
 import { usesTuneNames } from "./songVocabulary";
 import { TEXT_VERSION_COLUMNS, type TextVersion } from "./textVersions";
 import { englishEquivalent } from "./versification";
 import type { BrowseChip } from "./browseHub";
 import { fetchAllRows } from "./fetchAllRows";
-import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
+import { browsePath, KIND_LABEL, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { formatYear } from "./yearDisplay";
 import type { FilterableSong } from "./songFilters";
@@ -40,7 +41,7 @@ export type BrowseSongRow = FilterableSong & {
 };
 
 // A chip linking another browse page: a tag, or (on scripture pages) a book or chapter.
-export type LinkedTag = { name: string; slug: string; type: TagType | "scripture" };
+export type LinkedTag = { name: string; slug: string; type: TagType | "scripture" | "prayer" };
 
 export type BrowseFact = { label: string; groups: CardCredit[][] };
 
@@ -73,6 +74,8 @@ export type BrowseEntity = {
   // A text's page: its words, other texts from the same chapter of scripture,
   // and whether its melodies go by tune names (Jewish ones don't).
   text?: { id: string; versions: TextVersion[]; samePassage: TextLink[]; tuneNames: boolean };
+  // A tune's page, which takes other words sung to it.
+  tune?: { id: string };
 };
 
 export type TextLink = { slug: string; title: string; passage: string };
@@ -124,9 +127,10 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   if (kind === "person") {
     const person = await bySlugOrName(db, "people", "id, name, slug, notes", slug);
     if (!person) return null;
-    const [composed, wrote] = await Promise.all([
+    const [composed, wrote, { data: asArtist }] = await Promise.all([
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_composers").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_lyricists").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
+      db.from("artists").select("name, slug").eq("person_id", person.id).maybeSingle(),
     ]);
     const music = new Set(composed.map((r) => r.song_id)), words = new Set(wrote.map((r) => r.song_id));
     const songIds = [...new Set([...music, ...words])];
@@ -137,7 +141,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       };
     }
     return {
-      kind, slug: person.slug, name: person.name, subtitle: null, notes: person.notes ?? null, parents: [], children: [], related: [],
+      kind, slug: person.slug, name: person.name, subtitle: null, facts: alsoFact("artist", asArtist), notes: person.notes ?? null, parents: [], children: [], related: [],
       songIds, roles: new Map(), wordsOnly: new Set([...words].filter((id) => !music.has(id))),
     };
   }
@@ -145,7 +149,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     // A duo or group credit ("Kenny Rogers & Dolly Parton", migration 259) names
     // its artists; each artist's page also lists the songs of the credits it's in.
     const artist = await bySlugOrName(db, "artists",
-      "id, name, slug, members:artist_members!artist_members_group_id_fkey(position, member:artists!artist_members_member_id_fkey(name, slug)), " +
+      "id, name, slug, person:people(name, slug), members:artist_members!artist_members_group_id_fkey(position, member:artists!artist_members_member_id_fkey(name, slug)), " +
       "member_of:artist_members!artist_members_member_id_fkey(group:artists!artist_members_group_id_fkey(id, name, slug))", slug);
     if (!artist || artist.name === UNKNOWN_RECORDING_ARTIST) return null;
     const groups = ((artist.member_of ?? []) as any[]).map((m) => m.group).filter(Boolean) as { id: string; name: string; slug: string }[];
@@ -161,7 +165,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     const linked = (a: { name: string; slug: string }): CardCredit => ({ text: a.name, link: { kind: "artist", key: a.slug } });
     return {
       kind, slug: artist.slug, name: artist.name, subtitle: null,
-      facts: labelled([["Artists", [members.map(linked)]], ["Also in", [groups.map(linked)]]]),
+      facts: [...labelled([["Artists", [members.map(linked)]], ["Also in", [groups.map(linked)]]]), ...alsoFact("person", artist.person)],
       notes: null, parents: [], children: [], related: [], songIds: [...roles.keys()], roles,
     };
   }
@@ -196,12 +200,12 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
         ["Meter", [when(tune.meter)]],
       ]),
       notes: tune.notes ?? null, parents: [], children: [], related: rest,
-      songIds: songs.map((r) => r.id), roles: new Map(),
+      songIds: songs.map((r) => r.id), roles: new Map(), tune: { id: tune.id },
     };
   }
   if (kind === "text") {
     const { data: text } = await db.from("texts")
-      .select(`id, title, year, year_precision, notes, text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
+      .select(`id, title, year, year_precision, notes, text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug)), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
       .eq("slug", slug).maybeSingle();
     if (!text) return null;
     const [songs, samePassage] = await Promise.all([
@@ -228,6 +232,17 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
         id: text.id, versions: text.text_versions ?? [], samePassage,
         tuneNames: usesTuneNames(tags.filter((t) => t.type === "community").map((t) => t.name)),
       },
+    };
+  }
+  if (kind === "prayer") {
+    const page = await loadPrayerPage(db, slug);
+    if (!page) return null;
+    const { prayer } = page;
+    return {
+      kind, slug: prayer.slug, label: "Prayer", name: prayer.name,
+      subtitle: TRADITION_LABEL[prayer.tradition], notes: prayer.notes,
+      parents: page.parents, children: page.children, related: [],
+      songIds: page.songIds, roles: page.roles,
     };
   }
   if (kind === "scripture") {
@@ -387,6 +402,11 @@ export function traditionalCultureChips(meta: { cultures: string[] }[]): BrowseC
   return [...counts]
     .map(([label, count]) => ({ label, count, href: browsePath("culture", label, { traditional: true }) }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+// A songwriter who also records (migration 299): "Also: Recording artist", linking their other page.
+function alsoFact(kind: "person" | "artist", other: { name: string; slug: string | null } | null | undefined): BrowseFact[] {
+  return other ? [{ label: "Also", groups: [[{ text: KIND_LABEL[kind], link: { kind, key: other.slug ?? other.name } }]] }] : [];
 }
 
 const ORIGIN_TYPES = new Set(["culture", "community"]);
