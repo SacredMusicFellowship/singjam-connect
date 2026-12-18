@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { browsePath, KIND_LABEL, traditionalCultureChips, wordsTabs, type BrowseKind } from "@singjam/core";
+import { browsePath, groupWordsOnlyTexts, KIND_LABEL, traditionalCultureChips, wordsTabs, type BrowseKind } from "@singjam/core";
 import { loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, type LinkedTag } from "@/lib/browse";
 import BrowseSongList from "@/components/browse/BrowseSongList";
 import CreditLinks from "@/components/CreditLinks";
@@ -32,7 +32,9 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
     loadBrowseSongs(entity.songIds),
     loadBrowseRelated(entity.songIds, { kind, slug: decoded }),
   ]);
-  const total = entity.songIds.length;
+  // A songwriter's text sung to several melodies counts once, as it shows (groupWordsOnlyTexts).
+  const merged = songs.length - groupWordsOnlyTexts(songs, (r) => entity.roles.get(r.song_id)).length;
+  const total = entity.songIds.length - merged;
   const sameTypeRelated = entity.related.filter((t) => t.type === kind);
   const otherRelated = entity.related.filter((t) => t.type !== kind);
   const text = entity.text;

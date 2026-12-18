@@ -76,3 +76,26 @@ test("a member adds another setting from the text's page, with who wrote it as a
     await admin.from("texts").delete().eq("id", text.id);
   }
 });
+
+test("a songwriter's page shows words they wrote once, with each melody they're sung to", async ({ page }) => {
+  const s = randomUUID().slice(0, 8);
+  const text = await makeText(`Tidewater Hymn ${s}`);
+  const { data: poet } = await admin.from("people").insert({ name: `Ione Marsh ${s}` }).select("id, slug").single();
+  const { data: songs } = await admin.from("songs").insert([
+    { title: `Tidewater Hymn ${s}`, text_id: text.id, display_artist: `Quay Singers ${s}` },
+    { title: `Tidewater Hymn ${s}`, text_id: text.id, display_artist: `Ferry Choir ${s}` },
+  ]).select("id");
+  try {
+    await admin.from("song_lyricists").insert(songs!.map((x) => ({ song_id: x.id, person_id: poet!.id })));
+    await openPage(page, `/people/${poet!.slug}`);
+    await expect(page.getByRole("main")).toContainText("1 song");
+    await expect(page.getByRole("link", { name: `Tidewater Hymn ${s}`, exact: true })).toHaveCount(1);
+    await expect(page.getByText("Words · sung to")).toBeVisible();
+    await expect(page.getByRole("link", { name: `Quay Singers ${s}` })).toBeVisible();
+    await expect(page.getByRole("link", { name: `Ferry Choir ${s}` })).toBeVisible();
+  } finally {
+    await admin.from("songs").delete().eq("text_id", text.id);
+    await admin.from("texts").delete().eq("id", text.id);
+    await admin.from("people").delete().eq("id", poet!.id);
+  }
+});

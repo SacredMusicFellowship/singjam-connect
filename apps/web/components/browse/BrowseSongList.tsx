@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepSettingsTogether } from "@singjam/core";
+import { groupWordsOnlyTexts, keepSettingsTogether } from "@singjam/core";
 import type { BrowseSongRow } from "@/lib/browse";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
 import { ActiveFilterChips, FilterPanel } from "@/components/FilterPanel";
 import { SortDropdown } from "@/components/SortDropdown";
 import SongCard from "@/components/SongCard";
+import TextGroupCard from "@/components/browse/TextGroupCard";
 import { useSongCardActions } from "@/hooks/useSongCardActions";
 import FiltersButton from "@/components/FiltersButton";
 import HideMySongsToggle from "@/components/HideMySongsToggle";
@@ -41,6 +42,7 @@ export default function BrowseSongList({ songs, roles, settings = false }: {
       : list;
     return keepSettingsTogether(sorted, (s) => s.card_identity?.text_slug);
   }, [songs, activeFilterCount, matchesFilters, sortBy, hideMine, repertoire]);
+  const items = useMemo(() => groupWordsOnlyTexts(shown, (r) => roles[r.song_id]), [shown, roles]);
 
   return (
     <section className="space-y-2">
@@ -61,7 +63,10 @@ export default function BrowseSongList({ songs, roles, settings = false }: {
         <div className="rounded-2xl border border-zinc-200 bg-white px-5 py-8 text-center text-sm text-zinc-500">{hideMine && activeFilterCount === 0 ? "You know every song here." : "No songs here match these filters."}</div>
       ) : (
         <div className="grid gap-2">
-          {shown.map((r) => (
+          {items.map((item) => {
+            if ("text" in item) return <TextGroupCard key={`text:${item.text.slug}`} text={item.text} />;
+            const r = item.song;
+            return (
             <SongCard
               key={r.song_id}
               songId={r.song_id}
@@ -87,7 +92,8 @@ export default function BrowseSongList({ songs, roles, settings = false }: {
               spotifyTrackId={r.spotify_track_id}
               {...actions.cardProps}
             />
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

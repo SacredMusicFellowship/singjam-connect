@@ -82,6 +82,7 @@ export * from './utils/landmarkRecordings';
 export * from './utils/enrichmentMatching';
 export * from './utils/songSubtitle';
 export * from './utils/textVersions';
+export * from './utils/textGroups';
 export * from './utils/setExport';
 export * from './utils/smallFormats';
 export * from './utils/songCreditLines';

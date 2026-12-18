@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Linking } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  browsePath, KIND_LABEL, loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, traditionalCultureChips,
-  songMatchesFilters, songSortOptions, wordsTabs, type SongSortBy, type BrowseEntity, type BrowseKind, type BrowseRelatedGroup, type BrowseSongRow, type LinkedTag, type SongFilterState,
+  browsePath, groupWordsOnlyTexts, KIND_LABEL, loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, traditionalCultureChips,
+  songMatchesFilters, songSortOptions, wordsTabs, type SongSortBy, type BrowseEntity, type BrowseKind, type BrowseRelatedGroup, type BrowseSongRow, type LinkedTag, type TextGroup, type SongFilterState,
 } from '@singjam/core';
 import SongFilterSheet, { emptyFilterDimensions } from '@/components/SongFilterSheet';
 import SuggestionCard, { type Suggestion } from '@/components/SuggestionCard';
+import TextGroupCard from '@/components/TextGroupCard';
 import { useMySongs } from '@/lib/useMySongs';
 import { useFilterFacets } from '@/lib/useFilterFacets';
 import InlineDropdown from '@/components/InlineDropdown';
@@ -91,7 +92,18 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     return list;
   }, [cards, activeCount, expanded, sortBy, hideMine, myConfidence]);
   const roles = entity?.roles;
-  const renderItem = useCallback(({ item }: { item: { song: Suggestion; row: BrowseSongRow } }) => (
+  // A songwriter's text sung to several melodies shows once (groupWordsOnlyTexts, as on web).
+  type Card = (typeof shownCards)[number];
+  type Item = { key: string; text: TextGroup<BrowseSongRow> } | { key: string; card: Card };
+  const items = useMemo((): Item[] => {
+    const byId = new Map(shownCards.map((c) => [c.row.song_id, c]));
+    return groupWordsOnlyTexts(shownCards.map((c) => c.row), (r) => roles?.get(r.song_id))
+      .map((i): Item => ('text' in i ? { key: `text:${i.text.slug}`, text: i.text } : { key: i.song.song_id, card: byId.get(i.song.song_id)! }));
+  }, [shownCards, roles]);
+  const renderItem = useCallback(({ item: listItem }: { item: Item }) => {
+    if (!('card' in listItem)) return <TextGroupCard text={listItem.text} onOpenBrowse={openBrowse} onView={viewSong} />;
+    const item = listItem.card;
+    return (
     <SuggestionCard
       song={item.song}
       confidence={myConfidence.get(item.song.song_id) ?? null}
@@ -101,7 +113,8 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       onOpenBrowse={openBrowse}
       tools={tools}
     />
-  ), [myConfidence, roles, addSong, viewSong, openBrowse, tools]);
+    );
+  }, [myConfidence, roles, addSong, viewSong, openBrowse, tools]);
 
   if (entity === undefined) {
     return (<><Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} /><ActivityIndicator className="mt-16" color="#d97706" /></>);
@@ -114,7 +127,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       </>
     );
   }
-  const total = entity.songIds.length;
+  const total = entity.songIds.length - (songs.length - groupWordsOnlyTexts(songs, (r) => entity.roles.get(r.song_id)).length);
   const text = entity.text;
   const unit = text ? 'setting' : 'song';
   const byCulture = kind === 'person' && entity.slug === 'traditional' ? traditionalCultureChips(songs) : [];
@@ -238,8 +251,8 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       <View className="flex-1 bg-slate-50">
       <ContentContainer>
       <FlatList
-        data={shownCards}
-        keyExtractor={c => c.song.song_id}
+        data={items}
+        keyExtractor={i => i.key}
         renderItem={renderItem}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
