@@ -176,6 +176,7 @@ export function buildScenario(options: ScenarioOptions = {}): { scenario: Scenar
     people: [...catalog.people, ...ilahi.people, ...hymn.people],
     artists: catalog.artists,
     texts: hymn.texts,
+    textSources: hymn.textSources,
     tunes: hymn.tunes,
     tuneCredits: hymn.tuneCredits,
     songs: [...songs, ilahi.song, ...hymn.songs],

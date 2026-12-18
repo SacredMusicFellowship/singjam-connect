@@ -342,7 +342,9 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
     .map((name) => ({ name, slug: personSlugs.get(name) ?? null }));
   const origin = songOrigin((song as any).byline_origin);
   const creditLines = songCreditLines({
-    composers: people(song.song_composers as any[]), lyricists: people(song.song_lyricists as any[]),
+    composers: people(song.song_composers as any[]),
+    lyricists: people((song.song_lyricists as any[]).filter((x) => x.part !== "added")),
+    addedLyricists: people((song.song_lyricists as any[]).filter((x) => x.part === "added")),
     musicCultures, lyricsCultures, origin, musicOrigin: songPartOrigin(tagRows, "music"), lyricsOrigin: songPartOrigin(tagRows, "lyrics"), text: (song as any).texts, tune: (song as any).tunes,
     sources: (song as any).song_sources,
   });

@@ -51,11 +51,14 @@ export type SongForm = {
   hadRecordingArtists: boolean;
   // Scripture the song sets itself (song_sources, migration 260); left alone when absent.
   sources?: SongSource[];
+  // Lyricists who added lines to the text rather than writing it (migration 297); left alone when absent.
+  addedLyricists?: string[];
 };
 
 type SongSource = {
   corpus?: string | null; book: string | null; chapter_start: number | null; verse_start: number | null;
   chapter_end?: number | null; verse_end?: number | null; citation?: string | null; relation?: string | null;
+  prayer_id?: string | null;
 };
 
 function parseYear(v: string | undefined): number | null {
@@ -120,6 +123,7 @@ export function songSavePayload(form: SongForm, lookups: { people: Named[]; arti
     composer_names: form.pendingComposerNames.map(personName),
     lyricist_ids: lyricistIds,
     lyricist_names: form.pendingLyricistNames.map(personName),
+    ...(form.addedLyricists ? { added_lyricist_ids: form.addedLyricists } : {}),
     ...(form.musicOrigin !== undefined ? { music_tag: origin(form.musicOrigin) } : {}),
     ...(form.lyricsOrigin !== undefined ? { lyric_tag: origin(form.lyricsOrigin) } : {}),
     recordings: [
@@ -140,6 +144,7 @@ export function songSavePayload(form: SongForm, lookups: { people: Named[]; arti
       sources: form.sources.map((r) => ({
         corpus: r.corpus ?? (r.book ? scriptureCorpus(r.book) : null) ?? "other", book: r.book, chapter_start: r.chapter_start, verse_start: r.verse_start,
         chapter_end: r.chapter_end ?? null, verse_end: r.verse_end ?? null, citation: r.citation ?? null, relation: r.relation ?? "quoted",
+        prayer_id: r.prayer_id ?? null,
       })),
     } : {}),
   };

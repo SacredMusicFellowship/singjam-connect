@@ -95,3 +95,4 @@ export * from './utils/connectedApps';
 export * from './utils/signUpNotice';
 export * from './utils/memberName';
 export * from './utils/shareMessage';
+export * from './utils/prayers';

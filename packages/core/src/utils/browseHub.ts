@@ -2,6 +2,7 @@ import { fetchAllRows } from "./fetchAllRows";
 import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, scriptureBookSlug } from "./scripture";
+import { loadPrayerIndex } from "./prayers";
 
 export type BrowseChip = { href: string; label: string; count: number };
 export type BrowseHub = {
@@ -16,6 +17,8 @@ export type BrowseHub = {
   traditional: BrowseChip[];
   // Books of scripture that songs' words set or paraphrase, in canonical order.
   scripture: BrowseChip[];
+  // Prayers and parts of services songs sing, in service order (migration 297).
+  prayers: BrowseChip[];
   // Words and melodies that more than one song shares.
   texts: BrowseChip[];
   textTotal: number;
@@ -55,6 +58,7 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
     textChips(db),
     tuneChips(db),
   ]);
+  const prayerIndex = await loadPrayerIndex(db);
   const songCount = new Map(((counts ?? []) as { tag_id: string; songs: number }[]).map((c) => [c.tag_id, c.songs]));
 
   const sections = SECTIONS.map((s) => {
@@ -89,6 +93,7 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
       .map((c) => ({ href: browsePath("culture", c.slug, { traditional: true }), label: c.name, count: Number(c.song_count) }))
       .sort(byCount),
     scripture: books.map((b) => b.chip),
+    prayers: prayerIndex.flatMap((t) => t.groups.flatMap((g) => (g.prayers.length ? g.prayers : [g.chip]))),
     texts: top(allTexts),
     textTotal: allTexts.length,
     tunes: top(allTunes),
@@ -258,6 +263,7 @@ export async function loadBrowsePaths(db: any): Promise<string[]> {
     ...hub.shows.flatMap((g) => g.chips.map((c) => c.href)),
     ...hub.traditional.map((c) => c.href),
     ...hub.scripture.map((c) => c.href),
+    ...(await loadPrayerIndex(db)).flatMap((t) => t.groups.flatMap((g) => [g.chip.href, ...g.prayers.map((p) => p.href)])),
     ...linked(tunes, "tune"),
     ...linked(texts, "text"),
   ])];

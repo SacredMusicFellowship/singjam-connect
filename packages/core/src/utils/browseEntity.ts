@@ -3,6 +3,7 @@ import {
   capitalizeFirst, formatScriptureRef, formatSourceRef, scriptureBookFromSlug, scriptureBookSlug, scriptureKey, scriptureReadUrl,
   songSourceRefs, sortSources, APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, type SourceRef,
 } from "./scripture";
+import { loadPrayerPage, TRADITION_LABEL } from "./prayers";
 import { usesTuneNames } from "./songVocabulary";
 import { TEXT_VERSION_COLUMNS, type TextVersion } from "./textVersions";
 import { englishEquivalent } from "./versification";
@@ -40,7 +41,7 @@ export type BrowseSongRow = FilterableSong & {
 };
 
 // A chip linking another browse page: a tag, or (on scripture pages) a book or chapter.
-export type LinkedTag = { name: string; slug: string; type: TagType | "scripture" };
+export type LinkedTag = { name: string; slug: string; type: TagType | "scripture" | "prayer" };
 
 export type BrowseFact = { label: string; groups: CardCredit[][] };
 
@@ -201,7 +202,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   }
   if (kind === "text") {
     const { data: text } = await db.from("texts")
-      .select(`id, title, year, year_precision, notes, text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
+      .select(`id, title, year, year_precision, notes, text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug)), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
       .eq("slug", slug).maybeSingle();
     if (!text) return null;
     const [songs, samePassage] = await Promise.all([
@@ -228,6 +229,17 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
         id: text.id, versions: text.text_versions ?? [], samePassage,
         tuneNames: usesTuneNames(tags.filter((t) => t.type === "community").map((t) => t.name)),
       },
+    };
+  }
+  if (kind === "prayer") {
+    const page = await loadPrayerPage(db, slug);
+    if (!page) return null;
+    const { prayer } = page;
+    return {
+      kind, slug: prayer.slug, label: "Prayer", name: prayer.name,
+      subtitle: TRADITION_LABEL[prayer.tradition], notes: prayer.notes,
+      parents: page.parents, children: page.children, related: [],
+      songIds: page.songIds, roles: page.roles,
     };
   }
   if (kind === "scripture") {

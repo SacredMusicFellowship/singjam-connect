@@ -278,11 +278,15 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
 
   it("credits words no one wrote to their prayer, or else the verse they quote", () => {
     const job = { book: "Job", chapter_start: 25, verse_start: 2, chapter_end: null, verse_end: null, citation: null, relation: "quoted", corpus: "tanakh" } as const;
-    expect(songRowText({ ...base, composers: ["Debbie Friedman"], identity: { text_slug: "oseh-shalom", words: [], music: ["Debbie Friedman"], source: job, service: "Amidah and Kaddish" } }).writers)
+    expect(songRowText({ ...base, composers: ["Debbie Friedman"], identity: { text_slug: "oseh-shalom", words: [], music: ["Debbie Friedman"], source: job, prayers: [{ name: "Amidah", slug: "amidah" }, { name: "Kaddish", slug: "kaddish" }] } }).writers)
       .toBe("Words: Amidah and Kaddish · Music: D. Friedman");
+    const jagoda = songCardCredits({ ...base, title: "Oseh Shalom", byline: null, displayArtist: null, recordingArtists: [], composers: ["Elana Jagoda"], cultures: [],
+      identity: { words: [], music: ["Elana Jagoda"], added_words: ["Elana Jagoda"], prayers: [{ name: "Kaddish", slug: "kaddish" }] } }).writers;
+    expect(jagoda.map((c) => `${c.sep ?? ""}${c.lead ?? ""}${c.text}`)).toEqual(["Words: Kaddish", "E. Jagoda", " · Music: E. Jagoda"]);
+    expect(jagoda[0].link).toEqual({ kind: "prayer", key: "kaddish" });
     expect(songRowText({ ...base, composers: ["Tanchum Portnoy"], identity: { text_slug: "etz-chayim-hi", words: [], music: ["Tanchum Portnoy"], source: { ...job, book: "Proverbs", chapter_start: 3, verse_start: 18 } } }).writers)
       .toBe("Words: Proverbs 3:18 · Music: T. Portnoy");
-    expect(songRowText({ ...base, composers: ["Uzi Hitman", "Traditional"], cultures: ["Jewish"], identity: { text_slug: "adon-olam", words: ["Traditional"], music: ["Uzi Hitman"], service: "Shabbat, Maariv", origin: "Jewish", origin_kind: "community", origin_key: "Jewish" } }).writers)
+    expect(songRowText({ ...base, composers: ["Uzi Hitman", "Traditional"], cultures: ["Jewish"], identity: { text_slug: "adon-olam", words: ["Traditional"], music: ["Uzi Hitman"], prayers: [{ name: "Concluding hymns", slug: "concluding-hymns" }], origin: "Jewish", origin_kind: "community", origin_key: "Jewish" } }).writers)
       .toBe("Words: Trad. Jewish · Music: U. Hitman");
   });
 

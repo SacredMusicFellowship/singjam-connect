@@ -15,5 +15,6 @@ export function browseKindFromSegment(segment: string): BrowseKind | null {
   if (segment === 'tunes') return 'tune';
   if (segment === 'texts') return 'text';
   if (segment === 'scripture') return 'scripture';
+  if (segment === 'prayers') return 'prayer';
   return TAG_PATH_TYPE[segment] ?? null;
 }
