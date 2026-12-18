@@ -38,6 +38,7 @@ test("a visitor reads a text's words in each version, and sees each setting by i
     await expect(page.getByText("Peace upon the harbour 6")).toBeHidden();
 
     await expect(page.getByRole("main")).toContainText("1 setting");
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: `Lantern Psalm ${s}: Nessa Calder ${s}` }).first()).toBeVisible();
   } finally {
     await admin.from("songs").delete().eq("text_id", text.id);

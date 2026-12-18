@@ -5,6 +5,7 @@ import { browsePath, KIND_LABEL, traditionalCultureChips, wordsTabs, type Browse
 import { loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, type LinkedTag } from "@/lib/browse";
 import BrowseSongList from "@/components/browse/BrowseSongList";
 import CreditLinks from "@/components/CreditLinks";
+import EditCatalogLink from "@/components/browse/EditCatalogLink";
 import TextWords from "@/components/texts/TextWords";
 import AddSetting from "@/components/texts/AddSetting";
 
@@ -44,7 +45,10 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
         <Link href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">
           {entity.label ?? KIND_LABEL[kind]}
         </Link>
-        <h1 className="text-2xl font-semibold text-slate-900 text-balance">{entity.name}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-2xl font-semibold text-slate-900 text-balance">{entity.name}</h1>
+          {(kind === "text" || kind === "tune") && <EditCatalogLink href={`/song-editor/${kind}s/${entity.slug ?? decoded}`} />}
+        </div>
         {entity.subtitle && <p className="text-base text-slate-500">{entity.subtitle}</p>}
         {entity.facts && entity.facts.length > 0 && (
           <div className="flex flex-col gap-1 pt-1">

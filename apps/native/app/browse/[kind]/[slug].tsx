@@ -19,6 +19,7 @@ import CreditText from '@/components/CreditText';
 import { useMySongTools } from '@/lib/useMySongTools';
 import TextWords from '@/components/TextWords';
 import AddSetting from '@/components/AddSetting';
+import EditCatalogButton from '@/components/EditCatalogButton';
 
 type SortBy = SongSortBy;
 const SORT_OPTIONS = songSortOptions(['popularity', 'title_asc', 'title_desc']).map(({ value, label }) => ({ key: value, label }));
@@ -124,7 +125,10 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       <TouchableOpacity onPress={() => router.push('/browse' as any)}>
         <Text className="text-xs font-medium text-amber-700 uppercase tracking-wide">{entity.label ?? KIND_LABEL[kind]}</Text>
       </TouchableOpacity>
-      <Text className="text-2xl font-semibold text-slate-900 mt-1">{entity.name}</Text>
+      <View className="mt-1 flex-row flex-wrap items-center" style={{ gap: 12 }}>
+        <Text className="text-2xl font-semibold text-slate-900">{entity.name}</Text>
+        {kind === 'text' || kind === 'tune' ? <EditCatalogButton path={`/song-editor/${kind}s/${entity.slug ?? slug}`} /> : null}
+      </View>
       {entity.subtitle ? <Text className="text-base text-slate-500">{entity.subtitle}</Text> : null}
       {entity.facts && entity.facts.length > 0 ? (
         <View className="mt-1">
