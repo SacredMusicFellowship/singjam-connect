@@ -9,7 +9,7 @@ async function makeText(title: string) {
   return data!;
 }
 
-test("a visitor reads a text's words in each version, and sees each setting by its melody", async ({ page }) => {
+test("a visitor reads a text's words in each version, and sees each setting with who wrote its music", async ({ page }) => {
   const s = randomUUID().slice(0, 8);
   const text = await makeText(`Lantern Psalm ${s}`);
   const { data: person } = await admin.from("people").insert({ name: `Nessa Calder ${s}` }).select("id").single();
@@ -39,7 +39,8 @@ test("a visitor reads a text's words in each version, and sees each setting by i
 
     await expect(page.getByRole("main")).toContainText("1 setting");
     await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: `Lantern Psalm ${s}: Nessa Calder ${s}` }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: `Lantern Psalm ${s}`, exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: `N. Calder ${s}` })).toBeVisible();
   } finally {
     await admin.from("songs").delete().eq("text_id", text.id);
     await admin.from("texts").delete().eq("id", text.id);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepSettingsTogether, settingTitle } from "@singjam/core";
+import { keepSettingsTogether } from "@singjam/core";
 import type { BrowseSongRow } from "@/lib/browse";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
@@ -85,7 +85,6 @@ export default function BrowseSongList({ songs, roles, settings = false }: {
               popularity={r.popularity}
               youtubeId={r.youtube_id}
               spotifyTrackId={r.spotify_track_id}
-              setting={settings ? settingTitle(r) : null}
               {...actions.cardProps}
             />
           ))}

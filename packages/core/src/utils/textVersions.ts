@@ -1,6 +1,3 @@
-import type { CardCredit, CardIdentity } from "./songSubtitle";
-import { sortRecordingsByYear } from "./formatRecordingArtists";
-import { UNKNOWN_RECORDING_ARTIST } from "./browsePaths";
 
 // The words of a text (text_versions, migration 292).
 export const TEXT_VERSION_KINDS = ["original", "transliteration", "translation"] as const;
@@ -72,32 +69,3 @@ export function stanzasShown(stanzas: string[][], lines = 8): number {
   return hidden <= 2 ? stanzas.length : n;
 }
 
-export type SettingTitle = { heading: string; by: CardCredit[]; line: CardCredit[] };
-
-// On a text's own page every song has the same title, so each card leads with
-// what tells its melody apart: the tune's name, else who wrote the music, else
-// who recorded it. Null when there's nothing to lead with, and the card keeps its title.
-export function settingTitle(row: {
-  card_identity?: CardIdentity;
-  display_artist: string | null;
-  recording_artists: { name: string; year: number | null }[] | null;
-}): SettingTitle | null {
-  const id = row.card_identity;
-  const music = id?.music ?? [];
-  const named = music.filter((n) => n.toLowerCase() !== "traditional");
-  const origin = id?.music_origin ?? id?.origin;
-  const traditional = music.length > named.length ? `Traditional${origin ? ` ${origin}` : ""}` : null;
-  const recordings = sortRecordingsByYear(row.recording_artists ?? []).filter((r) => r.name !== UNKNOWN_RECORDING_ARTIST);
-  const writers: CardCredit[] = [
-    ...named.map((name): CardCredit => ({ text: name, link: { kind: "person", key: name } })),
-    ...(traditional ? [{ text: traditional, link: null }] : []),
-  ];
-  const heading = id?.tune?.trim() || writers.map((w) => w.text).join(", ") || recordings[0]?.name || row.display_artist?.trim();
-  if (!heading) return null;
-  return {
-    heading,
-    by: id?.tune?.trim() ? writers : [],
-    line: recordings.filter((r) => r.name !== heading)
-      .map((r): CardCredit => ({ text: r.name, ...(r.year ? { suffix: ` (${r.year})` } : {}), link: { kind: "artist", key: r.name } })),
-  };
-}

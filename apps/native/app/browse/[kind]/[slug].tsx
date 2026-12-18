@@ -3,7 +3,7 @@ import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Linking } fr
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   browsePath, KIND_LABEL, loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, traditionalCultureChips,
-  settingTitle, songMatchesFilters, songSortOptions, wordsTabs, type SongSortBy, type BrowseEntity, type BrowseKind, type BrowseRelatedGroup, type BrowseSongRow, type LinkedTag, type SongFilterState,
+  songMatchesFilters, songSortOptions, wordsTabs, type SongSortBy, type BrowseEntity, type BrowseKind, type BrowseRelatedGroup, type BrowseSongRow, type LinkedTag, type SongFilterState,
 } from '@singjam/core';
 import SongFilterSheet, { emptyFilterDimensions } from '@/components/SongFilterSheet';
 import SuggestionCard, { type Suggestion } from '@/components/SuggestionCard';
@@ -91,7 +91,6 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     return list;
   }, [cards, activeCount, expanded, sortBy, hideMine, myConfidence]);
   const roles = entity?.roles;
-  const isText = !!entity?.text;
   const renderItem = useCallback(({ item }: { item: { song: Suggestion; row: BrowseSongRow } }) => (
     <SuggestionCard
       song={item.song}
@@ -101,9 +100,8 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       onView={viewSong}
       onOpenBrowse={openBrowse}
       tools={tools}
-      setting={isText ? settingTitle(item.row) : null}
     />
-  ), [myConfidence, roles, addSong, viewSong, openBrowse, tools, isText]);
+  ), [myConfidence, roles, addSong, viewSong, openBrowse, tools]);
 
   if (entity === undefined) {
     return (<><Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} /><ActivityIndicator className="mt-16" color="#d97706" /></>);

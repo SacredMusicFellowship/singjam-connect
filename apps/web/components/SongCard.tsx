@@ -1,6 +1,6 @@
 "use client";
 
-import { browsePath, songCardPills, songCardCredits, hasLeadVoice, productionCredits, type CardIdentity, type ProductionCredit, type RecordingArtistCredit, type SettingTitle } from "@singjam/core";
+import { browsePath, songCardPills, songCardCredits, hasLeadVoice, productionCredits, type CardIdentity, type ProductionCredit, type RecordingArtistCredit } from "@singjam/core";
 import { Fragment, memo, useState } from "react";
 import Link from "next/link";
 import RoleSelect from "@/components/RoleSelect";
@@ -64,7 +64,6 @@ function SongCard({
   addSong,
   onVoiceUpdated,
   tools,
-  setting,
 }: {
   songId: string;
   title: string;
@@ -97,8 +96,6 @@ function SongCard({
   onVoiceUpdated: (voice: string) => void;
   // For a song in My songs: key, sets and chart, as on the song page.
   tools?: MySongTools;
-  // On a text's page: the card leads with what tells this melody apart (settingTitle).
-  setting?: SettingTitle | null;
 }) {
   const [youtubeOpen, setYoutubeOpen] = useState(false);
   const [spotifyOpen, setSpotifyOpen] = useState(false);
@@ -108,9 +105,7 @@ function SongCard({
   const confidenceLabel = LEVELS.find((l) => l.key === confidence)?.label ?? confidence;
   const picking = pendingAddId === songId;
   const href = `/songs/${slug ?? songId}`;
-  const credits = setting
-    ? { writers: setting.by, line: setting.line }
-    : songCardCredits({ title, byline, displayArtist, composers, cultures: cultures ?? [], recordingArtists, identity: cardIdentity });
+  const credits = songCardCredits({ title, byline, displayArtist, composers, cultures: cultures ?? [], recordingArtists, identity: cardIdentity });
   const shows = productionCredits(productionCreditsProp, productions);
   const pills = songCardPills({ forms, occasions, genres, communities, languages });
 
@@ -121,8 +116,8 @@ function SongCard({
       <div className="flex items-start gap-2 min-w-0">
         <div className="flex-1 min-w-0">
           <div className="font-medium">
-            <Link href={href} aria-label={setting ? `${title}: ${setting.heading}` : undefined} className="relative z-10 hover:text-amber-600">
-              {setting?.heading ?? title}
+            <Link href={href} className="relative z-10 hover:text-amber-600">
+              {title}
             </Link>
             {credits.writers.length > 0 && (
               <span className="ml-1 font-normal text-zinc-400">
@@ -265,7 +260,7 @@ function SongCard({
         )}
       </div>
       {/* The whole card opens the song: an overlay last in the DOM, under the lifted controls. */}
-      <Link href={href} aria-label={setting ? `${title}: ${setting.heading}` : title} tabIndex={-1} className="absolute inset-0 rounded-2xl" />
+      <Link href={href} aria-label={title} tabIndex={-1} className="absolute inset-0 rounded-2xl" />
     </div>
   );
 }
