@@ -97,7 +97,7 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 
 ## Merging
 
-`main` has no required checks, and Netlify deploys on merge whether CI has finished or not, so how long to wait is a judgement call:
+`main` requires two quick checks, "Type check and unit tests" and "Unit tests (web + core)" (about 2 minutes), through the "Require quick checks on main" ruleset; GitHub won't merge until both pass. Org admins can bypass it in an emergency. Playwright and CodeQL are not required, and Netlify deploys on merge whether they have finished or not, so how long to wait beyond the quick checks is a judgement call:
 - **Trivial** (as defined under Testing): merge once "Type check and unit tests" and "Unit tests (web + core)" pass, a couple of minutes in. Don't wait for Playwright; if it later fails on main, fix forward
 - **Everything else**: wait for every check, Playwright included
 
