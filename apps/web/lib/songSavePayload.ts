@@ -72,6 +72,20 @@ const personName = (n: string) => (/^\[traditional\]$/i.test(n.trim()) ? "Tradit
 
 // The argument save_song (migrations 200 and 202) takes: the whole editor form in one
 // object, saved in one transaction.
+// The editor starts a song with no lyricists on its composers, since the same
+// people usually write both. Not a setting of a text, prayer or verse: its
+// words are by whoever wrote that, not by the composer.
+export function initialLyricistIds(song: {
+  song_composers: { person_id: string }[];
+  song_lyricists: { person_id: string }[];
+  text_id?: string | null;
+  song_sources?: unknown[] | null;
+}): string[] {
+  const lyricists = song.song_lyricists.map((x) => x.person_id);
+  if (lyricists.length || song.text_id || song.song_sources?.length) return lyricists;
+  return song.song_composers.map((x) => x.person_id);
+}
+
 export function songSavePayload(form: SongForm, lookups: { people: Named[]; artists: Named[] }) {
   const composerIds = [...form.composers];
   const lyricistIds = [...form.lyricists];

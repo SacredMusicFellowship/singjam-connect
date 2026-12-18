@@ -7,7 +7,7 @@ import ScriptureSourceForm from "@/components/catalog/ScriptureSourceForm";
 import { createText, createTune } from "@/components/catalog/catalogWrites";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { songSavePayload, type SongOrigin } from "@/lib/songSavePayload";
+import { initialLyricistIds, songSavePayload, type SongOrigin } from "@/lib/songSavePayload";
 import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef, type YearPrecision, formatSourceRef, formatYear, scriptureSearchText, songSourceRefs, sortSources } from "@singjam/core";
 import {
   DndContext,
@@ -210,11 +210,8 @@ export default function SongEditor({
   const cardSource = songSourceRefs(sources, textSources).find((r) => r.relation !== "inspired") ?? null;
 
   const initialComposerIds = song?.song_composers.map((x) => x.person_id) ?? [];
-  const initialLyricistIds = song?.song_lyricists.map((x) => x.person_id) ?? [];
   const [composers, setComposers] = useState<Set<string>>(toSet(initialComposerIds));
-  const [lyricists, setLyricists] = useState<Set<string>>(
-    toSet(initialLyricistIds.length ? initialLyricistIds : initialComposerIds)
-  );
+  const [lyricists, setLyricists] = useState<Set<string>>(toSet(song ? initialLyricistIds(song) : []));
   // Lyricists who added lines of their own to the text the song sets (migration 297).
   const [addedLyricists, setAddedLyricists] = useState<Set<string>>(
     toSet(song?.song_lyricists.filter((x) => x.part === "added").map((x) => x.person_id) ?? [])
