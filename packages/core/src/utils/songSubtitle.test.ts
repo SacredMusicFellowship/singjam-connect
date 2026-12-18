@@ -298,4 +298,7 @@ describe("cardContextShown", () => {
     expect(cardContextShown("Words", [{ text: "H. Bonar", link: null }])).toBe("Words");
     expect(cardContextShown("Harbour Choir · 1972", labelled)).toBe("Harbour Choir · 1972");
   });
+  it("drops Music & words, which a plain credit already means", () => {
+    expect(cardContextShown("Music & words", [{ text: "D. Friedman", link: null }])).toBeNull();
+  });
 });

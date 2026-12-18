@@ -209,12 +209,12 @@ function labelled(lead: string, names: string[], sep: string, origin: SongOrigin
   });
 }
 
-// A songwriter's page says what each song's writer wrote ("Words"), unless the
-// card's credits already say it ("Words: H. Bonar · Music: J. B. Dykes").
+// A songwriter's page says what each song's writer wrote when only one side
+// ("Words" for Y. Ono on Imagine), unless the card's credits already say it
+// ("Words: H. Bonar · Music: J. B. Dykes"). Writing both is what a plain credit means.
 export function cardContextShown(context: string | null | undefined, writers: CardCredit[]): string | null {
-  if (!context) return null;
-  const roles = ["Words", "Music", "Music & words"];
-  return roles.includes(context) && writers.some((c) => c.lead === "Words: " || c.lead === "Music: ") ? null : context;
+  if (!context || context === "Music & words") return null;
+  return ["Words", "Music"].includes(context) && writers.some((c) => c.lead === "Words: " || c.lead === "Music: ") ? null : context;
 }
 
 // Where a song's tune comes from, when the tune is tagged with it (migration 293).
