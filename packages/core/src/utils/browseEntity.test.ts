@@ -64,7 +64,7 @@ describe("loadBrowseEntity facts", () => {
     const e = await loadBrowseEntity(db, "tune", "kingsfold");
     expect(e?.facts).toEqual([
       { label: "Music", groups: [[{ text: "Traditional", link: { kind: "person", key: "traditional" } }, { lead: "arr. ", text: "Ralph Vaughan Williams", link: { kind: "person", key: "rvw" } }]] },
-      { label: "Origin", groups: [[{ text: "English", link: { kind: "culture", key: "english" } }]] },
+      { label: "Culture", groups: [[{ text: "English", link: { kind: "culture", key: "english" } }]] },
       { label: "Date", groups: [[{ text: "1906", link: null }], [{ lead: "first printed in ", text: "The English Hymnal", link: null }]] },
       { label: "Meter", groups: [[{ text: "CMD", link: null }]] },
     ]);
@@ -86,7 +86,7 @@ describe("loadBrowseEntity facts", () => {
     });
     const e = await loadBrowseEntity(db, "text", "etz-chayim-hi");
     expect(e?.facts?.map((l) => `${l.label}: ${l.groups.map((g) => g.map((c) => c.text).join(", ")).join(" · ")}`)).toEqual([
-      "Origin: Jewish", "Date: 16th c.", "Sources: Proverbs 3:17 · Proverbs 3:18 · Lamentations 5:21", "Language: Hebrew",
+      "Community: Jewish", "Date: 16th c.", "Sources: Proverbs 3:17 · Proverbs 3:18 · Lamentations 5:21", "Language: Hebrew",
     ]);
     expect(e?.facts?.[2].groups[0][0].link).toEqual({ kind: "scripture", key: "proverbs/3" });
   });
@@ -119,6 +119,37 @@ describe("loadBrowseEntity artists", () => {
     expect(e?.roles.get("solo")).toBe("Recorded 1975");
     expect(e?.roles.get("duet")).toBe("Tobin Ashe & Lene Varga · 1983");
     expect(e?.facts).toEqual([{ label: "Also in", groups: [[{ text: "Tobin Ashe & Lene Varga", link: { kind: "artist", key: "tobin-ashe-lene-varga" } }]] }]);
+  });
+});
+
+describe("loadBrowseEntity songwriter who also records", () => {
+  const db = fakeDb({
+    people: [
+      { id: "p-tobin", name: "Tobin Ashe", slug: "tobin-ashe", notes: null },
+      { id: "p-mara", name: "Mara Quill", slug: "mara-quill", notes: null },
+    ],
+    artists: [
+      { id: "a-tobin", name: "Tobin Ashe", slug: "tobin-ashe", person_id: "p-tobin", person: { name: "Tobin Ashe", slug: "tobin-ashe" }, members: [], member_of: [] },
+      { id: "a-lene", name: "Lene Varga", slug: "lene-varga", person_id: null, person: null, members: [], member_of: [] },
+    ],
+    song_composers: [{ song_id: "s1", person_id: "p-tobin" }, { song_id: "s2", person_id: "p-mara" }],
+    song_lyricists: [],
+    song_recording_artists: [{ song_id: "s1", artist_id: "a-tobin", year: 1990 }],
+  });
+
+  it("links a songwriter's page to their recording artist page", async () => {
+    const e = await loadBrowseEntity(db, "person", "tobin-ashe");
+    expect(e?.facts).toEqual([{ label: "Also", groups: [[{ text: "Recording artist", link: { kind: "artist", key: "tobin-ashe" } }]] }]);
+  });
+
+  it("links a recording artist's page to their songwriter page", async () => {
+    const e = await loadBrowseEntity(db, "artist", "tobin-ashe");
+    expect(e?.facts).toEqual([{ label: "Also", groups: [[{ text: "Songwriter", link: { kind: "person", key: "tobin-ashe" } }]] }]);
+  });
+
+  it("adds no link when the other page doesn't exist", async () => {
+    expect((await loadBrowseEntity(db, "person", "mara-quill"))?.facts).toEqual([]);
+    expect((await loadBrowseEntity(db, "artist", "lene-varga"))?.facts).toEqual([]);
   });
 });
 

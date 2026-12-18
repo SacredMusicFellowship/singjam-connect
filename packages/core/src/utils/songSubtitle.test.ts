@@ -266,12 +266,40 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
     expect(songRowText({ ...base, composers: ["Fanny Crosby"], identity: { tune: "X", words: ["Fanny Crosby"], music: ["Fanny Crosby"] } }).writers).toBe("F. Crosby");
   });
 
-  it("credits words and music apart without a tune name", () => {
+  it("keeps one plain list when someone wrote both words and music", () => {
+    expect(songRowText({ ...base, composers: ["Bono", "The Edge"], identity: { tune: null, words: ["Bono"], music: ["Bono", "The Edge"] } }).writers).toBe("Bono, T. Edge");
+    expect(songRowText({ ...base, composers: ["John Lennon", "Yoko Ono"], identity: { tune: null, words: ["John Lennon", "Yoko Ono"], music: ["John Lennon"] } }).writers).toBe("J. Lennon, Y. Ono");
+  });
+
+  it("credits words and music apart on any song when different people wrote them", () => {
     expect(songRowText({ ...base, composers: ["Craig Taubman", "Shlomo Halevi Alkabetz"], identity: { tune: null, words: ["Shlomo Halevi Alkabetz"], music: ["Craig Taubman"] } }).writers)
       .toBe("Words: S. Halevi Alkabetz · Music: C. Taubman");
+  });
+
+  it("credits words no one wrote to their prayer, or else the verse they quote", () => {
+    const job = { book: "Job", chapter_start: 25, verse_start: 2, chapter_end: null, verse_end: null, citation: null, relation: "quoted", corpus: "tanakh" } as const;
+    expect(songRowText({ ...base, composers: ["Debbie Friedman"], identity: { text_slug: "oseh-shalom", words: [], music: ["Debbie Friedman"], source: job, prayers: [{ name: "Amidah", slug: "amidah" }, { name: "Kaddish", slug: "kaddish" }] } }).writers)
+      .toBe("Words: Amidah and Kaddish · Music: D. Friedman");
+    const jagoda = songCardCredits({ ...base, title: "Oseh Shalom", byline: null, displayArtist: null, recordingArtists: [], composers: ["Elana Jagoda"], cultures: [],
+      identity: { words: [], music: ["Elana Jagoda"], added_words: ["Elana Jagoda"], prayers: [{ name: "Kaddish", slug: "kaddish" }] } }).writers;
+    expect(jagoda.map((c) => `${c.sep ?? ""}${c.lead ?? ""}${c.text}`)).toEqual(["Words: Kaddish", "E. Jagoda", " · Music: E. Jagoda"]);
+    expect(jagoda[0].link).toEqual({ kind: "prayer", key: "kaddish" });
+    expect(songRowText({ ...base, composers: ["Tanchum Portnoy"], identity: { text_slug: "etz-chayim-hi", words: [], music: ["Tanchum Portnoy"], source: { ...job, book: "Proverbs", chapter_start: 3, verse_start: 18 } } }).writers)
+      .toBe("Words: Proverbs 3:18 · Music: T. Portnoy");
+    expect(songRowText({ ...base, composers: ["Uzi Hitman", "Traditional"], cultures: ["Jewish"], identity: { text_slug: "adon-olam", words: ["Traditional"], music: ["Uzi Hitman"], prayers: [{ name: "Concluding hymns", slug: "concluding-hymns" }], origin: "Jewish", origin_kind: "community", origin_key: "Jewish" } }).writers)
+      .toBe("Words: Trad. Jewish · Music: U. Hitman");
   });
 
   it("credits an ilahi's poet alone even before its maqam is known", () => {
     expect(songRowText({ ...base, composers: ["Yunus Emre", "Dede Efendi"], identity: { poets: ["Yunus Emre"], words: ["Yunus Emre"], music: ["Dede Efendi"] } }).writers).toBe("Yunus Emre");
   });
 });
+
+describe("songCardCredits with a tune's origin", () => {
+  it("names the melody's own tradition, not the words'", () => {
+    const { writers } = songCardCredits({ title: "Amazing Grace", byline: null, displayArtist: null, composers: ["John Newton", "Traditional"], cultures: ["English"], recordingArtists: [],
+      identity: { tune: "New Britain", words: ["John Newton"], music: ["Traditional"], origin: "English", origin_kind: "culture", origin_key: "English", music_origin: "American", music_origin_kind: "culture", music_origin_key: "American" } });
+    expect(writers.map((c) => `${c.lead ?? ""}${c.text}`)).toEqual(["Words: J. Newton", "Music: Trad. American"]);
+  });
+});
+

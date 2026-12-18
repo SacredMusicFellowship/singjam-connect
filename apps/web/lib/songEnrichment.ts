@@ -10,6 +10,7 @@ import {
   hymnTuneCredits,
   hymnTuneName,
   properSongTitle,
+  sameComposer,
   samePerson,
   tonalityFromKey,
   trimTrailing,
@@ -333,12 +334,15 @@ export async function enrichSong(
   // tune, so nothing about the melody (who wrote it, its key, meter or feel,
   // other recordings of it) is asked; the text's own page carries the words' facts.
   const otherTune = s.add_hints?.other_tune === true;
+  // Added from a tune's page as other words sung to it: the music is the
+  // tune's (credited when it was added), so only who wrote the words is kept.
+  const otherWords = s.add_hints?.other_words === true;
   const wanted: Field[] = [];
   if (!s.year_written && !otherTune) wanted.push("year_written");
   if (primary && !primary.year) wanted.push("recording_year");
-  if (!writers.length && !otherTune) wanted.push("composers", "lyricists");
-  if (!s.tonality && !otherTune) wanted.push("tonality");
-  if (!s.meter && !otherTune) wanted.push("meter");
+  if (otherWords ? !(s.song_lyricists ?? []).length : !writers.length && !otherTune) wanted.push("composers", "lyricists");
+  if (!s.tonality && !otherTune && !otherWords) wanted.push("tonality");
+  if (!s.meter && !otherTune && !otherWords) wanted.push("meter");
   if (!s.vibe && !otherTune) wanted.push("vibe");
   const hasTag = (type: TagType) => (s.song_tags ?? []).some((t: any) => t.tags?.type === type && t.context === "general");
   if (!hasTag("genre")) wanted.push("genres");
@@ -359,9 +363,13 @@ export async function enrichSong(
   if (!opts.dryRun) await admin.from("songs").update({ enrichment_started_at: new Date().toISOString() }).eq("id", songId);
   try {
     const filled = await fillSong(admin, songId, s, primary, artist, writers, wanted, opts);
+    if (otherTune && !(s.song_composers ?? []).length && !opts.dryRun)
+      await addTypedComposers(admin, songId, s.title, artist, hintWriters(s.add_hints)).catch((e) =>
+        console.error("[song-enrichment] checking the typed composer failed:", e instanceof Error ? e.message : e));
     // A song with a recording gets its iconic others; one without gets the
-    // recordings people know it from.
-    const [landmarks, first] = otherTune
+    // recordings people know it from. Not words on another tune: theirs are
+    // likely sung to the usual one.
+    const [landmarks, first] = otherTune || otherWords
       ? [{ added: [] as LandmarkResult[], usage: [] as ModelUsage[] }, { added: [] as FirstRecordingResult[], usage: [] as ModelUsage[] }]
       : primary
       ? [await addLandmarkRecordings(admin, songId, opts).catch((e) => {
@@ -473,7 +481,7 @@ async function fillSong(
     await admin.from("song_recording_artists").update({ year: decision.recording_year }).eq("song_id", songId).eq("artist_id", primary.artist_id);
 
   if ((decision.composers || decision.lyricists) && wanted.includes("composers")) {
-    const c = decision.composers ? await idsFor(admin, "people", decision.composers) : [];
+    const c = decision.composers && s.add_hints?.other_words !== true ? await idsFor(admin, "people", decision.composers) : [];
     const l = decision.lyricists ? await idsFor(admin, "people", decision.lyricists) : [];
     if (c.length) await admin.from("song_composers").insert(c.map((person_id) => ({ song_id: songId, person_id })));
     if (l.length) await admin.from("song_lyricists").insert(l.map((person_id) => ({ song_id: songId, person_id })));
@@ -515,6 +523,18 @@ async function fillSong(
     await admin.from("song_sources").insert(sefaria.sources.map((source) => ({ song_id: songId, ...source })));
   if (hymn && tune && usesTuneNames(religion.communities)) await linkTextAndTune(admin, songId, hymn, tune).catch((e) => console.error("[song-enrichment] couldn't link the text and tune:", e instanceof Error ? e.message : e));
   return { songId, decision, notes, geniusUrl, usage, checks, firstLineSource, sefaria };
+}
+
+// Another tune's composer is never asked of the models, who'd name the usual
+// tune's. Whoever the person adding it said wrote the music is saved once
+// MusicBrainz or the National Library of Israel credits them with it.
+async function addTypedComposers(admin: SupabaseClient, songId: string, title: string, artist: string | null, typed: string[]) {
+  if (!typed.length) return;
+  const agree = (composers: string[] | undefined) => typed.every((n) => (composers ?? []).some((c) => samePerson(n, c) || sameComposer(n, c)));
+  const mb = await lookUpMusicBrainz(title, artist || typed[0]).catch(() => null);
+  if (!agree(mb?.composers) && !agree((await lookUpNli(title, typed).catch(() => null))?.composers)) return;
+  const people = await idsFor(admin, "people", typed);
+  if (people.length) await admin.from("song_composers").insert(people.map((person_id) => ({ song_id: songId, person_id })));
 }
 
 // A song's sources from Sefaria. A Hebrew or Aramaic prayer (or a song added

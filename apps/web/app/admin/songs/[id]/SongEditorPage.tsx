@@ -17,11 +17,11 @@ export const getSong = cache(async (id: string) => {
       byline_origin,
       song_tags(context, tags(id, name, type)),
       song_composers(person_id),
-      song_lyricists(person_id),
+      song_lyricists(person_id, part),
       song_recording_artists(artist_id, year, position, youtube_url, spotify_url),
       song_alternate_titles(id, title),
       song_productions(production_id),
-      song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)
+      song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug))
     `)
     .eq("id", songId)
     .single();
@@ -44,7 +44,7 @@ export default async function SongEditorPage({ id, basePath, isAdmin }: { id: st
       supabase.from("people").select("id, name").order("name").limit(10000),
       supabase.from("artists").select("id, name").order("name").limit(10000),
       supabase.from("productions").select("id, name, year").order("name").order("year"),
-      fetchAllRows<{ id: string; title: string; slug: string; text_sources: SourceRef[] }>((from, to) => supabase.from("texts").select("id, title, slug, text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)").order("title").order("id").range(from, to)),
+      fetchAllRows<{ id: string; title: string; slug: string; text_sources: SourceRef[] }>((from, to) => supabase.from("texts").select("id, title, slug, text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug))").order("title").order("id").range(from, to) as any),
       fetchAllRows<{ id: string; slug: string; tune_label: string }>((from, to) => supabase.from("tunes").select("id, slug, tune_label").order("id").range(from, to)),
     ]);
 

@@ -12,27 +12,31 @@ insert into public.people (id, name) values
   ('a55458db-5e7f-43cc-b9ce-f8e242e553f5', 'Hugo Marchbank'),
   ('8720f211-64a8-4e56-abfe-8c2a4876806d', 'Iris Pemberley'),
   ('4b4825cc-e692-47ea-8d31-d18160eba3a7', 'Jasper Quaid'),
+  ('b9d9d3b4-135e-4774-a54f-8d3a0fc859fa', 'Cass Underhill'),
   ('0ee970f2-2774-4b53-8a95-aca1e3088700', 'Derviş Hasan Yıldız'),
   ('92d7b367-65df-49eb-9a98-aba2ad90012e', 'Ada Whitcombe'),
   ('87d8a92a-0812-4988-80a3-43a38f696301', 'Josiah Pell'),
   ('6b1a4ce0-1d93-43f7-9589-fa4b6300e55c', 'Miriam Ashdown');
 
-insert into public.artists (id, name) values
-  ('3fae6589-67ea-4042-934f-e3e3cb0b8628', 'The Paper Moons'),
-  ('0166800b-9001-48dd-ab14-0d9dfa73054b', 'Juniper & the Jackdaws'),
-  ('28b98ca9-1726-4d2e-b8c6-5d9d4759bc1a', 'Marigold Station'),
-  ('8c6a47ee-27a6-40fe-b3f1-30b5583d67a5', 'The Lowland Lanterns'),
-  ('c14eef5a-295a-4853-819e-95bfa98ac2b6', 'Ola Featherstone'),
-  ('c34ed71e-d125-4068-8c3b-4f739e506805', 'The Brass Orchard'),
-  ('3231248c-a7ae-4e11-9206-001687994a8b', 'Cass Underhill'),
-  ('7f111f57-7ada-4cf8-b5af-1e0ef0640da1', 'Velvet Ferryman'),
-  ('4a0d9713-f138-45b6-9d10-d9742625cbd1', 'The Harbor Choir'),
-  ('b9693c8a-e697-4ee6-94ab-52ef4b550083', 'Moss & Mica'),
-  ('0eed864b-0af5-4d4a-aa72-e61b6e6a9d1a', 'Delphine Arrowood'),
-  ('873e045f-16a4-4e9d-9976-371a48ec7dd8', 'The Night Owls of Fox Glen');
+insert into public.artists (id, name, person_id) values
+  ('3fae6589-67ea-4042-934f-e3e3cb0b8628', 'The Paper Moons', null),
+  ('0166800b-9001-48dd-ab14-0d9dfa73054b', 'Juniper & the Jackdaws', null),
+  ('28b98ca9-1726-4d2e-b8c6-5d9d4759bc1a', 'Marigold Station', null),
+  ('8c6a47ee-27a6-40fe-b3f1-30b5583d67a5', 'The Lowland Lanterns', null),
+  ('c14eef5a-295a-4853-819e-95bfa98ac2b6', 'Ola Featherstone', null),
+  ('c34ed71e-d125-4068-8c3b-4f739e506805', 'The Brass Orchard', null),
+  ('3231248c-a7ae-4e11-9206-001687994a8b', 'Cass Underhill', 'b9d9d3b4-135e-4774-a54f-8d3a0fc859fa'),
+  ('7f111f57-7ada-4cf8-b5af-1e0ef0640da1', 'Velvet Ferryman', null),
+  ('4a0d9713-f138-45b6-9d10-d9742625cbd1', 'The Harbor Choir', null),
+  ('b9693c8a-e697-4ee6-94ab-52ef4b550083', 'Moss & Mica', null),
+  ('0eed864b-0af5-4d4a-aa72-e61b6e6a9d1a', 'Delphine Arrowood', null),
+  ('873e045f-16a4-4e9d-9976-371a48ec7dd8', 'The Night Owls of Fox Glen', null);
 
 insert into public.texts (id, title, slug, kind) values
   ('ccc90214-8620-40e6-a220-b65c28c9f4ae', 'Lantern of the Morning', 'x', 'hymn');
+
+insert into public.text_sources (text_id, corpus, relation, prayer_id) values
+  ('ccc90214-8620-40e6-a220-b65c28c9f4ae', 'liturgy', 'paraphrase', (select id from public.prayers where slug = 'te-deum'));
 
 insert into public.tunes (id, name, slug) values
   ('6308e71f-7855-4fb8-8744-54d49c19dc73', 'Fernhollow', 'x'),
@@ -49,7 +53,7 @@ insert into public.songs (id, title, slug, display_artist, first_line, year, ton
   ('4bfb8118-3988-40b3-bcab-52468ed8c3ed', 'Saturday at the Grange', 'saturday-at-the-grange-basil-thornecroft', 'The Lowland Lanterns', 'Push the chairs against the wall', 2003, 'Dorian', '4/4', 'Banger', null, null, null, null, null),
   ('eda46840-eb65-46ae-a78c-f572214dcb9c', 'Moonlight on the Mill Pond', 'moonlight-on-the-mill-pond-eloise-fairweather', 'Ola Featherstone', 'Still water, silver sky', 1971, 'Mixolydian', '6/8', 'Ballad', null, null, null, null, null),
   ('a3b26bb9-8f18-496a-a1b3-eb14cd1919c7', 'Raise the Rafters', 'raise-the-rafters-felix-ambersmith-jasper-quaid', 'The Brass Orchard', 'Everybody sing it louder now', 1993, 'Minor', '6/8', 'Banger', null, null, null, null, null),
-  ('3dfcf097-7ce0-455d-b34f-a251f253179b', 'Blue Kettle Blues', 'blue-kettle-blues-eloise-fairweather-hugo-marchbank', 'Cass Underhill', 'The kettle''s cold and so am I', 2018, 'Minor', '6/8', 'Ballad', null, null, null, null, null),
+  ('3dfcf097-7ce0-455d-b34f-a251f253179b', 'Blue Kettle Blues', 'blue-kettle-blues-cass-underhill-eloise-fairweather-hugo-marchbank', 'Cass Underhill', 'The kettle''s cold and so am I', 2018, 'Minor', '6/8', 'Ballad', null, null, null, null, null),
   ('27eaa184-755e-4c43-adbf-e10c7f0baccb', 'Dancing in the Orchard', 'dancing-in-the-orchard-basil-thornecroft-felix-ambersmith', 'Velvet Ferryman', 'Apples falling, fiddles calling', 2023, 'Major', '6/8', 'Banger', null, null, null, null, null),
   ('47f7cdb2-544e-4977-a5eb-a05c76525499', 'Keep the Light On', 'keep-the-light-on-greta-hollis-iris-pemberley', 'The Harbor Choir', 'If you''re out there on the road tonight', 1973, 'Minor', '3/4', 'Ballad', null, null, null, null, null),
   ('f7297824-b32e-4ff5-bb2e-e4e87f295339', 'Ferryman''s Shanty', 'ferrymans-shanty-ada-brightwater', 'Moss & Mica', 'Haul away, the tide is turning', 1966, 'Minor', '3/4', 'Banger', null, null, null, null, null),
@@ -147,6 +151,7 @@ insert into public.song_composers (song_id, person_id) values
   ('07d0b5ae-b14a-4591-bd45-d9f74bdf69c8', 'a111fa58-8eff-4ab0-90ac-c10b3f4221e3'),
   ('66c4b908-4e71-4607-a175-41c189c08ece', 'a111fa58-8eff-4ab0-90ac-c10b3f4221e3'),
   ('66c4b908-4e71-4607-a175-41c189c08ece', 'e1ad2f8c-906d-4007-bf7e-a108cebe6e83'),
+  ('3dfcf097-7ce0-455d-b34f-a251f253179b', 'b9d9d3b4-135e-4774-a54f-8d3a0fc859fa'),
   ('b7b4f1bf-8aa7-4216-bbd0-b2a286c3910b', '87d8a92a-0812-4988-80a3-43a38f696301'),
   ('f98fb94b-852c-446d-8178-097c3ddb845a', '6b1a4ce0-1d93-43f7-9589-fa4b6300e55c');
 

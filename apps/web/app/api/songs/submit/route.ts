@@ -1,8 +1,9 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { appBearer, supabaseFromBearer } from "@/lib/supabase/bearer";
-import { findExistingSong, findKnownArtist, findOrCreateArtist, resolveArtist, findOnSpotify, findTextTunes, spotifyTrack } from "@/lib/songLookup";
+import { findExistingSong, findKnownArtist, findOrCreateArtist, resolveArtist, findOnSpotify, findTextSettings, findTextTunes, settingWithRecording, spotifyTrack } from "@/lib/songLookup";
 import { triggerSongEnrichment } from "@/lib/triggerSongEnrichment";
 import { idsFor, tagIds } from "@/lib/songEnrichment";
 import { parseTagSpecs, parseWriters } from "@/lib/songAddDetails";
@@ -18,6 +19,15 @@ async function setContext(db: ReturnType<typeof admin>, setId: unknown): Promise
   return ((data ?? []) as any[]).map((r) => r.tags?.name).filter((n): n is string => !!n);
 }
 
+// A recording someone linked to: a YouTube video, or a Spotify track and who it's by.
+async function fromRecordingLink(db: ReturnType<typeof admin>, link: NonNullable<ReturnType<typeof parseRecordingLink>>) {
+  if (link.kind === "youtube") return { artist: null, spotifyUrl: null, releaseYear: null, recordingVideo: link.url };
+  const track = await spotifyTrack(link.trackId).catch(() => null);
+  if (!track?.artist || isPlaceholderArtist(track.artist)) return { error: "We couldn't read that Spotify link. Try a YouTube link instead." };
+  const artist = (await findKnownArtist(db, track.artist))?.name ?? track.artist;
+  return { artist, spotifyUrl: link.url as string | null, releaseYear: track.release_year as number | null, recordingVideo: null };
+}
+
 // Adds a song the user has confirmed (title, artist and the Spotify/YouTube match
 // from /api/songs/lookup). Everything else — writers, years, key, tags, lyrics —
 // is filled in afterwards by the enrichment job; nobody reviews it by hand.
@@ -28,6 +38,10 @@ async function setContext(db: ReturnType<typeof admin>, setId: unknown): Promise
 // (kinds and their hints, writers_hint, first_line_hint, and set_id for the set
 // it's being added to), which enrichment uses but never saves as facts on their
 // own. A culture or tradition is kept only when it's one of our tags.
+// text_id (a text's own page) adds another setting of that text: it needs only
+// new_tune's recording link, and says who wrote the music in writers_hint.
+// tune_id (a tune's own page) adds other words sung to that tune: the title is
+// the words', writers_hint says who wrote them, and recording_url is optional.
 export async function POST(req: Request) {
   const supabase = await supabaseServer();
   let user = (await supabase.auth.getUser()).data.user ?? null;
@@ -70,7 +84,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only song editors can set writers, tags or a first line when adding a song" }, { status: 403 });
     }
   }
-  const existing = await findExistingSong(db, [title, body.title.trim()], artist);
+  const setting = typeof body.text_id === "string" && /^[0-9a-f-]{36}$/i.test(body.text_id) ? await findTextSettings(db, body.text_id) : null;
+  if (body.text_id && !setting) return NextResponse.json({ error: "We couldn't find that text." }, { status: 404 });
+  const onTune = !setting && typeof body.tune_id === "string" && /^[0-9a-f-]{36}$/i.test(body.tune_id)
+    ? (await db.from("tunes").select("id, slug, name, tune_credits(role, person_id)").eq("id", body.tune_id).maybeSingle()).data
+    : null;
+  if (body.tune_id && !setting && !onTune) return NextResponse.json({ error: "We couldn't find that tune." }, { status: 404 });
+  const existing = setting || onTune ? null : await findExistingSong(db, [title, body.title.trim()], artist);
   let recordingVideo = confirmedVideo;
   let videoArtist = namedPerformer ?? (body.youtube_official ? artist : null);
   const [context, origin, community] = await Promise.all([
@@ -84,11 +104,15 @@ export async function POST(req: Request) {
   // added only with a recording of it, which is how we know which melody it is.
   // A song with a recording artist and no tune sent is a different song that
   // shares the title (a pop "Hallelujah" beside the hymn), added the usual way.
-  const family = existing && body.add_anyway && (body.new_tune || !artist) ? await findTextTunes(db, existing.id) : null;
-  if (existing && family) {
+  const family = setting ?? (existing && body.add_anyway && (body.new_tune || !artist) ? await findTextTunes(db, existing.id) : null);
+  if (family) {
     const link = parseRecordingLink(body.new_tune?.recording_url);
     if (!link) return NextResponse.json({ error: "Add a link to a recording of this tune, so we know which melody it is." }, { status: 400 });
-    const tuneName = cleanTuneName(body.new_tune?.name);
+    if (setting) {
+      const held = await settingWithRecording(db, setting.text_id, link);
+      if (held) return NextResponse.json({ error: "That recording is already on one of these settings.", ...held }, { status: 409 });
+    }
+    const tuneName = setting && !setting.tuneNames ? null : cleanTuneName(body.new_tune?.name);
     let tuneHint: string | null = null;
     if (tuneName) {
       const { data: tune, error: tuneErr } = await db.from("tunes").select("id").ilike("name", tuneName.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
@@ -99,25 +123,30 @@ export async function POST(req: Request) {
       else tuneHint = tuneName;
     }
     textId = family.text_id;
-    title = existing.title;
-    artist = null;
-    spotifyUrl = null;
-    releaseYear = null;
-    recordingVideo = link.kind === "youtube" ? link.url : null;
+    title = setting?.title ?? existing!.title;
+    const recording = await fromRecordingLink(db, link);
+    if ("error" in recording) return NextResponse.json({ error: recording.error }, { status: 400 });
+    ({ artist, spotifyUrl, releaseYear, recordingVideo } = recording);
     videoArtist = namedPerformer;
-    if (link.kind === "spotify") {
-      const track = await spotifyTrack(link.trackId).catch(() => null);
-      if (!track?.artist || isPlaceholderArtist(track.artist))
-        return NextResponse.json({ error: "We couldn't read that Spotify link. Try a YouTube link instead." }, { status: 400 });
-      artist = (await findKnownArtist(db, track.artist))?.name ?? track.artist;
-      spotifyUrl = link.url;
-      releaseYear = track.release_year;
-    }
     hints = { ...hints, other_tune: true, ...(tuneHint ? { tune: tuneHint } : {}) };
+  } else if (onTune) {
+    const { data: same, error: sameErr } = await db.from("songs").select("id, slug").eq("tune_id", onTune.id)
+      .ilike("title", title.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
+    if (sameErr) return NextResponse.json({ error: sameErr.message }, { status: 500 });
+    if (same) return NextResponse.json({ error: "These words are already sung to this tune here.", id: same.id, slug: same.slug }, { status: 409 });
+    const link = typeof body.recording_url === "string" && body.recording_url.trim() ? parseRecordingLink(body.recording_url) : null;
+    if (body.recording_url?.trim?.() && !link) return NextResponse.json({ error: "Paste a link to one YouTube video or Spotify track." }, { status: 400 });
+    const recording = link ? await fromRecordingLink(db, link) : { artist: null, spotifyUrl: null, releaseYear: null, recordingVideo: null };
+    if ("error" in recording) return NextResponse.json({ error: recording.error }, { status: 400 });
+    ({ artist, spotifyUrl, releaseYear, recordingVideo } = recording);
+    videoArtist = namedPerformer;
+    tuneId = onTune.id;
+    hints = { ...hints, other_words: true, ...(onTune.name ? { tune: onTune.name } : {}) };
   } else if (existing && (existing.match === "same" || !body.add_anyway)) {
     return NextResponse.json({ error: "This song is already in our library.", id: existing.id, slug: existing.slug }, { status: 409 });
   }
 
+  let displayArtist = artist;
   const versions = new Map<string, { spotify_url: string | null; youtube_url: string | null }>();
   if (artist) {
     const id = await findOrCreateArtist(db, artist);
@@ -140,19 +169,22 @@ export async function POST(req: Request) {
       const id = performer === artist ? versions.keys().next().value : await findOrCreateArtist(db, performer);
       if (!id) return NextResponse.json({ error: "Could not save the video performer" }, { status: 500 });
       versions.set(id, { spotify_url: versions.get(id)?.spotify_url ?? null, youtube_url: recordingVideo });
+      // With no tune to tell it apart, a setting goes by who performs it.
+      if (setting && !tuneId && performer !== UNKNOWN_RECORDING_ARTIST) displayArtist ??= performer;
     }
   }
 
   const { data: song, error: songErr } = await db
     .from("songs")
     .insert({
-      title, display_artist: artist, first_line: firstLine, submitted_by: user.id, updated_at: new Date().toISOString(), enrichment_started_at: new Date().toISOString(),
+      title, display_artist: displayArtist, first_line: firstLine, submitted_by: user.id, updated_at: new Date().toISOString(), enrichment_started_at: new Date().toISOString(),
       add_hints: hints, text_id: textId, tune_id: tuneId,
     })
     .select("id, slug")
     .single();
   // Two songs with one title and no artist or tune can't both be added (songs_title_artist_unique).
   if (songErr?.code === "23505") {
+    if (setting) return NextResponse.json({ error: "Tell us who sings it, so we can tell this setting from the ones already here." }, { status: 400 });
     return NextResponse.json({ error: "A song with this title is already in our library. Open it, or add the recording artist so we can tell yours apart." }, { status: 409 });
   }
   if (songErr || !song) {
@@ -175,6 +207,10 @@ export async function POST(req: Request) {
     }
   }
 
+  // Other words on a tune are sung to its music, credited as the tune credits it.
+  const tuneComposers = onTune && !writers.length
+    ? ((onTune.tune_credits ?? []) as { role: string; person_id: string }[]).filter((c) => c.role === "composer") : [];
+  if (tuneComposers.length) await db.from("song_composers").insert(tuneComposers.map((c) => ({ song_id: song.id, person_id: c.person_id })));
   if (writers.length) {
     const people = (await idsFor(db, "people", writers)).map((person_id) => ({ song_id: song.id, person_id }));
     await db.from("song_composers").insert(people);
@@ -186,5 +222,7 @@ export async function POST(req: Request) {
   }
 
   await triggerSongEnrichment(song.id, releaseYear);
+  if (setting) revalidatePath(`/texts/${setting.slug}`);
+  if (onTune) revalidatePath(`/tunes/${onTune.slug}`);
   return NextResponse.json({ id: song.id, slug: song.slug });
 }

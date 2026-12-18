@@ -78,7 +78,7 @@ describe("songCreditLines", () => {
     const service = { book: null, chapter_start: null, verse_start: null, citation: "Amidah and Kaddish", corpus: "liturgy", relation: "quoted" };
     const both = [
       [{ text: "Job 25:2", link: { kind: "scripture", key: "job/25" } }],
-      [{ text: "Amidah and Kaddish", link: { kind: "text", key: "oseh-shalom" } }],
+      [{ text: "Amidah and Kaddish", link: null }],
     ];
     const words = (own: SourceRef[], fromText: SourceRef[]) => songCreditLines({
       composers: [], lyricists: [], musicCultures: [], lyricsCultures: [],
@@ -88,7 +88,22 @@ describe("songCreditLines", () => {
     expect(words([job], [service])).toEqual([{ label: "Words", groups: both }]);
     expect(words([service], [job])).toEqual([{ label: "Words", groups: both }]);
     expect(words([], [service, { ...job, relation: "inspired" }])).toEqual([{ label: "Words", groups: [both[1]] }]);
-    expect(words([{ ...service, citation: "Shabbat, Maariv" }], [service])[0]!.groups).toEqual([[{ text: "Shabbat, Maariv", link: { kind: "text", key: "oseh-shalom" } }]]);
+    expect(words([{ ...service, citation: "Shabbat, Maariv" }], [service])[0]!.groups)
+      .toEqual([[{ text: "Shabbat, Maariv", link: null }, { text: "Amidah and Kaddish", link: null, sep: " and " }]]);
+  });
+
+  it("names each prayer the words come from, opening its page, then who added words", () => {
+    const prayer = (name: string, slug: string) => ({ book: null, chapter_start: null, verse_start: null, corpus: "liturgy", relation: "quoted", prayers: { name, slug } });
+    const lines = songCreditLines({
+      composers: [{ name: "Elana Jagoda", slug: "elana-jagoda" }], lyricists: [], addedLyricists: [{ name: "Elana Jagoda", slug: "elana-jagoda" }],
+      musicCultures: [], lyricsCultures: [],
+      text: { slug: "oseh-shalom", songs: [{ count: 1 }], text_sources: [prayer("Amidah", "amidah"), prayer("Kaddish", "kaddish")] },
+      sources: [prayer("Kaddish", "kaddish")],
+    });
+    expect(lines[0]).toEqual({ label: "Words", groups: [
+      [{ text: "Kaddish", link: { kind: "prayer", key: "kaddish" } }, { text: "Amidah", link: { kind: "prayer", key: "amidah" }, sep: " and " }],
+      [{ lead: "added words by ", text: "Elana Jagoda", link: { kind: "person", key: "elana-jagoda" } }],
+    ] });
   });
 
   it("dates the words and the music at their precision", () => {
@@ -133,5 +148,22 @@ describe("songCreditLines", () => {
     ];
     expect(songPartOrigin(rows, "music")).toEqual({ text: "Sephardi", kind: "community", key: "Sephardi" });
     expect(songPartOrigin(rows, "lyrics")).toBeNull();
+  });
+});
+
+describe("songCreditLines with a tune's own credits", () => {
+  const base = { composers: [{ name: "Traditional" }, { name: "Ralph Vaughan Williams" }], lyricists: [{ name: "Phillips Brooks" }], musicCultures: ["American"], lyricsCultures: ["American"] };
+  const text = (line: { groups: { lead?: string; text: string }[][] }) => line.groups.map((g) => g.map((c) => `${c.lead ?? ""}${c.text}`).join(", ")).join(" · ");
+  it("credits the tune's composer and arranger with the tune's origin", () => {
+    const lines = songCreditLines({ ...base, tune: {
+      name: "Kingsfold", slug: "kingsfold", year: 1906,
+      tune_credits: [{ role: "arranger", people: { name: "Ralph Vaughan Williams", slug: "rvw" } }, { role: "composer", people: { name: "Traditional", slug: "traditional" } }],
+      tune_tags: [{ tags: { name: "English", type: "culture" } }, { tags: { name: "Christian", type: "community" } }],
+    } });
+    expect(text(lines.find((l) => l.label === "Music")!)).toBe("Kingsfold · Traditional English, arr. Ralph Vaughan Williams · 1906");
+  });
+  it("falls back to the song's composers when the tune credits none", () => {
+    const lines = songCreditLines({ ...base, composers: [{ name: "Lewis H. Redner" }], tune: { name: "St. Louis", slug: "st-louis", tune_credits: [], tune_tags: [] } });
+    expect(text(lines.find((l) => l.label === "Music")!)).toBe("St. Louis · Lewis H. Redner");
   });
 });

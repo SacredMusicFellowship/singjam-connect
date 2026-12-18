@@ -47,6 +47,9 @@ export default function SongEditorLayout({ children }: { children: React.ReactNo
           <Link href="/song-editor/tunes" className="text-slate-600 hover:text-slate-900">
             Tunes
           </Link>
+          <Link href="/song-editor/prayers" className="text-slate-600 hover:text-slate-900">
+            Prayers
+          </Link>
         </nav>
       </div>
       <Suspense fallback={<AdminPageSkeleton />}>

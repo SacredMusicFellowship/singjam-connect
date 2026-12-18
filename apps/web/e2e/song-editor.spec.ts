@@ -273,3 +273,15 @@ test("an editor dates a song to a century and the song page shows it that way", 
     await admin.from("songs").delete().eq("id", song.id);
   }
 });
+
+test("a song editor opens a text's editor from the text's page", async ({ page }) => {
+  const s = randomUUID().slice(0, 8);
+  const { data: text } = await admin.from("texts").insert({ title: `Harbour Canticle ${s}`, slug: "x", kind: "liturgy" }).select("id, slug").single();
+  try {
+    await openPage(page, `/texts/${text!.slug}`);
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/song-editor/texts/${text!.slug}$`));
+  } finally {
+    await admin.from("texts").delete().eq("id", text!.id);
+  }
+});

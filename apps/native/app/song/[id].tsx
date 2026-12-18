@@ -23,6 +23,7 @@ import {
   knownTuneHint,
   NO_MELODIES,
   type SongMelodies as Melodies,
+  wordsTabs,
   enrichmentInProgress,
   ENRICHMENT_WAIT_MS,
   songCreditLines,
@@ -51,6 +52,7 @@ import { nativeBrowseHref } from '@/lib/browseLinks';
 import CreditText from '@/components/CreditText';
 import { ensureLeadVoice } from '@/lib/leadVoice';
 import SongMelodies from '@/components/SongMelodies';
+import TextWords from '@/components/TextWords';
 import { showOptionsSheet, anchorFrom } from '@/lib/actionSheet';
 import AddToSetModal from '@/components/AddToSetModal';
 import ContentContainer from '@/components/ContentContainer';
@@ -111,6 +113,7 @@ type SongDetail = {
   tuneRef: CreditTune;
   composers: string[];
   lyricists: string[];
+  addedLyricists: string[];
   musicCultures: string[];
   lyricsCultures: string[];
   recordingArtists: RecordingArtist[];
@@ -321,13 +324,13 @@ export default function SongDetailScreen() {
           year, year_written, year_written_precision, tonality, meter, vibe, enrichment_started_at, enrichment_finished_at,
           song_alternate_titles(title),
           song_composers(people(name, slug)),
-          song_lyricists(people(name, slug)),
+          song_lyricists(part, people(name, slug)),
           song_tags(context, tags(name, type, slug)),
           song_recording_artists(year, position, youtube_url, spotify_url, artists(name, slug)),
           song_productions(productions(name, year, slug)),
-          song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation),
-          texts(slug, year, year_precision, songs(count), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation)),
-          tunes(name, slug, year, year_precision)
+          song_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug)),
+          texts(slug, title, year, year_precision, songs(count), text_versions(kind, language, body, license, source, source_url), text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug))),
+          tunes(name, slug, year, year_precision, tune_credits(role, people(name, slug)), tune_tags(tags(name, type)))
         `)
         .eq('id', songId)
         .single(),
@@ -391,7 +394,8 @@ export default function SongDetailScreen() {
       sources: s.song_sources ?? [],
       tuneRef: s.tunes ?? null,
       composers: sortByLastName((s.song_composers ?? []).map((x: any) => x.people?.name).filter(Boolean)),
-      lyricists: sortByLastName((s.song_lyricists ?? []).map((x: any) => x.people?.name).filter(Boolean)),
+      lyricists: sortByLastName((s.song_lyricists ?? []).filter((x: any) => x.part !== 'added').map((x: any) => x.people?.name).filter(Boolean)),
+      addedLyricists: sortByLastName((s.song_lyricists ?? []).filter((x: any) => x.part === 'added').map((x: any) => x.people?.name).filter(Boolean)),
       musicCultures: origins('music').length ? origins('music') : origins('general'),
       lyricsCultures: origins('lyrics').length ? origins('lyrics') : origins('general'),
       recordingArtists: sortRecordingsByYear(
@@ -598,6 +602,7 @@ export default function SongDetailScreen() {
   const creditLines = songCreditLines({
     composers: song.composers.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
     lyricists: song.lyricists.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
+    addedLyricists: song.addedLyricists.map((name) => ({ name, slug: song.personSlugs[name] ?? null })),
     musicCultures: song.musicCultures, lyricsCultures: song.lyricsCultures, origin: song.origin, musicOrigin: song.musicOrigin, lyricsOrigin: song.lyricsOrigin,
     text: song.textRef, tune: song.tuneRef, sources: song.sources,
   });
@@ -909,8 +914,23 @@ export default function SongDetailScreen() {
           </View>
         ) : null}
 
-        {/* Lyrics card */}
-        {(song.first_line || song.hook) ? (
+        {(() => {
+          const text = song.textRef as any;
+          const tabs = wordsTabs(text?.text_versions);
+          if (!tabs.length) return null;
+          const settings = text.songs?.[0]?.count ?? 1;
+          return (
+            <View className="px-4 py-4 border-b border-slate-100">
+              <TextWords
+                tabs={tabs}
+                note={<>The words of <Text className="font-medium text-amber-700" onPress={() => openBrowse(nativeBrowseHref(browsePath('text', text.slug)))}>{text.title}</Text>{settings > 1 ? `, sung to ${settings} melodies` : ''}. A setting may repeat or leave out some lines.</>}
+              />
+            </View>
+          );
+        })()}
+
+        {/* Lyrics card: its opening line and hook are in the words, when they're shown */}
+        {(song.first_line || song.hook) && !wordsTabs((song.textRef as any)?.text_versions).length ? (
           <View className="px-4 py-4 border-b border-slate-100">
             <SectionHeader title="Lyrics" />
             {song.first_line ? (

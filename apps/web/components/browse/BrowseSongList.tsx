@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepSettingsTogether } from "@singjam/core";
+import { groupWordsOnlyTexts, keepSettingsTogether } from "@singjam/core";
 import type { BrowseSongRow } from "@/lib/browse";
 import { useSongFilters } from "@/hooks/useSongFilters";
 import { useTagHierarchy } from "@/hooks/useTagHierarchy";
 import { ActiveFilterChips, FilterPanel } from "@/components/FilterPanel";
 import { SortDropdown } from "@/components/SortDropdown";
 import SongCard from "@/components/SongCard";
+import TextGroupCard from "@/components/browse/TextGroupCard";
 import { useSongCardActions } from "@/hooks/useSongCardActions";
 import FiltersButton from "@/components/FiltersButton";
 import HideMySongsToggle from "@/components/HideMySongsToggle";
@@ -16,9 +17,13 @@ import { useUrlParam } from "@/hooks/useUrlParam";
 
 // A browse page's songs with the Song Library's filters, scoped to this page
 // (each row carries its own filter fields).
-export default function BrowseSongList({ songs, roles }: {
+// `settings` (a text's page): each card leads with its melody, and the sort and
+// filters only show once there are enough settings to need them.
+export default function BrowseSongList({ songs, roles, wordsOnly, settings = false }: {
   songs: BrowseSongRow[];
   roles: Record<string, string>;
+  wordsOnly?: string[];
+  settings?: boolean;
 }) {
   const hierarchy = useTagHierarchy();
   const filters = useSongFilters(songs, "popularity", hierarchy);
@@ -38,10 +43,11 @@ export default function BrowseSongList({ songs, roles }: {
       : list;
     return keepSettingsTogether(sorted, (s) => s.card_identity?.text_slug);
   }, [songs, activeFilterCount, matchesFilters, sortBy, hideMine, repertoire]);
+  const items = useMemo(() => groupWordsOnlyTexts(shown, wordsOnly && new Set(wordsOnly)), [shown, wordsOnly]);
 
   return (
     <section className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 px-1">
+      {(!settings || songs.length > 6) && <div className="flex flex-wrap items-center gap-2 px-1">
         <SortDropdown value={sortBy} onChange={setSortBy} align="left" />
         {songs.length > 1 && (
           <FiltersButton count={activeFilterCount} onClick={() => setPanel(filtersOpen ? null : "open")} />
@@ -50,7 +56,7 @@ export default function BrowseSongList({ songs, roles }: {
           <HideMySongsToggle checked={hideMine} onChange={(on) => setMine(on ? "hide" : null)} />
         )}
         {(activeFilterCount > 0 || hideMine) && <span className="text-xs text-zinc-500">{shown.length} of {songs.length}</span>}
-      </div>
+      </div>}
       <ActiveFilterChips filters={filters} />
       {filtersOpen && <FilterPanel filters={filters} hierarchy={hierarchy} />}
 
@@ -58,7 +64,10 @@ export default function BrowseSongList({ songs, roles }: {
         <div className="rounded-2xl border border-zinc-200 bg-white px-5 py-8 text-center text-sm text-zinc-500">{hideMine && activeFilterCount === 0 ? "You know every song here." : "No songs here match these filters."}</div>
       ) : (
         <div className="grid gap-2">
-          {shown.map((r) => (
+          {items.map((item) => {
+            if ("text" in item) return <TextGroupCard key={`text:${item.text.slug}`} text={item.text} />;
+            const r = item.song;
+            return (
             <SongCard
               key={r.song_id}
               songId={r.song_id}
@@ -84,7 +93,8 @@ export default function BrowseSongList({ songs, roles }: {
               spotifyTrackId={r.spotify_track_id}
               {...actions.cardProps}
             />
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

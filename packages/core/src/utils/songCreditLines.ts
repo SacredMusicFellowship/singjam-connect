@@ -5,7 +5,11 @@ import { songTraditionTag, type SongTagRow } from "./songTags";
 
 export type CreditPerson = { name: string; slug?: string | null };
 export type CreditTextRef = { slug: string; year?: number | null; year_precision?: string | null; songs?: { count: number }[] | null; text_sources?: SourceRef[] | null } | null | undefined;
-export type CreditTune = { name: string | null; slug: string; year?: number | null; year_precision?: string | null } | null | undefined;
+export type CreditTune = {
+  name: string | null; slug: string; year?: number | null; year_precision?: string | null;
+  tune_credits?: { role: string; people: CreditPerson | null }[] | null;
+  tune_tags?: { tags: { name: string; type: string } | null }[] | null;
+} | null | undefined;
 
 // One line of a song page's Songwriters section: "Words & music", "Words" or
 // "Music", then groups of linked parts shown " · " apart (names in a group are
@@ -42,6 +46,8 @@ function writers(people: CreditPerson[], cultures: string[], origin: SongOrigin 
 export function songCreditLines(o: {
   composers: CreditPerson[];
   lyricists: CreditPerson[];
+  // Who added lines of their own to the text (song_lyricists.part, migration 297).
+  addedLyricists?: CreditPerson[];
   musicCultures: string[];
   lyricsCultures: string[];
   origin?: SongOrigin | null;
@@ -56,11 +62,13 @@ export function songCreditLines(o: {
   // A text "inspired" by a verse (Amazing Grace and 1 Chronicles 17) doesn't set it.
   const refs = songSourceRefs(o.sources, text?.text_sources).filter((s) => s.relation !== "inspired" && formatSourceRef(s));
   const verse = refs.find((s) => s.book);
-  const service = refs.find((s) => s.corpus === "liturgy");
-  const shown = verse && service ? [verse, service] : refs.slice(0, 1);
+  const serviceKey = (s: SourceRef) => s.prayers?.slug ?? s.citation ?? "";
+  const services = refs.filter((s, i) => s.corpus === "liturgy" && refs.findIndex((r) => r.corpus === "liturgy" && serviceKey(r) === serviceKey(s)) === i);
+  const shown = verse ? [verse] : services.length ? [] : refs.slice(0, 1);
+  const added = o.addedLyricists ?? [];
   const others = Math.max(0, (text?.songs?.[0]?.count ?? 1) - 1);
   const key = (p: CreditPerson[]) => p.map((x) => x.name.toLowerCase()).sort().join("|");
-  if (o.composers.length && key(o.composers) === key(o.lyricists) && (o.musicOrigin?.key ?? null) === (o.lyricsOrigin?.key ?? null) && !tune && !shown.length && !others && text?.year == null) {
+  if (o.composers.length && key(o.composers) === key(o.lyricists) && (o.musicOrigin?.key ?? null) === (o.lyricsOrigin?.key ?? null) && !tune && !shown.length && !services.length && !added.length && !others && text?.year == null) {
     return [{ label: "Words & music", groups: [writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null)] }];
   }
   const words: CardCredit[][] = [
@@ -70,16 +78,39 @@ export function songCreditLines(o: {
       const passage = scriptureKey(ref);
       return [{ text: formatSourceRef(ref), link: passage ? { kind: "scripture", key: passage } : text ? { kind: "text", key: text.slug } : null }];
     }),
+    // Where in the service the words are said: "Amidah and Kaddish", each opening its prayer's page.
+    services.map((ref, i): CardCredit => ({
+      text: formatSourceRef(ref), link: ref.prayers ? { kind: "prayer", key: ref.prayers.slug } : null,
+      ...(i > 0 ? { sep: i === services.length - 1 ? " and " : ", " } : {}),
+    })),
+    added.map((p, i): CardCredit => ({ ...(i === 0 ? { lead: "added words by " } : {}), text: p.name, link: { kind: "person", key: p.slug ?? p.name } })),
     others && text ? [{ text: `also sung to ${others} other tune${others === 1 ? "" : "s"}`, link: { kind: "text" as const, key: text.slug } }] : [],
   ].filter((g) => g.length);
   const music: CardCredit[][] = [
     tune ? [{ text: tune.name!, link: { kind: "tune" as const, key: tune.slug } }] : [],
-    writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null),
+    tuneWriters(tune, o) ?? writers(o.composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null),
     yearCredit(o.tune?.year, o.tune?.year_precision),
   ].filter((g) => g.length);
   return [
     ...(words.length ? [{ label: "Words" as const, groups: words }] : []),
     ...(music.length ? [{ label: "Music" as const, groups: music }] : []),
+  ];
+}
+
+// A named tune credits its melody as its own page does, "Traditional English,
+// arr. Ralph Vaughan Williams", with the tune's own origin: a song's composers
+// can't say who arranged it, and the song's origin may be its words'. Null when
+// the tune credits no composer.
+function tuneWriters(tune: CreditTune, o: { musicCultures: string[]; origin?: SongOrigin | null; musicOrigin?: SongOrigin | null }): CardCredit[] | null {
+  const credits = (tune?.tune_credits ?? []).filter((c) => c.people && c.people.name !== tune?.name);
+  const composers = credits.filter((c) => c.role === "composer").map((c) => c.people!);
+  if (!composers.length) return null;
+  const tag = (tune?.tune_tags ?? []).map((t) => t.tags).filter((t) => t && (t.type === "culture" || t.type === "community"))
+    .sort((a, b) => Number(b!.type === "culture") - Number(a!.type === "culture") || a!.name.localeCompare(b!.name))[0];
+  const own: SongOrigin | null = tag ? { text: tag.name, kind: tag.type as SongOrigin["kind"], key: tag.name } : null;
+  return [
+    ...(own ? writers(composers, [], null, own) : writers(composers, o.musicCultures, o.origin ?? null, o.musicOrigin ?? null)),
+    ...credits.filter((c) => c.role === "arranger").map((c): CardCredit => ({ lead: "arr. ", text: c.people!.name, link: { kind: "person", key: c.people!.slug ?? c.people!.name } })),
   ];
 }
 

@@ -20,7 +20,7 @@ export const TAG_PATH_TYPE: Record<string, TagType> = Object.fromEntries(
   Object.entries(TAG_TYPE_PATH).map(([type, path]) => [path, type as TagType])
 ) as Record<string, TagType>;
 
-export type BrowseKind = TagType | "person" | "artist" | "show" | "tune" | "text" | "scripture";
+export type BrowseKind = TagType | "person" | "artist" | "show" | "tune" | "text" | "scripture" | "prayer";
 
 // `traditional` narrows a page to its traditional songs ("Trad. American"
 // on a song card opens /cultures/American/traditional). A path, not a query:
@@ -29,7 +29,7 @@ export function browsePath(kind: BrowseKind, slug: string, opts: { traditional?:
   // A passage's key is "book/chapter" (/scripture/psalms/90), so its slash stays.
   if (kind === "scripture") return `/scripture/${slug.split("/").map(encodeURIComponent).join("/")}`;
   const base = kind === "person" ? "people" : kind === "artist" ? "artists" : kind === "show" ? "shows"
-    : kind === "tune" ? "tunes" : kind === "text" ? "texts" : TAG_TYPE_PATH[kind];
+    : kind === "tune" ? "tunes" : kind === "text" ? "texts" : kind === "prayer" ? "prayers" : TAG_TYPE_PATH[kind];
   return `/${base}/${encodeURIComponent(slug)}${opts.traditional ? "/traditional" : ""}`;
 }
 
@@ -50,6 +50,7 @@ export const KIND_LABEL: Record<BrowseKind, string> = {
   tune: "Tune",
   text: "Text",
   scripture: "Scripture",
+  prayer: "Prayer",
 };
 
 export const SHOW_MEDIUM_LABEL: Record<string, string> = {

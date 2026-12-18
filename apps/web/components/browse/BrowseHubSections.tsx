@@ -18,6 +18,7 @@ export default function BrowseHubSections({ hub: loaded }: { hub: BrowseHub }) {
       )}
       {hub.sections.slice(1).map((s) => <ChipSection key={s.type} title={s.title} chips={s.chips} all={s.all} />)}
       {hub.scripture.length > 0 && <ChipSection title="Scripture" chips={hub.scripture} more={{ href: "/scripture", label: "See books and chapters" }} />}
+      {hub.prayers.length > 0 && <ChipSection title="Prayers" chips={hub.prayers} more={{ href: "/prayers", label: "See every prayer" }} />}
       {hub.textTotal > 0 && (
         <ChipSection title="Texts" chips={hub.texts} more={{ href: "/texts", label: `See all ${hub.textTotal} texts` }} />
       )}

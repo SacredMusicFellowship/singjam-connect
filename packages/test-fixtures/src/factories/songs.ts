@@ -1,6 +1,6 @@
 import type { FixtureContext } from "../context";
-import { ARTISTS, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
-import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TuneCreditRow, TuneRow } from "../types";
+import { ARTISTS, SINGER_SONGWRITER, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
+import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TextSourceRow, TuneCreditRow, TuneRow } from "../types";
 
 export type SongCatalog = {
   people: PersonRow[];
@@ -33,8 +33,8 @@ export function songSlug(title: string, writers: string[]): string {
 
 export function buildSongCatalog(ctx: FixtureContext): SongCatalog {
   const { rng } = ctx;
-  const people = SONGWRITERS.map((name) => ({ id: ctx.id("person", name), name }));
-  const artists = ARTISTS.map((name) => ({ id: ctx.id("artist", name), name }));
+  const people: PersonRow[] = SONGWRITERS.map((name) => ({ id: ctx.id("person", name), name }));
+  const artists: ArtistRow[] = ARTISTS.map((name) => ({ id: ctx.id("artist", name), name }));
 
   const catalog: SongCatalog = { people, artists, songs: [], songComposers: [], songRecordingArtists: [], songTags: [] };
 
@@ -62,6 +62,16 @@ export function buildSongCatalog(ctx: FixtureContext): SongCatalog {
     catalog.songRecordingArtists.push({ song_id: id, artist_id: artist.id, year, position: 0 });
     catalog.songTags.push({ song_id: id, tag_type: TAGS[spec.genre], tag_name: spec.genre });
   });
+
+  // A recording artist who also wrote their first song, linked to themselves as a songwriter
+  // (migration 299). Added after the draws above so the rest of the catalog stays the same.
+  const singer = artists.find((a) => a.name === SINGER_SONGWRITER)!;
+  const writer = { id: ctx.id("person", singer.name), name: singer.name };
+  const song = catalog.songs.find((s) => s.display_artist === singer.name)!;
+  people.push(writer);
+  singer.person_id = writer.id;
+  catalog.songComposers.push({ song_id: song.id, person_id: writer.id });
+  song.slug = songSlug(song.title, catalog.songComposers.filter((c) => c.song_id === song.id).map((c) => people.find((p) => p.id === c.person_id)!.name));
 
   return catalog;
 }
@@ -92,9 +102,10 @@ export function buildIlahi(ctx: FixtureContext): IlahiFixture {
 // One hymn text sung to two tunes: each pairing (a setting) is its own song, as
 // in the catalogue (one card per tune, 2026-11-24), so cards credit "Words: … ·
 // Music: …" and lists keep the two side by side. Built without the random
-// source, like the ilahi. Text, tunes and writers are invented.
+// source, like the ilahi. Text, tunes and writers are invented; the text is a
+// paraphrase of the Te Deum so the prayer pages have songs to list.
 export type HymnSettingsFixture = {
-  people: PersonRow[]; texts: TextRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
+  people: PersonRow[]; texts: TextRow[]; textSources: TextSourceRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
   songs: SongRow[]; songComposers: SongComposerRow[]; songLyricists: SongLyricistRow[]; songTags: SongTagRow[];
   songSources: SongSourceRow[];
 };
@@ -114,6 +125,7 @@ export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
   return {
     people: [poet, ...settings.map((s) => s.composer)],
     texts: [text],
+    textSources: [{ text_id: text.id, prayer_slug: "te-deum", relation: "paraphrase" }],
     tunes: settings.map((s) => s.tune),
     tuneCredits: settings.map((s) => ({ tune_id: s.tune.id, person_id: s.composer.id })),
     songs: settings.map((s) => ({

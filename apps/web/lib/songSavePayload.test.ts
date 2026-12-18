@@ -41,8 +41,11 @@ describe("songSavePayload", () => {
   it("sends the song's own scripture, an empty list to clear it, and leaves it alone when absent", () => {
     expect(build()).not.toHaveProperty("sources");
     expect(build({ sources: [] }).sources).toEqual([]);
+    expect(build({ sources: [{ corpus: "liturgy", book: null, chapter_start: null, verse_start: null, citation: null, relation: "quoted", prayer_id: "p1" }] }).sources?.[0]?.prayer_id).toBe("p1");
+    expect(build({ addedLyricists: ["l1"] }).added_lyricist_ids).toEqual(["l1"]);
+    expect(build({}).added_lyricist_ids).toBeUndefined();
     expect(build({ sources: [{ corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, verse_end: 2, relation: "quoted" }] }).sources).toEqual([
-      { corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, chapter_end: null, verse_end: 2, citation: null, relation: "quoted" },
+      { corpus: "tanakh", book: "Psalms", chapter_start: 121, verse_start: 1, chapter_end: null, verse_end: 2, citation: null, relation: "quoted", prayer_id: null },
     ]);
   });
   it("sends where the notes came from only when given", () => {
