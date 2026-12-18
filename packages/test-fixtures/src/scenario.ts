@@ -183,6 +183,7 @@ export function buildScenario(options: ScenarioOptions = {}): { scenario: Scenar
     songLyricists: [...ilahi.songLyricists, ...hymn.songLyricists],
     songRecordingArtists: catalog.songRecordingArtists,
     songTags: [...catalog.songTags, ...ilahi.songTags, ...hymn.songTags],
+    songSources: hymn.songSources,
     userSongs,
     jams: builtJams.map((b) => b.jam),
     jamTags: builtJams.flatMap((b) => b.tags),

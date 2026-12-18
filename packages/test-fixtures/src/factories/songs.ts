@@ -1,6 +1,6 @@
 import type { FixtureContext } from "../context";
 import { ARTISTS, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
-import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TuneCreditRow, TuneRow } from "../types";
+import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TuneCreditRow, TuneRow } from "../types";
 
 export type SongCatalog = {
   people: PersonRow[];
@@ -96,6 +96,7 @@ export function buildIlahi(ctx: FixtureContext): IlahiFixture {
 export type HymnSettingsFixture = {
   people: PersonRow[]; texts: TextRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
   songs: SongRow[]; songComposers: SongComposerRow[]; songLyricists: SongLyricistRow[]; songTags: SongTagRow[];
+  songSources: SongSourceRow[];
 };
 
 export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
@@ -123,5 +124,7 @@ export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
     songComposers: settings.map((s) => ({ song_id: s.songId, person_id: s.composer.id })),
     songLyricists: settings.map((s) => ({ song_id: s.songId, person_id: poet.id })),
     songTags: settings.flatMap((s) => Object.entries(HYMN_TAGS).map(([tag_name, tag_type]) => ({ song_id: s.songId, tag_type, tag_name }))),
+    // The text paraphrases "the wings of the morning", so /scripture has a chapter to show.
+    songSources: settings.map((s) => ({ song_id: s.songId, corpus: "tanakh", book: "Psalms", chapter_start: 139, verse_start: 9, relation: "paraphrase" })),
   };
 }

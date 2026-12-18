@@ -101,6 +101,10 @@ export function scenarioToSql(scenario: Scenario, anchor: Date = FIXED_NOW): See
       scenario.songRecordingArtists.map((r) => ({ song_id: r.song_id, artist_id: r.artist_id, year: r.year, position: r.position })),
     ),
     insert("public.song_tags", scenario.songTags.map((r) => ({ song_id: r.song_id, tag_id: tagId(r.tag_type, r.tag_name) }))),
+    insert(
+      "public.song_sources",
+      scenario.songSources.map((r) => ({ song_id: r.song_id, corpus: r.corpus, book: r.book, chapter_start: r.chapter_start, verse_start: r.verse_start, relation: r.relation })),
+    ),
   ];
 
   const repertoire = insert(

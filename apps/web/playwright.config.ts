@@ -1,6 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_BASE_URL as baseURL, E2E_PORT, e2eServerEnv } from "./e2e/support/server";
 
+// CI tests a production build: next dev compiles routes on first request and slows under load,
+// which made clicks outlast their expects. Locally next dev stays the default; E2E_PROD=1 runs
+// the build here too, to reproduce a failure only CI shows.
+const prodBuild = !!process.env.CI || process.env.E2E_PROD === "1";
+
 export default defineConfig({
   testDir: "./e2e",
   outputDir: "./e2e/.results",
@@ -27,10 +32,14 @@ export default defineConfig({
       : []),
   ],
   webServer: {
-    command: `npx next dev --port ${E2E_PORT}`,
+    // The build saves the database answers it prerenders pages from and reuses them next time, so
+    // clear them: a page built before a reseed would show the old data.
+    command: prodBuild
+      ? `rm -rf .next-e2e-prod/cache/fetch-cache && npx next build && npx next start --port ${E2E_PORT}`
+      : `npx next dev --port ${E2E_PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    env: e2eServerEnv(),
+    timeout: prodBuild ? 600_000 : 180_000,
+    env: { ...e2eServerEnv(), ...(prodBuild && { NEXT_DIST_DIR: ".next-e2e-prod" }) },
   },
 });
