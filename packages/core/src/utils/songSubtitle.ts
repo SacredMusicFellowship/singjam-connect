@@ -40,6 +40,8 @@ export type CardIdentity = {
   tune_slug?: string | null;
   text_slug?: string | null;
   source?: SourceRef | null;
+  // Where in the service the words are said ("Amidah and Kaddish"; migration 296).
+  service?: string | null;
   first_line?: string | null;
   hook?: string | null;
   line?: CardLine | null;
@@ -100,6 +102,11 @@ function scriptureCredit(identity: CardIdentity): CardCredit | null {
   return ref ? { text: capitalizeFirst(ref), link: key ? { kind: "scripture", key } : identity.text_slug ? { kind: "text", key: identity.text_slug } : null } : null;
 }
 
+function wordsSourceCredit(identity: CardIdentity): CardCredit | null {
+  if (identity?.service) return { text: identity.service, link: null };
+  return identity?.source?.relation === "quoted" && identity.source.book ? scriptureCredit(identity) : null;
+}
+
 // A loop, not /[…]+$/: that regex backtracks quadratically on long runs of spaces.
 const TRAILING = /[\s,;:.!?—–-]/u;
 function trimTrailingPunctuation(text: string): string {
@@ -154,8 +161,12 @@ export function songCardCredits(o: {
   const poets = o.identity?.poets ?? [];
   const words = o.identity?.words ?? [];
   const music = o.identity?.music ?? [];
+  // Words no one is credited with are the prayer's, or else the verse's they quote.
+  const sourced = !words.length && music.length ? wordsSourceCredit(o.identity) : null;
   const writers: CardCredit[] = poets.length
     ? poets.map((name): CardCredit => (name.toLowerCase() === "traditional" ? traditionalCredit("Trad.", origin) : { text: name, link: { kind: "person", key: name } }))
+    : sourced
+      ? [{ ...sourced, lead: "Words: " }, ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
     : words.length && music.length && !words.some((n) => music.includes(n))
       ? [...labelled("Words: ", words, "", origin), ...labelled("Music: ", music, " · ", musicOrigin(o.identity) ?? origin)]
       : [
@@ -207,14 +218,6 @@ function labelled(lead: string, names: string[], sep: string, origin: SongOrigin
       : shortCredit(name);
     return { ...credit, ...(i === 0 ? { lead, ...(sep ? { sep } : {}) } : {}) };
   });
-}
-
-// A songwriter's page says what each song's writer wrote when only one side
-// ("Words" for Y. Ono on Imagine), unless the card's credits already say it
-// ("Words: H. Bonar · Music: J. B. Dykes"). Writing both is what a plain credit means.
-export function cardContextShown(context: string | null | undefined, writers: CardCredit[]): string | null {
-  if (!context || context === "Music & words") return null;
-  return ["Words", "Music"].includes(context) && writers.some((c) => c.lead === "Words: " || c.lead === "Music: ") ? null : context;
 }
 
 // Where a song's tune comes from, when the tune is tagged with it (migration 293).

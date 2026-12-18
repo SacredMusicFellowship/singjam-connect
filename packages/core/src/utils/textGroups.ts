@@ -17,8 +17,8 @@ export type WriterListItem<T> = { song: T } | { text: TextGroup<T> };
 // A songwriter's page shows a text they wrote only the words of once, however
 // many melodies it's sung to: Horatius Bonar wrote one "I Heard the Voice of
 // Jesus Say", not two. In the list's order, at its first setting.
-export function groupWordsOnlyTexts<T extends GroupRow>(list: readonly T[], role: (row: T) => string | null | undefined): WriterListItem<T>[] {
-  const key = (r: T) => (role(r) === "Words" ? r.card_identity?.text_slug ?? null : null);
+export function groupWordsOnlyTexts<T extends GroupRow>(list: readonly T[], wordsOnly: ReadonlySet<string> | undefined): WriterListItem<T>[] {
+  const key = (r: T) => (wordsOnly?.has(r.song_id) ? r.card_identity?.text_slug ?? null : null);
   const groups = new Map<string, T[]>();
   for (const r of list) {
     const k = key(r);

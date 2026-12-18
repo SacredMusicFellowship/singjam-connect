@@ -1,6 +1,6 @@
 "use client";
 
-import { browsePath, cardContextShown, songCardPills, songCardCredits, hasLeadVoice, productionCredits, type CardIdentity, type ProductionCredit, type RecordingArtistCredit } from "@singjam/core";
+import { browsePath, songCardPills, songCardCredits, hasLeadVoice, productionCredits, type CardIdentity, type ProductionCredit, type RecordingArtistCredit } from "@singjam/core";
 import { Fragment, memo, useState } from "react";
 import Link from "next/link";
 import RoleSelect from "@/components/RoleSelect";
@@ -144,7 +144,7 @@ function SongCard({
           {aka && aka.length ? (
             <div className="text-xs text-zinc-500">aka: {aka.join(" · ")}</div>
           ) : null}
-          {cardContextShown(context, credits.writers) ? <div className="text-xs text-zinc-500">{context}</div> : null}
+          {context ? <div className="text-xs text-zinc-500">{context}</div> : null}
         </div>
         <div className="relative z-10 shrink-0 flex items-center gap-0.5">
           {youtubeId && (

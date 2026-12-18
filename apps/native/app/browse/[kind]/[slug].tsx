@@ -97,9 +97,9 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
   type Item = { key: string; text: TextGroup<BrowseSongRow> } | { key: string; card: Card };
   const items = useMemo((): Item[] => {
     const byId = new Map(shownCards.map((c) => [c.row.song_id, c]));
-    return groupWordsOnlyTexts(shownCards.map((c) => c.row), (r) => roles?.get(r.song_id))
+    return groupWordsOnlyTexts(shownCards.map((c) => c.row), entity?.wordsOnly)
       .map((i): Item => ('text' in i ? { key: `text:${i.text.slug}`, text: i.text } : { key: i.song.song_id, card: byId.get(i.song.song_id)! }));
-  }, [shownCards, roles]);
+  }, [shownCards, entity?.wordsOnly]);
   const renderItem = useCallback(({ item: listItem }: { item: Item }) => {
     if (!('card' in listItem)) return <TextGroupCard text={listItem.text} onOpenBrowse={openBrowse} onView={viewSong} />;
     const item = listItem.card;
@@ -127,7 +127,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       </>
     );
   }
-  const total = entity.songIds.length - (songs.length - groupWordsOnlyTexts(songs, (r) => entity.roles.get(r.song_id)).length);
+  const total = entity.songIds.length - (songs.length - groupWordsOnlyTexts(songs, entity.wordsOnly).length);
   const text = entity.text;
   const unit = text ? 'setting' : 'song';
   const byCulture = kind === 'person' && entity.slug === 'traditional' ? traditionalCultureChips(songs) : [];

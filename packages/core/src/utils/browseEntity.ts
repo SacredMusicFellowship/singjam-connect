@@ -66,8 +66,10 @@ export type BrowseEntity = {
   children: LinkedTag[];
   related: LinkedTag[];
   songIds: string[];
-  // How each song relates to a person ("Music", "Words") or show.
+  // How each song relates to an artist ("Recorded 1975") or a passage ("After Psalm 90").
   roles: Map<string, string>;
+  // A songwriter's songs they wrote only the words of.
+  wordsOnly?: Set<string>;
   // A text's page: its words, other texts from the same chapter of scripture,
   // and whether its melodies go by tune names (Jewish ones don't).
   text?: { id: string; versions: TextVersion[]; samePassage: TextLink[]; tuneNames: boolean };
@@ -126,16 +128,18 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_composers").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_lyricists").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
     ]);
-    const roles = new Map<string, string>();
     const music = new Set(composed.map((r) => r.song_id)), words = new Set(wrote.map((r) => r.song_id));
-    for (const id of new Set([...music, ...words])) roles.set(id, music.has(id) && words.has(id) ? "Music & words" : music.has(id) ? "Music" : "Words");
+    const songIds = [...new Set([...music, ...words])];
     if (person.name === "Traditional") {
       return {
         kind, slug: person.slug, label: "Browse", name: "Traditional songs", subtitle: "Songs passed down without a known writer",
-        notes: person.notes ?? null, parents: [], children: [], related: [], songIds: [...roles.keys()], roles: new Map(),
+        notes: person.notes ?? null, parents: [], children: [], related: [], songIds, roles: new Map(),
       };
     }
-    return { kind, slug: person.slug, name: person.name, subtitle: null, notes: person.notes ?? null, parents: [], children: [], related: [], songIds: [...roles.keys()], roles };
+    return {
+      kind, slug: person.slug, name: person.name, subtitle: null, notes: person.notes ?? null, parents: [], children: [], related: [],
+      songIds, roles: new Map(), wordsOnly: new Set([...words].filter((id) => !music.has(id))),
+    };
   }
   if (kind === "artist") {
     // A duo or group credit ("Kenny Rogers & Dolly Parton", migration 259) names

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bylineCredits, cardContextShown, cardRowText, songCardCredits, songCardIdentity, songOrigin, songRowText, traditionalCredit, songSubtitle, songSubtitleText } from "./songSubtitle";
+import { bylineCredits, cardRowText, songCardCredits, songCardIdentity, songOrigin, songRowText, traditionalCredit, songSubtitle, songSubtitleText } from "./songSubtitle";
 
 describe("songSubtitle", () => {
   it("names the show when the song is from one", () => {
@@ -276,6 +276,16 @@ describe("a hymn's words and music (settings of one text to different tunes)", (
       .toBe("Words: S. Halevi Alkabetz · Music: C. Taubman");
   });
 
+  it("credits words no one wrote to their prayer, or else the verse they quote", () => {
+    const job = { book: "Job", chapter_start: 25, verse_start: 2, chapter_end: null, verse_end: null, citation: null, relation: "quoted", corpus: "tanakh" } as const;
+    expect(songRowText({ ...base, composers: ["Debbie Friedman"], identity: { text_slug: "oseh-shalom", words: [], music: ["Debbie Friedman"], source: job, service: "Amidah and Kaddish" } }).writers)
+      .toBe("Words: Amidah and Kaddish · Music: D. Friedman");
+    expect(songRowText({ ...base, composers: ["Tanchum Portnoy"], identity: { text_slug: "etz-chayim-hi", words: [], music: ["Tanchum Portnoy"], source: { ...job, book: "Proverbs", chapter_start: 3, verse_start: 18 } } }).writers)
+      .toBe("Words: Proverbs 3:18 · Music: T. Portnoy");
+    expect(songRowText({ ...base, composers: ["Uzi Hitman", "Traditional"], cultures: ["Jewish"], identity: { text_slug: "adon-olam", words: ["Traditional"], music: ["Uzi Hitman"], service: "Shabbat, Maariv", origin: "Jewish", origin_kind: "community", origin_key: "Jewish" } }).writers)
+      .toBe("Words: Trad. Jewish · Music: U. Hitman");
+  });
+
   it("credits an ilahi's poet alone even before its maqam is known", () => {
     expect(songRowText({ ...base, composers: ["Yunus Emre", "Dede Efendi"], identity: { poets: ["Yunus Emre"], words: ["Yunus Emre"], music: ["Dede Efendi"] } }).writers).toBe("Yunus Emre");
   });
@@ -289,16 +299,3 @@ describe("songCardCredits with a tune's origin", () => {
   });
 });
 
-describe("cardContextShown", () => {
-  const labelled = [{ lead: "Words: ", text: "H. Bonar", link: null }, { lead: "Music: ", text: "J. B. Dykes", link: null }];
-  it("drops a writer's role the card's credits already name", () => {
-    expect(cardContextShown("Music", labelled)).toBeNull();
-  });
-  it("keeps it when the credits don't say who wrote what, and keeps other context", () => {
-    expect(cardContextShown("Words", [{ text: "H. Bonar", link: null }])).toBe("Words");
-    expect(cardContextShown("Harbour Choir · 1972", labelled)).toBe("Harbour Choir · 1972");
-  });
-  it("drops Music & words, which a plain credit already means", () => {
-    expect(cardContextShown("Music & words", [{ text: "D. Friedman", link: null }])).toBeNull();
-  });
-});

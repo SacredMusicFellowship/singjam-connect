@@ -19,9 +19,10 @@ import { useUrlParam } from "@/hooks/useUrlParam";
 // (each row carries its own filter fields).
 // `settings` (a text's page): each card leads with its melody, and the sort and
 // filters only show once there are enough settings to need them.
-export default function BrowseSongList({ songs, roles, settings = false }: {
+export default function BrowseSongList({ songs, roles, wordsOnly, settings = false }: {
   songs: BrowseSongRow[];
   roles: Record<string, string>;
+  wordsOnly?: string[];
   settings?: boolean;
 }) {
   const hierarchy = useTagHierarchy();
@@ -42,7 +43,7 @@ export default function BrowseSongList({ songs, roles, settings = false }: {
       : list;
     return keepSettingsTogether(sorted, (s) => s.card_identity?.text_slug);
   }, [songs, activeFilterCount, matchesFilters, sortBy, hideMine, repertoire]);
-  const items = useMemo(() => groupWordsOnlyTexts(shown, (r) => roles[r.song_id]), [shown, roles]);
+  const items = useMemo(() => groupWordsOnlyTexts(shown, wordsOnly && new Set(wordsOnly)), [shown, wordsOnly]);
 
   return (
     <section className="space-y-2">

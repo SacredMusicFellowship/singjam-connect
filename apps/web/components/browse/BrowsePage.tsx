@@ -33,7 +33,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
     loadBrowseRelated(entity.songIds, { kind, slug: decoded }),
   ]);
   // A songwriter's text sung to several melodies counts once, as it shows (groupWordsOnlyTexts).
-  const merged = songs.length - groupWordsOnlyTexts(songs, (r) => entity.roles.get(r.song_id)).length;
+  const merged = songs.length - groupWordsOnlyTexts(songs, entity.wordsOnly).length;
   const total = entity.songIds.length - merged;
   const sameTypeRelated = entity.related.filter((t) => t.type === kind);
   const otherRelated = entity.related.filter((t) => t.type !== kind);
@@ -126,7 +126,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
           <Link href="/search" className="font-medium text-amber-600 hover:underline">Browse the Song Library</Link>
         </div>
       ) : (
-        <BrowseSongList songs={songs} roles={Object.fromEntries(entity.roles)} settings={!!text} />
+        <BrowseSongList songs={songs} roles={Object.fromEntries(entity.roles)} wordsOnly={entity.wordsOnly && [...entity.wordsOnly]} settings={!!text} />
       )}
 
       {text && <AddSetting textId={text.id} title={entity.name} path={browsePath(kind, entity.slug ?? decoded)} tuneNames={text.tuneNames} />}
