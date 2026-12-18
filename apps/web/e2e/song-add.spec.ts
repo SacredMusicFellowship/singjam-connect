@@ -3,8 +3,8 @@ import type { Page } from "@playwright/test";
 import { openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
-// WebKit on CI can lose the first click while /search is still settling, so
-// click until the form opens.
+// WebKit on CI can lose a click while /search is still settling, so the form
+// is opened, and the hymn ticked, by clicking until it takes.
 async function openAddForm(page: Page, path = "/search") {
   await openPage(page, path);
   const title = page.getByPlaceholder("e.g. Proud Mary");
@@ -28,8 +28,10 @@ test("ticking a hymn asks for its tune, and the writers typed go in as a hint", 
     await expect(page.getByLabel("Recording artist")).toBeVisible();
     await expect(page.getByLabel("Tune name")).toHaveCount(0);
     const hymn = page.getByRole("checkbox", { name: "A hymn" });
-    await hymn.click();
-    await expect(hymn).toHaveAttribute("aria-checked", "true");
+    await expect(async () => {
+      if ((await hymn.getAttribute("aria-checked")) !== "true") await hymn.click();
+      await expect(hymn).toHaveAttribute("aria-checked", "true", { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.getByLabel("Tune name").fill("Harbour Lights");
     await page.getByLabel("Songwriters or composers").fill("Marisol Penhallow");
     await page.getByRole("button", { name: "Look up" }).click();

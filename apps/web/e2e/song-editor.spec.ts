@@ -87,7 +87,11 @@ test("the song editor shows where a song's melody and words come from, culture o
     await expect.poll(async () => (await admin.from("songs").select("notes").eq("id", song.id).single()).data?.notes).toBe("Sung at the Shabbat table.");
     expect(await origins()).toEqual(["lyrics:culture:Scottish", "music:community:Sephardi"]);
 
-    await page.getByRole("button", { name: "Remove Sephardi" }).click();
+    // Saving moves the editor to the song's slug and remounts it, which would wipe
+    // anything typed before it lands.
+    const { data: saved } = await admin.from("songs").select("slug").eq("id", song.id).single();
+    await expect(page).toHaveURL(new RegExp(`/song-editor/songs/${saved!.slug}$`));
+    await (await hydrated(page.getByRole("button", { name: "Remove Sephardi" }))).click();
     await page.getByRole("textbox", { name: /Where the melody comes from/ }).fill("Ashken");
     await page.getByRole("button", { name: "Ashkenazi · community" }).click();
     await save.click();
