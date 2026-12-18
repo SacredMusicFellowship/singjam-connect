@@ -42,6 +42,21 @@ describe("triggerSongEnrichment", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("runs in-process in the production build the e2e suite tests", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("E2E", "1");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "k");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    enrichSong.mockResolvedValue({});
+
+    await triggerSongEnrichment("song-1", null);
+
+    expect(enrichSong).toHaveBeenCalledWith(expect.anything(), "song-1", { spotifyReleaseYear: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("sends a review to the background function with its requested-at stamp", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://singjam.org");

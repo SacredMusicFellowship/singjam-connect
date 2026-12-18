@@ -1,6 +1,6 @@
 import type { FixtureContext } from "../context";
-import { ARTISTS, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
-import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TextSourceRow, TuneCreditRow, TuneRow } from "../types";
+import { ARTISTS, SINGER_SONGWRITER, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
+import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TextSourceRow, TuneCreditRow, TuneRow } from "../types";
 
 export type SongCatalog = {
   people: PersonRow[];
@@ -33,8 +33,8 @@ export function songSlug(title: string, writers: string[]): string {
 
 export function buildSongCatalog(ctx: FixtureContext): SongCatalog {
   const { rng } = ctx;
-  const people = SONGWRITERS.map((name) => ({ id: ctx.id("person", name), name }));
-  const artists = ARTISTS.map((name) => ({ id: ctx.id("artist", name), name }));
+  const people: PersonRow[] = SONGWRITERS.map((name) => ({ id: ctx.id("person", name), name }));
+  const artists: ArtistRow[] = ARTISTS.map((name) => ({ id: ctx.id("artist", name), name }));
 
   const catalog: SongCatalog = { people, artists, songs: [], songComposers: [], songRecordingArtists: [], songTags: [] };
 
@@ -62,6 +62,16 @@ export function buildSongCatalog(ctx: FixtureContext): SongCatalog {
     catalog.songRecordingArtists.push({ song_id: id, artist_id: artist.id, year, position: 0 });
     catalog.songTags.push({ song_id: id, tag_type: TAGS[spec.genre], tag_name: spec.genre });
   });
+
+  // A recording artist who also wrote their first song, linked to themselves as a songwriter
+  // (migration 299). Added after the draws above so the rest of the catalog stays the same.
+  const singer = artists.find((a) => a.name === SINGER_SONGWRITER)!;
+  const writer = { id: ctx.id("person", singer.name), name: singer.name };
+  const song = catalog.songs.find((s) => s.display_artist === singer.name)!;
+  people.push(writer);
+  singer.person_id = writer.id;
+  catalog.songComposers.push({ song_id: song.id, person_id: writer.id });
+  song.slug = songSlug(song.title, catalog.songComposers.filter((c) => c.song_id === song.id).map((c) => people.find((p) => p.id === c.person_id)!.name));
 
   return catalog;
 }
@@ -97,6 +107,7 @@ export function buildIlahi(ctx: FixtureContext): IlahiFixture {
 export type HymnSettingsFixture = {
   people: PersonRow[]; texts: TextRow[]; textSources: TextSourceRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
   songs: SongRow[]; songComposers: SongComposerRow[]; songLyricists: SongLyricistRow[]; songTags: SongTagRow[];
+  songSources: SongSourceRow[];
 };
 
 export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
@@ -125,5 +136,7 @@ export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
     songComposers: settings.map((s) => ({ song_id: s.songId, person_id: s.composer.id })),
     songLyricists: settings.map((s) => ({ song_id: s.songId, person_id: poet.id })),
     songTags: settings.flatMap((s) => Object.entries(HYMN_TAGS).map(([tag_name, tag_type]) => ({ song_id: s.songId, tag_type, tag_name }))),
+    // The text paraphrases "the wings of the morning", so /scripture has a chapter to show.
+    songSources: settings.map((s) => ({ song_id: s.songId, corpus: "tanakh", book: "Psalms", chapter_start: 139, verse_start: 9, relation: "paraphrase" })),
   };
 }

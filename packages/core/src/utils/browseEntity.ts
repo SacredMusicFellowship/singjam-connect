@@ -9,7 +9,7 @@ import { TEXT_VERSION_COLUMNS, type TextVersion } from "./textVersions";
 import { englishEquivalent } from "./versification";
 import type { BrowseChip } from "./browseHub";
 import { fetchAllRows } from "./fetchAllRows";
-import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
+import { browsePath, KIND_LABEL, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { formatYear } from "./yearDisplay";
 import type { FilterableSong } from "./songFilters";
@@ -127,9 +127,10 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   if (kind === "person") {
     const person = await bySlugOrName(db, "people", "id, name, slug, notes", slug);
     if (!person) return null;
-    const [composed, wrote] = await Promise.all([
+    const [composed, wrote, { data: asArtist }] = await Promise.all([
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_composers").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_lyricists").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
+      db.from("artists").select("name, slug").eq("person_id", person.id).maybeSingle(),
     ]);
     const music = new Set(composed.map((r) => r.song_id)), words = new Set(wrote.map((r) => r.song_id));
     const songIds = [...new Set([...music, ...words])];
@@ -140,7 +141,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       };
     }
     return {
-      kind, slug: person.slug, name: person.name, subtitle: null, notes: person.notes ?? null, parents: [], children: [], related: [],
+      kind, slug: person.slug, name: person.name, subtitle: null, facts: alsoFact("artist", asArtist), notes: person.notes ?? null, parents: [], children: [], related: [],
       songIds, roles: new Map(), wordsOnly: new Set([...words].filter((id) => !music.has(id))),
     };
   }
@@ -148,7 +149,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     // A duo or group credit ("Kenny Rogers & Dolly Parton", migration 259) names
     // its artists; each artist's page also lists the songs of the credits it's in.
     const artist = await bySlugOrName(db, "artists",
-      "id, name, slug, members:artist_members!artist_members_group_id_fkey(position, member:artists!artist_members_member_id_fkey(name, slug)), " +
+      "id, name, slug, person:people(name, slug), members:artist_members!artist_members_group_id_fkey(position, member:artists!artist_members_member_id_fkey(name, slug)), " +
       "member_of:artist_members!artist_members_member_id_fkey(group:artists!artist_members_group_id_fkey(id, name, slug))", slug);
     if (!artist || artist.name === UNKNOWN_RECORDING_ARTIST) return null;
     const groups = ((artist.member_of ?? []) as any[]).map((m) => m.group).filter(Boolean) as { id: string; name: string; slug: string }[];
@@ -164,7 +165,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     const linked = (a: { name: string; slug: string }): CardCredit => ({ text: a.name, link: { kind: "artist", key: a.slug } });
     return {
       kind, slug: artist.slug, name: artist.name, subtitle: null,
-      facts: labelled([["Artists", [members.map(linked)]], ["Also in", [groups.map(linked)]]]),
+      facts: [...labelled([["Artists", [members.map(linked)]], ["Also in", [groups.map(linked)]]]), ...alsoFact("person", artist.person)],
       notes: null, parents: [], children: [], related: [], songIds: [...roles.keys()], roles,
     };
   }
@@ -401,6 +402,11 @@ export function traditionalCultureChips(meta: { cultures: string[] }[]): BrowseC
   return [...counts]
     .map(([label, count]) => ({ label, count, href: browsePath("culture", label, { traditional: true }) }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+// A songwriter who also records (migration 299): "Also: Recording artist", linking their other page.
+function alsoFact(kind: "person" | "artist", other: { name: string; slug: string | null } | null | undefined): BrowseFact[] {
+  return other ? [{ label: "Also", groups: [[{ text: KIND_LABEL[kind], link: { kind, key: other.slug ?? other.name } }]] }] : [];
 }
 
 const ORIGIN_TYPES = new Set(["culture", "community"]);

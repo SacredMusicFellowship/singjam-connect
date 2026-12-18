@@ -140,6 +140,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       <View className="mt-1 flex-row flex-wrap items-center" style={{ gap: 12 }}>
         <Text className="text-2xl font-semibold text-slate-900">{entity.name}</Text>
         {kind === 'text' || kind === 'tune' || kind === 'prayer' ? <EditCatalogButton path={`/song-editor/${kind}s/${entity.slug ?? slug}`} /> : null}
+        {kind === 'artist' && entity.slug ? <EditCatalogButton path={`/song-editor/artists/${entity.slug}`} /> : null}
       </View>
       {entity.subtitle ? <Text className="text-base text-slate-500">{entity.subtitle}</Text> : null}
       {entity.facts && entity.facts.length > 0 ? (

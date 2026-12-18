@@ -53,7 +53,7 @@ export type ProfileRow = {
 };
 
 export type PersonRow = { id: Uuid; name: string };
-export type ArtistRow = { id: Uuid; name: string };
+export type ArtistRow = { id: Uuid; name: string; person_id?: Uuid };
 
 export type SongRow = {
   id: Uuid;
@@ -83,6 +83,7 @@ export type SongRecordingArtistRow = { song_id: Uuid; artist_id: Uuid; year: num
 // Tags are reference data seeded by the migrations with random ids, so they're referenced by type and name.
 export type TagType = "genre" | "theme" | "culture" | "language" | "form" | "occasion" | "community" | "mode" | "rhythm";
 export type SongTagRow = { song_id: Uuid; tag_type: TagType; tag_name: string };
+export type SongSourceRow = { song_id: Uuid; corpus: "tanakh"; book: string; chapter_start: number; verse_start: number; relation: "paraphrase" };
 
 export type UserSongRow = { user_id: Uuid; song_id: Uuid; confidence: Confidence; key_note: string | null };
 
@@ -214,6 +215,7 @@ export type Scenario = {
   songLyricists: SongLyricistRow[];
   songRecordingArtists: SongRecordingArtistRow[];
   songTags: SongTagRow[];
+  songSources: SongSourceRow[];
   userSongs: UserSongRow[];
   jams: JamRow[];
   jamTags: JamTagRow[];

@@ -51,6 +51,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-2xl font-semibold text-slate-900 text-balance">{entity.name}</h1>
           {(kind === "text" || kind === "tune" || kind === "prayer") && <EditCatalogLink href={`/song-editor/${kind}s/${entity.slug ?? decoded}`} />}
+          {kind === "artist" && entity.slug && <EditCatalogLink href={`/song-editor/artists/${entity.slug}`} />}
         </div>
         {entity.subtitle && <p className="text-base text-slate-500">{entity.subtitle}</p>}
         {entity.facts && entity.facts.length > 0 && (
