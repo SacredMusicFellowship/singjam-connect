@@ -53,7 +53,7 @@ export type ProfileRow = {
 };
 
 export type PersonRow = { id: Uuid; name: string };
-export type ArtistRow = { id: Uuid; name: string };
+export type ArtistRow = { id: Uuid; name: string; person_id?: Uuid };
 
 export type SongRow = {
   id: Uuid;

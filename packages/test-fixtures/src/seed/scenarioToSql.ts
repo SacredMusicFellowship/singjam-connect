@@ -81,7 +81,7 @@ export function scenarioToSql(scenario: Scenario, anchor: Date = FIXED_NOW): See
 
   const songs = [
     insert("public.people", scenario.people.map((p) => ({ id: p.id, name: p.name }))),
-    insert("public.artists", scenario.artists.map((a) => ({ id: a.id, name: a.name }))),
+    insert("public.artists", scenario.artists.map((a) => ({ id: a.id, name: a.name, person_id: a.person_id ?? null }))),
     insert("public.texts", scenario.texts.map((t) => ({ id: t.id, title: t.title, slug: "x", kind: t.kind }))),
     insert("public.tunes", scenario.tunes.map((t) => ({ id: t.id, name: t.name, slug: "x" }))),
     insert("public.tune_credits", scenario.tuneCredits.map((r) => ({ tune_id: r.tune_id, person_id: r.person_id, role: "composer" }))),

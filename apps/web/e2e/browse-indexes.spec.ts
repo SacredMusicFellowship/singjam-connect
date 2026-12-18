@@ -30,3 +30,15 @@ test("a visitor opens a chapter of scripture and sees the song that sets it", as
   await expect(page).toHaveURL(/\/scripture\/psalms\/139$/);
   await expect(page.getByText(refs.hymnSettings[0].title).first()).toBeVisible();
 });
+
+// A recording artist linked to themselves as a songwriter (migration 299): each page links to the other.
+test("a visitor goes from a recording artist's page to their songwriter page and back", async ({ page }) => {
+  const singer = scenario.artists.find((a) => a.person_id)!;
+  await openPage(page, "/artists/cass-underhill");
+  await expect(page.getByRole("heading", { level: 1, name: singer.name })).toBeVisible();
+  await page.getByRole("link", { name: "Songwriter", exact: true }).click();
+  await expect(page).toHaveURL(/\/people\/cass-underhill$/);
+  await expect(page.getByRole("heading", { level: 1, name: singer.name })).toBeVisible();
+  await page.getByRole("link", { name: "Recording artist", exact: true }).click();
+  await expect(page).toHaveURL(/\/artists\/cass-underhill$/);
+});

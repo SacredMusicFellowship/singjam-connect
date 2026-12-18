@@ -63,6 +63,9 @@ export const ARTISTS = [
   "The Harbor Choir", "Moss & Mica", "Delphine Arrowood", "The Night Owls of Fox Glen",
 ] as const;
 
+// An artist who is also a songwriter of their own song.
+export const SINGER_SONGWRITER = "Cass Underhill";
+
 export const SONGWRITERS = [
   "Ada Brightwater", "Basil Thornecroft", "Celeste Windham", "Desmond Larkby", "Eloise Fairweather",
   "Felix Ambersmith", "Greta Hollis", "Hugo Marchbank", "Iris Pemberley", "Jasper Quaid",
