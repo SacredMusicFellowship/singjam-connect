@@ -1,23 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "./fixtures";
+import { expect, refs, test } from "./fixtures";
 import { admin } from "./support/supabase";
 
+// A seeded song: the sitemap is regenerated hourly, so a song added during the test isn't in it yet.
 test("the sitemap lists songs and browse pages, and robots.txt points to it", async ({ request }) => {
-  const title = `Lantern Road ${randomUUID().slice(0, 8)}`;
-  const { data: song } = await admin.from("songs").insert({ title, slug: "x" }).select("id, slug").single();
-  try {
-    const robots = await (await request.get("/robots.txt")).text();
-    expect(robots).toMatch(/Sitemap: https?:\/\/[^\s]+\/sitemap\.xml/);
-    expect(robots).toContain("Disallow: /api/");
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toMatch(/Sitemap: https?:\/\/[^\s]+\/sitemap\.xml/);
+  expect(robots).toContain("Disallow: /api/");
 
-    const sitemap = await (await request.get("/sitemap.xml")).text();
-    expect(sitemap).toContain(`/songs/${song!.slug}</loc>`);
-    expect(sitemap).toContain("/browse</loc>");
-    expect(sitemap).toMatch(/\/(genres|forms|people)\/[^<]+<\/loc>/);
-    expect(sitemap).not.toContain("/auth");
-  } finally {
-    await admin.from("songs").delete().eq("id", song!.id);
-  }
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain(`/songs/${refs.songs[0].slug}</loc>`);
+  expect(sitemap).toContain("/browse</loc>");
+  expect(sitemap).toMatch(/\/(genres|forms|people)\/[^<]+<\/loc>/);
+  expect(sitemap).not.toContain("/auth");
 });
 
 test("a song page names its clean address as canonical, whatever the query", async ({ page }) => {

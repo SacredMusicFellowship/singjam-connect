@@ -247,3 +247,7 @@ insert into public.song_tags (song_id, tag_id) values
   ('b7b4f1bf-8aa7-4216-bbd0-b2a286c3910b', (select id from public.tags where type = 'form' and name = 'Hymn')),
   ('f98fb94b-852c-446d-8178-097c3ddb845a', (select id from public.tags where type = 'genre' and name = 'Sacred')),
   ('f98fb94b-852c-446d-8178-097c3ddb845a', (select id from public.tags where type = 'form' and name = 'Hymn'));
+
+insert into public.song_sources (song_id, corpus, book, chapter_start, verse_start, relation) values
+  ('b7b4f1bf-8aa7-4216-bbd0-b2a286c3910b', 'tanakh', 'Psalms', 139, 9, 'paraphrase'),
+  ('f98fb94b-852c-446d-8178-097c3ddb845a', 'tanakh', 'Psalms', 139, 9, 'paraphrase');
