@@ -124,6 +124,8 @@ export async function proposeCatalogReview(admin: SupabaseClient, kind: CatalogK
     sefaria: sefaria ? { hebrewTitle: sefaria.hebrewTitle, url: sefaria.url } : null,
     wikipedia,
   };
+  const order = ["GPT", "Claude", "Hymnary", "Sefaria", "Wikipedia"];
+  checks.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   return { suggestions: reviewCatalog(kind, sources), checks, wikipedia: wikipedia ? { title: wikipedia.title, url: wikipedia.url } : null, usage };
 }
 
