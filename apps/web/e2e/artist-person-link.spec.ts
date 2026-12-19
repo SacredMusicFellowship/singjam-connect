@@ -19,7 +19,9 @@ test("a song editor links a recording artist to their songwriter, then clears th
     await (await hydrated(page.getByPlaceholder("Search songwriters…"))).fill(`Tamsin Reed ${s}`);
     await page.getByRole("button", { name: `Tamsin Reed ${s}`, exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("Linked to")).toBeVisible();
+    // "Linked" shows once the save has also cleared the cached pages. ("Linked to" would
+    // already match "Not linked to a songwriter": text matching ignores case.)
+    await expect(page.getByText("Linked", { exact: true })).toBeVisible();
     await expect.poll(async () => (await admin.from("artists").select("person_id").eq("id", artist!.id).single()).data!.person_id).toBe(person!.id);
 
     await openPage(page, `/artists/${artist!.slug}`);
@@ -27,8 +29,10 @@ test("a song editor links a recording artist to their songwriter, then clears th
 
     await openPage(page, `/song-editor/artists/${artist!.slug}`);
     await (await hydrated(page.getByRole("button", { name: "Clear link" }))).click();
+    await expect(page.getByText("Link cleared", { exact: true })).toBeVisible();
+    await expect.poll(async () => (await admin.from("artists").select("person_id").eq("id", artist!.id).single()).data!.person_id).toBeNull();
+    await openPage(page, `/song-editor/artists/${artist!.slug}`);
     await expect(page.getByText("Not linked to a songwriter")).toBeVisible();
-    expect((await admin.from("artists").select("person_id").eq("id", artist!.id).single()).data!.person_id).toBeNull();
   } finally {
     await admin.from("artists").delete().eq("id", artist!.id);
     await admin.from("people").delete().eq("id", person!.id);
