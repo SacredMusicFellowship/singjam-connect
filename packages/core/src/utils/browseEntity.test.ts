@@ -75,6 +75,7 @@ describe("loadBrowseEntity facts", () => {
     const db = fakeDb({
       texts: [{
         id: "x", title: "Etz Chayim Hi", year: 1550, year_precision: "century", notes: null, text_credits: [],
+        text_titles: [{ title: "Eitz Chayim Hi", kind: "transliteration" }, { title: "עץ חיים היא", kind: "original" }],
         text_sources: [
           { id: "c", corpus: "tanakh", book: "Lamentations", chapter_start: 5, verse_start: 21, relation: "quoted" },
           { id: "a", corpus: "tanakh", book: "Proverbs", chapter_start: 3, verse_start: 18, relation: "quoted" },
@@ -89,6 +90,7 @@ describe("loadBrowseEntity facts", () => {
       "Community: Jewish", "Date: 16th c.", "Sources: Proverbs 3:17 · Proverbs 3:18 · Lamentations 5:21", "Language: Hebrew",
     ]);
     expect(e?.facts?.[2].groups[0][0].link).toEqual({ kind: "scripture", key: "proverbs/3" });
+    expect(e?.subtitle).toBe("עץ חיים היא");
   });
 });
 

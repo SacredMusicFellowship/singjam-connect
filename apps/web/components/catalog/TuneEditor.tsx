@@ -3,10 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { CreditsEditor, Section, TagsEditor, useCatalogSave, YearPrecisionField, type Credit, type Person } from "@/components/catalog/CatalogBits";
+import type { CatalogSuggestion } from "@singjam/core";
+import { CreditsEditor, Section, TagsEditor, Unsaved, useCatalogSave, YearPrecisionField, type Credit, type Person } from "@/components/catalog/CatalogBits";
+import { CatalogEditorHeader, CatalogReviewProvider, useSaveAll } from "@/components/catalog/CatalogEditorHeader";
 import { personIdFor, syncTags } from "@/components/catalog/catalogWrites";
 
 export type TuneEditorProps = {
+  slug: string;
   tune: { id: string; label: string; name: string | null; meter: string | null; fixed_melody: boolean; year: number | null; year_precision: string; published_in: string | null; recording_url: string | null; notes: string | null };
   credits: Credit[];
   tagIds: string[];
@@ -16,24 +19,72 @@ export type TuneEditorProps = {
 };
 
 export default function TuneEditor(props: TuneEditorProps) {
+  return (
+    <CatalogReviewProvider kind="tune" id={props.tune.id}>
+      <TuneEditorBody {...props} />
+    </CatalogReviewProvider>
+  );
+}
+
+function TuneEditorBody(props: TuneEditorProps) {
   const { tune } = props;
   const db = supabaseBrowser();
-  const [d, setD] = useState({
+  const saved = {
     name: tune.name ?? "", meter: tune.meter ?? "", fixed_melody: tune.fixed_melody, year: tune.year?.toString() ?? "", year_precision: tune.year_precision ?? "exact", published_in: tune.published_in ?? "",
     recording_url: tune.recording_url ?? "", notes: tune.notes ?? "",
-  });
+  };
+  const [d, setD] = useState(saved);
+  const [pendingCredits, setPendingCredits] = useState<{ name: string; role: string }[]>([]);
   const { status, run } = useCatalogSave();
+  const { ctx, dirty, saveAll, Provider } = useSaveAll();
+  const composers = [...props.credits.filter((c) => c.role === "composer").map((c) => c.name), ...pendingCredits.map((c) => c.name)];
+
+  async function saveDetails() {
+    const { error } = await db.from("tunes").update({
+      name: d.name.trim() || null, meter: d.meter.trim() || null, fixed_melody: d.fixed_melody,
+      year: d.year.trim() ? parseInt(d.year, 10) : null, year_precision: d.year_precision, published_in: d.published_in.trim() || null, recording_url: d.recording_url.trim() || null, notes: d.notes.trim() || null,
+    }).eq("id", tune.id);
+    if (error) throw error;
+  }
+  async function saveCredits() {
+    for (const c of pendingCredits) {
+      const person_id = await personIdFor(c.name, props.people);
+      const { error } = await db.from("tune_credits").insert({ tune_id: tune.id, person_id, role: c.role });
+      if (error) throw error;
+    }
+    setPendingCredits([]);
+  }
+
+  function apply(accepted: CatalogSuggestion[]) {
+    for (const s of accepted) {
+      if (s.field === "composers" && Array.isArray(s.value)) {
+        const fresh = s.value.filter((name) => !composers.some((c) => c.toLowerCase() === name.toLowerCase()));
+        setPendingCredits((cs) => [...cs, ...fresh.map((name) => ({ name, role: "composer" }))]);
+      } else if (s.field === "meter" || s.field === "year" || s.field === "published_in" || s.field === "notes") setD((x) => ({ ...x, [s.field]: String(s.value) }));
+    }
+  }
 
   return (
+    <Provider value={ctx}>
+    <Unsaved name="details" save={JSON.stringify(d) !== JSON.stringify(saved) ? saveDetails : null} />
+    <Unsaved name="credits" save={pendingCredits.length ? saveCredits : null} />
     <div className="space-y-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <div>
-          <Link href="/song-editor/tunes" className="text-xs font-medium uppercase tracking-wide text-teal-700 hover:underline">Tunes</Link>
-          <h1 className="text-xl font-semibold text-slate-900">{tune.label}</h1>
-          <p className="text-sm text-slate-500">Shown as its name, else its composers, else its community, else its mode.</p>
-        </div>
-        {status && <span className="text-sm text-slate-500">{status}</span>}
-      </div>
+      <CatalogEditorHeader
+        section="Tunes"
+        sectionHref="/song-editor/tunes"
+        title={tune.label}
+        subtitle="Shown as its name, else its composers, else its community, else its mode."
+        viewHref={`/tunes/${props.slug}`}
+        dirty={dirty}
+        onSave={() => void run(saveAll)}
+        status={status}
+        review={{
+          kind: "tune",
+          id: tune.id,
+          current: { meter: d.meter || null, year: d.year.trim() ? parseInt(d.year, 10) : null, composers, published_in: d.published_in || null, notes: d.notes || null },
+          onApply: apply,
+        }}
+      />
 
       <Section title="Details">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -49,21 +100,13 @@ export default function TuneEditor(props: TuneEditorProps) {
           </label>
           <label className="text-sm text-slate-600 sm:col-span-2">Notes<textarea id="tune-notes" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} rows={3} className="input mt-1" /></label>
         </div>
-        <button
-          type="button"
-          onClick={() => run(() => db.from("tunes").update({
-            name: d.name.trim() || null, meter: d.meter.trim() || null, fixed_melody: d.fixed_melody,
-            year: d.year.trim() ? parseInt(d.year, 10) : null, year_precision: d.year_precision, published_in: d.published_in.trim() || null, recording_url: d.recording_url.trim() || null, notes: d.notes.trim() || null,
-          }).eq("id", tune.id))}
-          className="rounded-full bg-amber-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-amber-400"
-        >
-          Save details
-        </button>
       </Section>
 
       <Section title="Composers">
         <CreditsEditor
           credits={props.credits}
+          pending={pendingCredits}
+          onDropPending={(c) => setPendingCredits((cs) => cs.filter((x) => x !== c))}
           roles={["composer", "arranger", "adapter"]}
           people={props.people}
           onAdd={(name, role) => run(async () => {
@@ -91,5 +134,6 @@ export default function TuneEditor(props: TuneEditorProps) {
         </ul>
       </Section>
     </div>
+    </Provider>
   );
 }

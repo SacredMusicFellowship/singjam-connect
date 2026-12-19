@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { prayerFamily, prayerTree, TRADITION_LABEL, type Prayer } from "@singjam/core";
+import { prayerFamily, prayerTree, TRADITION_LABEL, type CatalogSuggestion, type Prayer } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { Section, useCatalogSave } from "@/components/catalog/CatalogBits";
+import { Section, Unsaved, useCatalogSave } from "@/components/catalog/CatalogBits";
+import { CatalogEditorHeader, CatalogReviewProvider, useSaveAll } from "@/components/catalog/CatalogEditorHeader";
 
 function ParentSelect({ id, prayers, tradition, value, exclude, onChange }: {
   id: string; prayers: Prayer[]; tradition: Prayer["tradition"]; value: string; exclude: Set<string>; onChange: (v: string) => void;
@@ -65,30 +66,65 @@ export function NewPrayer({ prayers }: { prayers: Prayer[] }) {
 
 export type PrayerUse = { href: string; title: string; relation: string };
 
-export default function PrayerEditor({ prayer, prayers, songs, texts }: { prayer: Prayer; prayers: Prayer[]; songs: PrayerUse[]; texts: PrayerUse[] }) {
+type PrayerEditorProps = { prayer: Prayer; prayers: Prayer[]; songs: PrayerUse[]; texts: PrayerUse[] };
+
+export default function PrayerEditor(props: PrayerEditorProps) {
+  return (
+    <CatalogReviewProvider kind="prayer" id={props.prayer.id}>
+      <PrayerEditorBody {...props} />
+    </CatalogReviewProvider>
+  );
+}
+
+const aliasList = (s: string) => s.split(",").map((a) => a.trim()).filter(Boolean);
+
+function PrayerEditorBody({ prayer, prayers, songs, texts }: PrayerEditorProps) {
   const router = useRouter();
   const db = supabaseBrowser();
   const { status, run } = useCatalogSave();
-  const [d, setD] = useState({
+  const { ctx, dirty, saveAll, Provider } = useSaveAll();
+  const saved = {
     name: prayer.name, aliases: prayer.aliases.join(", "), tradition: prayer.tradition,
     parent: prayer.parent_id ?? "", sort: String(prayer.sort), notes: prayer.notes ?? "",
-  });
+  };
+  const [d, setD] = useState(saved);
+  const changed = JSON.stringify(d) !== JSON.stringify(saved);
+
+  async function saveDetails() {
+    if (!d.name.trim()) throw new Error("A prayer needs a name.");
+    const { error } = await db.from("prayers").update({
+      name: d.name.trim(), tradition: d.tradition, parent_id: d.parent || null,
+      aliases: aliasList(d.aliases),
+      sort: Number.parseInt(d.sort, 10) || 0, notes: d.notes.trim() || null,
+    }).eq("id", prayer.id);
+    if (error) throw error;
+  }
+
+  function apply(accepted: CatalogSuggestion[]) {
+    for (const s of accepted) {
+      if (s.field === "aliases" && Array.isArray(s.value)) setD((x) => ({ ...x, aliases: [...aliasList(x.aliases), ...(s.value as string[])].join(", ") }));
+      else if (s.field === "notes") setD((x) => ({ ...x, notes: String(s.value) }));
+    }
+  }
   const family = prayerFamily(prayers, prayer.id);
   const children = prayers.filter((p) => p.parent_id === prayer.id);
   const unused = !children.length && !songs.length && !texts.length;
 
   return (
+    <Provider value={ctx}>
+    <Unsaved name="details" save={changed ? saveDetails : null} />
     <div className="space-y-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <div>
-          <Link href="/song-editor/prayers" className="text-xs font-medium uppercase tracking-wide text-teal-700 hover:underline">Prayers</Link>
-          <h1 className="text-xl font-semibold text-slate-900">{prayer.name}</h1>
-          <p className="text-sm text-slate-500">
-            Its page: <Link href={`/prayers/${prayer.slug}`} className="text-amber-700 hover:underline">/prayers/{prayer.slug}</Link>. Renaming keeps this link.
-          </p>
-        </div>
-        {status && <span className="text-sm text-slate-500">{status}</span>}
-      </div>
+      <CatalogEditorHeader
+        section="Prayers"
+        sectionHref="/song-editor/prayers"
+        title={prayer.name}
+        subtitle={<>Its page: <Link href={`/prayers/${prayer.slug}`} className="text-amber-700 hover:underline">/prayers/{prayer.slug}</Link>. Renaming keeps this link.</>}
+        viewHref={`/prayers/${prayer.slug}`}
+        dirty={dirty}
+        onSave={() => void run(saveAll)}
+        status={status}
+        review={{ kind: "prayer", id: prayer.id, current: { aliases: aliasList(d.aliases), notes: d.notes || null }, onApply: apply }}
+      />
 
       <Section title="Details">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -103,18 +139,6 @@ export default function PrayerEditor({ prayer, prayers, songs, texts }: { prayer
           <label className="text-sm text-slate-600">Order in its group (lower comes first)<input id="prayer-sort" value={d.sort} onChange={(e) => setD({ ...d, sort: e.target.value })} inputMode="numeric" className="input mt-1" /></label>
           <label className="text-sm text-slate-600 sm:col-span-2">About it (shown on its page)<textarea id="prayer-notes" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} rows={3} className="input mt-1" /></label>
         </div>
-        <button
-          type="button"
-          disabled={!d.name.trim()}
-          onClick={() => run(() => db.from("prayers").update({
-            name: d.name.trim(), tradition: d.tradition, parent_id: d.parent || null,
-            aliases: d.aliases.split(",").map((a) => a.trim()).filter(Boolean),
-            sort: Number.parseInt(d.sort, 10) || 0, notes: d.notes.trim() || null,
-          }).eq("id", prayer.id))}
-          className="rounded-full bg-amber-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-50"
-        >
-          Save details
-        </button>
       </Section>
 
       {children.length > 0 && (
@@ -155,5 +179,6 @@ export default function PrayerEditor({ prayer, prayers, songs, texts }: { prayer
         </button>
       )}
     </div>
+    </Provider>
   );
 }

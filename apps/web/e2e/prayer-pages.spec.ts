@@ -89,7 +89,7 @@ test.describe("as a song editor", () => {
 
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       await page.getByLabel("About it (shown on its page)").fill("Sung at the close of evening prayer.");
-      await page.getByRole("button", { name: "Save details" }).click();
+      await page.getByRole("button", { name: "Save", exact: true }).click();
       await expect(page.getByText("Saved")).toBeVisible();
 
       const { data } = await admin.from("prayers").select("slug, tradition, notes, parent:parent_id(slug)").eq("name", name).single();

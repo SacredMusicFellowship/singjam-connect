@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import TagCombobox from "@/components/TagCombobox";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { Section, useCatalogSave } from "@/components/catalog/CatalogBits";
+import { Section, Unsaved, useCatalogSave } from "@/components/catalog/CatalogBits";
+import { CatalogEditorHeader, useSaveAll } from "@/components/catalog/CatalogEditorHeader";
 
 // A recording artist's link to the songwriter who is the same person (migration 299): each
 // page then links to the other. A new artist or songwriter with exactly the other's name is
@@ -17,25 +18,30 @@ export default function ArtistEditor({ artist, person, people, linkedElsewhere }
 }) {
   const db = supabaseBrowser();
   const { status, run } = useCatalogSave();
+  const { ctx, dirty, saveAll, Provider } = useSaveAll();
   const [pick, setPick] = useState(person?.id ?? "");
   const options = people.map((p) => ({ id: p.id, name: p.name, hint: linkedElsewhere[p.id] ? `Linked to ${linkedElsewhere[p.id]}` : undefined }));
 
-  const save = (personId: string | null) => run(async () => {
+  const link = async (personId: string | null) => {
     const other = personId ? linkedElsewhere[personId] : undefined;
     if (other) throw new Error(`That songwriter is already linked to “${other}”. Clear that link first.`);
     const { error } = await db.from("artists").update({ person_id: personId }).eq("id", artist.id);
     if (error) throw error;
-  }, personId ? "Linked" : "Link cleared");
+  };
 
   return (
+    <Provider value={ctx}>
+    <Unsaved name="link" save={pick && pick !== person?.id ? () => link(pick) : null} />
     <div className="space-y-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <div>
-          <Link href={`/artists/${artist.slug}`} className="text-xs font-medium uppercase tracking-wide text-teal-700 hover:underline">Recording artist</Link>
-          <h1 className="text-xl font-semibold text-slate-900">{artist.name}</h1>
-        </div>
-        {status && <span className="text-sm text-slate-500">{status}</span>}
-      </div>
+      <CatalogEditorHeader
+        section="Recording artist"
+        sectionHref={`/artists/${artist.slug}`}
+        title={artist.name}
+        viewHref={`/artists/${artist.slug}`}
+        dirty={dirty}
+        onSave={() => void run(saveAll, "Linked")}
+        status={status}
+      />
 
       <Section title="Also a songwriter">
         <p className="text-sm text-slate-500">
@@ -55,18 +61,10 @@ export default function ArtistEditor({ artist, person, people, linkedElsewhere }
           optional
         />
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={!pick || pick === person?.id}
-            onClick={() => save(pick)}
-            className="rounded-full bg-amber-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-50"
-          >
-            Save link
-          </button>
           {person && (
             <button
               type="button"
-              onClick={() => { setPick(""); void save(null); }}
+              onClick={() => { setPick(""); void run(() => link(null), "Link cleared"); }}
               className="rounded-full border border-slate-300 px-4 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
             >
               Clear link
@@ -75,5 +73,6 @@ export default function ArtistEditor({ artist, person, people, linkedElsewhere }
         </div>
       </Section>
     </div>
+    </Provider>
   );
 }

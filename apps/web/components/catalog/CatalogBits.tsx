@@ -3,13 +3,24 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import TagCombobox from "@/components/TagCombobox";
+import { useUnsaved } from "@/components/catalog/CatalogEditorHeader";
 
 export type Person = { id: string; name: string };
 export type Credit = { person_id: string; name: string; role: string };
 
+// One form's unsaved work for the page's Save (useUnsaved), as an element so
+// an editor can name several.
+export function Unsaved({ name, save }: { name: string; save: (() => Promise<void>) | null }) {
+  useUnsaved(name, save);
+  return null;
+}
+
 // Writers of a text or tune, each with a role; a new name becomes a person.
-export function CreditsEditor({ credits, roles, people, onAdd, onRemove }: {
+// `pending` are writers a review applied, added when the page is saved.
+export function CreditsEditor({ credits, pending = [], onDropPending, roles, people, onAdd, onRemove }: {
   credits: Credit[];
+  pending?: { name: string; role: string }[];
+  onDropPending?: (c: { name: string; role: string }) => void;
   roles: string[];
   people: Person[];
   onAdd: (name: string, role: string) => Promise<void>;
@@ -17,15 +28,22 @@ export function CreditsEditor({ credits, roles, people, onAdd, onRemove }: {
 }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState(roles[0]);
+  useUnsaved(`credit-${roles.join("-")}`, name.trim() ? async () => { await onAdd(name.trim(), role); setName(""); } : null);
   const listId = `people-${roles.join("-")}`;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
-        {credits.length === 0 && <span className="text-sm text-slate-400">None yet</span>}
+        {credits.length === 0 && pending.length === 0 && <span className="text-sm text-slate-400">None yet</span>}
         {credits.map((c) => (
           <span key={`${c.person_id}-${c.role}`} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-sm text-slate-700">
             {c.name} <span className="text-slate-400">{c.role}</span>
             <button type="button" onClick={() => onRemove(c)} aria-label={`Remove ${c.name}`} className="text-slate-400 hover:text-red-600">✕</button>
+          </span>
+        ))}
+        {pending.map((c) => (
+          <span key={`pending-${c.name}-${c.role}`} className="inline-flex items-center gap-1 rounded-full border border-dashed border-amber-400 px-2.5 py-0.5 text-sm text-slate-700">
+            {c.name} <span className="text-slate-400">{c.role} · not saved yet</span>
+            <button type="button" onClick={() => onDropPending?.(c)} aria-label={`Drop ${c.name}`} className="text-slate-400 hover:text-red-600">✕</button>
           </span>
         ))}
       </div>
@@ -33,7 +51,7 @@ export function CreditsEditor({ credits, roles, people, onAdd, onRemove }: {
         className="flex flex-wrap gap-2"
         onSubmit={async (e) => { e.preventDefault(); if (!name.trim()) return; await onAdd(name.trim(), role); setName(""); }}
       >
-        <input list={listId} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" className="input max-w-xs" />
+        <input list={listId} aria-label="Writer to add" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" className="input max-w-xs" />
         <datalist id={listId}>{people.map((p) => <option key={p.id} value={p.name} />)}</datalist>
         <select value={role} onChange={(e) => setRole(e.target.value)} className="input w-auto">{roles.map((r) => <option key={r}>{r}</option>)}</select>
         <button type="submit" className="rounded-full border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50">Add</button>

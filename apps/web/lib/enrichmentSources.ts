@@ -21,6 +21,7 @@ import {
   type WikidataFacts,
   type WikidataItem,
   type HymnaryText,
+  type HymnaryTune,
   type ModelAnswer,
   type WikipediaFacts, type SongAddHints } from "@singjam/core";
 import { askClaudeJson, type ModelUsage } from "@/lib/enrichmentModels";
@@ -345,6 +346,17 @@ export async function lookUpHymnary(title: string): Promise<HymnaryText[] | null
     texts.push({ ...t, tunes: tunes ? hymnaryTunes(tunes) : [] });
   }
   return texts;
+}
+
+// The tune Hymnary prints under this name, the most printed one.
+export async function lookUpHymnaryTune(name: string): Promise<(HymnaryTune & { url: string }) | null> {
+  const records = await hymnarySearch(`tuneTitle:${name.replace(/[():"]/g, " ")} in:tunes`);
+  if (!records) return null;
+  const wanted = norm(name);
+  const match = records.filter((r) => norm(r.tuneTitle ?? "") === wanted && r.tuneAuthNumber).sort((a, b) => (Number(b.totalInstances) || 0) - (Number(a.totalInstances) || 0))[0];
+  if (!match) return null;
+  const [tune] = hymnaryTunes([match]);
+  return tune ? { ...tune, url: `https://hymnary.org/tune/${match.tuneAuthNumber}` } : null;
 }
 
 // ---- First line by web search (songs nothing else could place) ----

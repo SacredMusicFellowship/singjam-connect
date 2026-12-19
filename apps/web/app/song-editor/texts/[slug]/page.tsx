@@ -21,6 +21,7 @@ export default async function TextPage({ params }: { params: Promise<{ slug: str
   const t = text as any;
   return (
     <TextEditor
+      slug={decodeURIComponent(slug)}
       text={{ id: t.id, title: t.title, first_line: t.first_line, kind: t.kind, year: t.year, year_precision: t.year_precision, notes: t.notes }}
       titles={t.text_titles ?? []}
       credits={(t.text_credits ?? []).map((c: any) => ({ person_id: c.person_id, role: c.role, name: c.people?.name ?? "?" }))}
