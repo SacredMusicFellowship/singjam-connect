@@ -11,7 +11,7 @@ const RULES = [
   {
     name: "Asana link",
     pattern: /https?:\/\/(?:app\.)?asana\.com\/\S*/gi,
-    fix: "refer to the Asana task by its name; the engineering lead gives out access",
+    fix: "refer to the task by its Task ID, such as ENG-107; the engineering lead gives out access",
   },
   {
     name: "Asana id",
