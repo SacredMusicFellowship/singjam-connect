@@ -2,12 +2,26 @@
 
 singjam-connect is a platform for musicians to find jam partners based on shared repertoire.
 
+These rules are the one development process for everyone working in this repo, people and Claude alike.
+
+## Working rules
+
+- The only repo is `SacredMusicFellowship/singjam-connect`. Never use, read from or push to the old copy on the `bkramarz` account
+- **The repo is public.** Anything committed, put in a PR or attached as a screenshot can be seen by anyone
+- Show a short plan for anything bigger than a fast-lane change (see Merging), and wait for an OK before starting
+- **Stay in scope.** Don't make changes the task didn't ask for. If you notice something else that needs fixing, say so and suggest a follow-up task
+- **Never merge a PR.** Open it, keep it green and leave the merge to a person
+- Every piece of work has a task in the SMF Engineering project in Asana. Read [docs/ASANA.md](docs/ASANA.md) before creating or changing a task
+- **No Asana links or ids in anything public** (commits, PRs, issues, code, screenshots). Refer to a task by its name; the engineering lead gives out access
+
 ## Branching
 
 - Never commit directly to `main`
 - All work — including small fixes — must be done in a new branch
 - Branch names should follow the pattern: `type/short-description` (e.g. `feat/jam-invite`, `fix/auth-redirect`, `chore/update-deps`)
 - Open a pull request to merge into `main`
+- **Larger efforts use a feature branch.** Create `feat/<effort>` from `main`. Each task or bug gets its own branch off the feature branch and its own PR back into it. Keep a tracking PR open from the feature branch into `main`, and update its description as each task PR merges
+- **Stacked PRs** (a PR based on another PR's branch) are merged with "Create a merge commit", never squash. Squashing makes the PRs stacked on top show the same changes again and causes conflicts
 
 ## Commit Messages
 
@@ -20,7 +34,7 @@ Use a hybrid of conventional and descriptive style:
 
 - Use **server components** by default; only use `"use client"` when interactivity is required
 - Use **Tailwind CSS** for all styling — no inline styles
-- Third-party UI libraries require explicit approval before being added — propose in a PR description or issue first
+- Third-party UI libraries, and any other new dependency, require explicit approval before being added — propose in a PR description or issue first
 - Keep solutions simple — do not add features, abstractions, or refactors beyond what was asked
 - Do not add comments unless the logic is genuinely non-obvious
 
@@ -40,6 +54,13 @@ Same rules on web, native and in emails:
 - **Hyphen `-`** only inside words and codes (`sign-in`, `Lin-Manuel`). Never as a separator
 - **Curly double quotes `“ ”`** around a quoted title or words (`Email for “Weekly digest” is off`, `This setting uses “Kingsfold”`), in UI text and in song notes. **Apostrophes stay straight** (`you'll`, `Brooks'`, `u'ma na'im`)
 - **No typed bullets `•`.** Lists use list markup or rows; `••••` only as a password placeholder
+
+## Environment
+
+- **Node 22.13 or newer.** Run `nvm use` to pick up `.nvmrc`
+- Web and native share **one copy of React**, declared once at the repo root. Don't add a second copy or pin the apps to different versions. `npm ls react react-dom` shows one of each
+- `apps/web/.env.local` and `apps/native/.env` are gitignored: never commit them or print their values. They point at the **production** Supabase project, so when running the app with them, reads are fine but don't change or delete data (the one exception is the song catalogue fixes under Database)
+- If a dev server is running in a checkout, don't stop it or run a build there. Use a separate git worktree for checks
 
 ## Web / Native Parity
 
@@ -65,6 +86,10 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 - Every new table also needs `select public.block_connector_writes('public.your_table');` (migration 274), so connected apps such as ChatGPT and Claude stay read-only. Security-definer functions skip RLS: one that writes, deletes or exposes private data must refuse `public.is_connector_token()`
 - Tag changes (add, rename, merge, retire, move in the hierarchy) go in a migration too, never as one-off SQL on prod, and `packages/core/src/utils/songVocabulary.ts` must match: `npm run test:rls` fails when it drifts from the tags table
 - Assistant guides (`assistant_guides`, which Ben's chatbots read with `assistant_guide(slug)`) are edited at `/admin/assistant-guides`, never by a migration. The version line, the reference (tags, allowed values, function keys) and the list of changes are generated when the guide is read (migration 286). A key added to `add_song`, `add_recording`, `update_song` or `update_recording` goes in `assistant_payload_keys`
+- **Migrations reach production once their PR is approved and CI is green, just before it merges.** Netlify deploys the moment a PR merges, so the schema has to be there first
+- A migration must work with the code already live: new tables, new nullable columns and new functions are fine. A drop or rename takes two PRs: first stop using it, then remove it
+- If a PR is dropped after its migration was applied, the next PR reverses it with a new migration. The production schema only ever changes through migrations
+- **Song catalogue clean-up** may fix single songs directly in production: a sourced correction to one song or recording (title, credit, year, link), through `update_song` or `update_recording` where they cover the change, not raw SQL. Log each batch in a comment on its Asana task: the songs changed, what changed and the source for each. Deletions, merges, changes across many songs and tag changes need sign-off before they're made
 - `public.jams` uses **column-level** select grants for `anon`/`authenticated` (migration 175) so `full_address` stays private. A migration that adds a column to `jams` must also `grant select (new_col) on public.jams to anon, authenticated;` if clients read it, and clients must never `select('*')` from `jams`. Clients read the address only through `jam_full_address(jam_id)`
 
 ## Querying Lists
@@ -84,6 +109,7 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 - A new outside service needs an MSW handler in `packages/test-fixtures/src/msw`. Unmocked outside requests fail the tests
 - A new main page goes in `apps/web/e2e/support/screens.ts` so it gets page, accessibility and screenshot coverage. Don't add entries to `KNOWN_A11Y`
 - After changing a fixture factory or the scenario, run `npm run seed:write -w @singjam/test-fixtures` and commit the regenerated seed
+- Native Maestro flows (`npm run e2e:native`) don't run in CI, since they need a Mac. Put their results in the PR description
 - Before opening a PR, run the unit tests for what you touched. CI runs the full Playwright suite on every PR, so run locally only as much e2e as the change needs:
   - **Trivial** (copy, Tailwind classes, moving existing JSX, a one-line prop pass-through): no local e2e
   - **Contained** (a change inside one flow or page): only the matching spec(s) plus smoke, e.g. `npx playwright test rsvp.spec.ts smoke.spec.ts` from `apps/web`
@@ -101,6 +127,8 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 - **"Type check and unit tests"** and **"Unit tests (web + core)"**: about 2 minutes
 - **"E2E result"**: passes once the RLS tests and all four Playwright shards have passed, or were skipped on purpose (below). A failed or cancelled shard fails it. A cancelled shard, usually one that hit its time limit, is rerun once automatically; if it fails again, rerun the failed jobs by hand
 
+**Deploys cost money; pushes don't.** Netlify builds only `main` (PR previews are off), so pushing to a PR or feature branch builds nothing. Each merge into `main` is a paid production deploy, so batch merges, not pushes.
+
 Which PRs skip Playwright:
 - **Docs or the native app only** (Markdown, `docs/`, `LICENSE`, `apps/native/`): CI skips the RLS tests and Playwright by itself
 - **The `no-e2e` label** skips Playwright but never the RLS tests. Use it only for:
@@ -110,12 +138,34 @@ Which PRs skip Playwright:
 - Anything **Contained** or **Broad or risky** (as defined under Testing) waits for Playwright, with no label
 - Adding or removing the label restarts CI on the PR. `main` always runs everything, so if Playwright fails there after a `no-e2e` PR, fix forward
 
+### Fast lane
+
+A trivial change that doesn't change how the app works skips the plan and the long PR description. It qualifies only when all of these are true:
+- It's copy, spelling or Tailwind class names, and nothing else
+- It's **Trivial** as defined under Testing
+- It touches `apps/web` or `packages/core` only, with no migration, data change or new dependency
+
+Anything else, including a small bug fix, follows the full process. If a fast-lane change turns out to need more partway through, stop, say so and switch to the full process.
+
+1. Create one Asana task per fix and move it to Doing
+2. Branch (`fix/` or `chore/`) off the top of the open fast-lane stack, or off `main` if there's no stack yet
+3. Run the unit tests for what you touched and confirm `npm run build` passes
+4. Open the PR against the branch below it, add the `no-e2e` label, assign the person who asked for the change and request their review. Move the task to In Review
+5. Description: **What changed** (with the Asana task's name, not a link), **Why**, **Verification steps**, **Build check**, and **Screenshots** for visible changes
+6. To ship the batch, a person merges the stack from the top down with "Create a merge commit", then merges the bottom PR into `main` once its required checks pass. That last merge is the batch's one production deploy
+7. After the deploy, check that it succeeded and each fix is live, then comment on and close each Asana task
+
 ## Pull Requests
 
-Every PR must include:
-- **What changed** — a clear summary of the changes
+Every PR must include (fast-lane PRs use the shorter list under Merging):
+- **What changed** — a clear summary of the changes, with the Asana task's name (never a link)
 - **Why** — the motivation or context behind the change
-- **Screenshots** — before/after visuals for any UI changes, taken with `npm run e2e:screenshots` and published with `npm run pr-assets:publish`, which prints links for the description. Fake data only. Never commit `pr-assets/` (it's gitignored)
-- **Verification steps** — how to manually test or confirm the change works
+- **Before / After** — the state before the change and after it
+- **Comparison with web** — for native work, how the mobile web version behaves
+- **Screenshots** — before/after visuals for any UI changes, taken with `npm run e2e:screenshots` (web) or `npm run e2e:native` (iOS and Android, both for native changes) and published with `npm run pr-assets:publish`, which prints links for the description. Fake data only. Never commit `pr-assets/` (it's gitignored)
+- **Tests** — what was added and how to run it
+- **Verification steps** — numbered steps a reviewer can follow to test the change locally
 - **Build check** — confirm `npm run build` passes locally before opening the PR
 - **Privacy policy** — if the change sends member data to a new outside service, adds a connector or integration, collects new data, shows data more publicly, keeps it longer or uses it for a new purpose, update `apps/web/app/privacy/page.tsx` (and its "Last updated" date) in the same PR and say so in the description
+
+Keep the description current: when the PR changes (a rebase, a fix, new results), update it and the verification steps to match. Assign the PR to the person who asked for the work and request their review.
