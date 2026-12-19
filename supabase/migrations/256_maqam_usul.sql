@@ -1,6 +1,6 @@
 -- Migration 256: a song's maqam and usul, shown on its card.
 --
--- Decided with Duygu (Asana 1220646543286091, 2026-11-25): the maqam and usul
+-- Decided with Duygu (2026-11-25, ENG-95): the maqam and usul
 -- belong to the song (song_tags, types mode and rhythm), one of each; any song
 -- can have them; song editors set them. Turkish and Arabic maqam names are one
 -- list: Turkish names lead (plain spelling, no circumflexes) and the Arabic
