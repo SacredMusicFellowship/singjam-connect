@@ -131,9 +131,11 @@ export function hymnaryTunePublication(sources: string | undefined): { published
   // stray bracket with them, so no markup can survive.
   const plain = (sources ?? "").split("<").map((part, i) => (i === 0 ? part : part.slice(part.indexOf(">") + 1))).join("").replace(/>/g, "").replace(/\s+/g, " ").trim();
   if (!plain || /\b(melody|traditional|trad\.|folk|carol|air)\b/i.test(plain)) return {};
-  const m = plain.match(/^(.*?)[,\s]*\(?(1[4-9]\d\d|20\d\d)\)?\.?$/);
-  const published = trimTrailing((m ? m[1] : plain).trim(), ",;:.").trim();
-  return { ...(published ? { published_in: published } : {}), ...(m ? { year: Number(m[2]) } : {}) };
+  // A year ending the note, not the end of a longer number.
+  const m = /(1[4-9]\d\d|20\d\d)\)?\.?$/.exec(plain);
+  const year = m && !/\d/.test(plain.charAt(m.index - 1)) ? m : null;
+  const published = trimTrailing((year ? plain.slice(0, year.index) : plain).trim(), " ,;:.(").trim();
+  return { ...(published ? { published_in: published } : {}), ...(year ? { year: Number(year[1]) } : {}) };
 }
 
 // Only suggestions that would change something: a list keeps the items not

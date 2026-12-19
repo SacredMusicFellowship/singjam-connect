@@ -74,5 +74,8 @@ describe("hymnaryTunePublication", () => {
     expect(hymnaryTunePublication(undefined)).toEqual({});
     expect(hymnaryTunePublication("<<script>alert(1)</script>Harp")).toEqual({ published_in: "alert(1)Harp" });
     expect(hymnaryTunePublication("<".repeat(50_000) + "x").published_in).toBe("x");
+    expect(hymnaryTunePublication("Southern Harmony (1835)")).toEqual({ published_in: "Southern Harmony", year: 1835 });
+    expect(hymnaryTunePublication("Book 21835")).toEqual({ published_in: "Book 21835" });
+    expect(hymnaryTunePublication("x" + "\t".repeat(50_000) + "y").published_in).toBe("x y");
   });
 });
