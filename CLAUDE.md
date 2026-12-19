@@ -126,8 +126,9 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 
 ## Merging
 
-`main` requires three checks through the "Require quick checks on main" ruleset, and GitHub won't merge until they pass. Org admins can bypass it in an emergency. CodeQL isn't required. Netlify deploys as soon as a PR merges.
+`main` requires four checks through the "Require quick checks on main" ruleset, and GitHub won't merge until they pass. Org admins can bypass it in an emergency. CodeQL isn't required. Netlify deploys as soon as a PR merges.
 - **"Type check and unit tests"** and **"Unit tests (web + core)"**: about 2 minutes
+- **"Security"**: about 15 seconds. Fails when anything internal would go public (see Automated checks), and runs again when a PR's title or description is edited. A PR opened before it existed needs a new push, or an update from `main`, before it runs
 - **"E2E result"**: passes once the RLS tests and all four Playwright shards have passed, or were skipped on purpose (below). A failed or cancelled shard fails it. A cancelled shard, usually one that hit its time limit, is rerun once automatically; if it fails again, rerun the failed jobs by hand
 
 **Deploys cost money; pushes don't.** Netlify builds only `main` (PR previews are off), so pushing to a PR or feature branch builds nothing. Each merge into `main` is a paid production deploy, so batch merges, not pushes.
