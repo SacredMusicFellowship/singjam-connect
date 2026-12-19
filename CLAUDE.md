@@ -12,7 +12,7 @@ These rules are the one development process for everyone working in this repo, p
 - **Stay in scope.** Don't make changes the task didn't ask for. If you notice something else that needs fixing, say so and suggest a follow-up task
 - **Never merge a PR.** Open it, keep it green and leave the merge to a person
 - Every piece of work has a task in the SMF Engineering project in Asana. Read [docs/ASANA.md](docs/ASANA.md) before creating or changing a task
-- **No Asana links or ids in anything public** (commits, PRs, issues, code, screenshots). Refer to a task by its name; the engineering lead gives out access
+- **Think about security at every step.** Nothing internal goes in anything public (commits, PRs, issues, code, screenshots): no Asana links or ids (refer to a task by its name; the engineering lead gives out access), and roles rather than people's names. The Security check enforces what it can (see Automated checks)
 
 ## Branching
 
@@ -118,6 +118,8 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 ## Automated checks
 
 `.github/workflows/checks.yml` runs on every PR and push to `main`: `scripts/check-repo-rules.mjs` (no test files or helpers in `apps/web/netlify/functions`, explicit grants for every new table from migration 201 on, `block_connector_writes` for every new table from 275 on, unique migration numbers, no `select('*')` from `jams`, no secret other than `GITHUB_TOKEN` in any `.github/workflows` file) and the web + core unit tests. When a rule bites us, add it to that script.
+
+`.github/workflows/security.yml` runs `scripts/check-security.mjs` on every PR (again when its title or description is edited) and every push to `main`. Because the repo is public, it fails when anything internal would be published: in any tracked file, the PR title, the PR description or a commit message. It starts with Asana links and ids. When something else turns up that shouldn't be public, add a rule to its `RULES` list.
 
 `.github/workflows/ci.yml` type-checks both apps, runs the RLS tests against a local Supabase, and runs the Playwright suite split across four parallel jobs; its "E2E result" job sums up the RLS and Playwright jobs. `.github/workflows/rerun-cancelled.yml` reruns a CI run's cancelled jobs once.
 
