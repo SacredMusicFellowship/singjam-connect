@@ -998,7 +998,7 @@ export default function SongEditor({
         <div className="grid gap-4 sm:grid-cols-2">
           <TagPillsField label="Tonality" value={tonalities} onChange={setTonalities} suggestions={TONALITY_OPTIONS} allowNew placeholder="Search tonality…" />
           <TagPillsField label="Meter" value={meters} onChange={setMeters} suggestions={METER_OPTIONS} placeholder="Search meter…" />
-          {/* One of each per song (Asana task "Add a place to add and see maqams for songs"): picking another replaces it. */}
+          {/* One of each per song (ENG-95): picking another replaces it. */}
           <TagPillsField label="Maqam" value={maqams} onChange={(v) => setMaqams(v.slice(-1))} suggestions={allModes.map((m) => m.name)} placeholder="Search maqams, ragas, modes…" />
           <TagPillsField label="Usul" value={usuls} onChange={(v) => setUsuls(v.slice(-1))} suggestions={allRhythms.map((r) => r.name)} placeholder="Search usuls and rhythms…" />
         </div>

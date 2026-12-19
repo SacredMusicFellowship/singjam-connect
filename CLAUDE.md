@@ -12,7 +12,7 @@ These rules are the one development process for everyone working in this repo, p
 - **Stay in scope.** Don't make changes the task didn't ask for. If you notice something else that needs fixing, say so and suggest a follow-up task
 - **Never merge a PR.** Open it, keep it green and leave the merge to a person
 - Every piece of work has a task in the SMF Engineering project in Asana. Read [docs/ASANA.md](docs/ASANA.md) before creating or changing a task
-- **Think about security at every step.** Nothing internal goes in anything public (commits, PRs, issues, code, screenshots): no Asana links or ids (refer to a task by its name; the engineering lead gives out access), and roles rather than people's names. The Security check enforces what it can (see Automated checks)
+- **Think about security at every step.** Nothing internal goes in anything public (commits, PRs, issues, code, screenshots): no Asana links or long ids (refer to a task by its Task ID, such as `ENG-107`; the engineering lead gives out access), and roles rather than people's names. The Security check enforces what it can (see Automated checks)
 
 ## Branching
 
@@ -28,7 +28,8 @@ These rules are the one development process for everyone working in this repo, p
 Use a hybrid of conventional and descriptive style:
 - Prefix with a type: `feat:`, `fix:`, `chore:`, `refactor:`, `docs:`
 - Follow with a short, plain-English description of what changed and why
-- Example: `feat: add match score to jam card so users can prioritise by compatibility`
+- End with the Asana Task ID in brackets when the work has one, in commit messages and PR titles alike
+- Example: `feat: add match score to jam card so users can prioritise by compatibility (ENG-42)`
 
 ## Code Style
 
@@ -153,14 +154,14 @@ Anything else, including a small bug fix, follows the full process. If a fast-la
 2. Branch (`fix/` or `chore/`) off the top of the open fast-lane stack, or off `main` if there's no stack yet
 3. Run the unit tests for what you touched and confirm `npm run build` passes
 4. Open the PR against the branch below it, add the `no-e2e` label, assign the person who asked for the change and request their review. Move the task to In Review
-5. Description: **What changed** (with the Asana task's name, not a link), **Why**, **Verification steps**, **Build check**, and **Screenshots** for visible changes
+5. Description: **What changed** (with the Asana Task ID, never a link), **Why**, **Verification steps**, **Build check**, and **Screenshots** for visible changes
 6. To ship the batch, a person merges the stack from the top down with "Create a merge commit", then merges the bottom PR into `main` once its required checks pass. That last merge is the batch's one production deploy
 7. After the deploy, check that it succeeded and each fix is live, then comment on and close each Asana task
 
 ## Pull Requests
 
 Every PR must include (fast-lane PRs use the shorter list under Merging):
-- **What changed** — a clear summary of the changes, with the Asana task's name (never a link)
+- **What changed** — a clear summary of the changes, with the Asana Task ID (`ENG-107`), never a link
 - **Why** — the motivation or context behind the change
 - **Before / After** — the state before the change and after it
 - **Comparison with web** — for native work, how the mobile web version behaves

@@ -5,7 +5,8 @@ How everyone, people and Claude alike, tracks engineering work in SMF's Asana. F
 ## 1. Where the work lives
 
 - **Project:** **SMF Engineering**, in SMF's Asana workspace. The engineering lead gives out the link
-- **Never put Asana links or ids in anything public:** the repo, commits, PRs, issues or screenshots. Refer to a task by its name
+- **Every task has a Task ID** such as `ENG-107`, given by Asana. Outside Asana, refer to a task by its Task ID: in commit messages, PR titles and descriptions, and code comments
+- **Never put Asana links or Asana's long ids in anything public:** the repo, commits, PRs, issues or screenshots. The Task ID is the only Asana reference that goes public
 - All engineering and SingJam app work goes in this one project. Don't create new projects, sections or custom fields. If you think one is needed, ask the person you're working with first. The Asana connector can't create custom fields or tags anyway.
 - If you can't see or edit the project, ask the engineering lead to add you to it.
 
@@ -43,6 +44,7 @@ The project has these custom fields. Fill them in on every new SingJam app task,
 | **Release Task** | text | `Yes` on release, build, store, CI and platform/tooling tasks. Leave blank otherwise. |
 | **Priority** | dropdown | `Low`, `Medium`, `High` |
 | **Status** | dropdown | `On track`, `At risk`, `Off track` (optional, rarely used) |
+| **Task ID** | ID | Set by Asana on every task, with the prefix `ENG` (`ENG-107`). Never edit it |
 
 How to choose:
 - MVP work for the mobile app gets Phase `Mobile MVP`. Post-MVP work gets the matching numbered Post-MVP phase. Work with no planned phase gets `Unscheduled`.
