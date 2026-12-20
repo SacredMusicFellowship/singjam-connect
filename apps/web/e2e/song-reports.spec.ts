@@ -56,7 +56,9 @@ test("a member reports a wrong songwriter and tags in one go; a song editor sett
     const editorContext = await browser.newContext({ storageState: authFile("editor") });
     try {
       const editor = await editorContext.newPage();
+      // Older notifications link to the queue's old address.
       await openPage(editor, "/song-editor/charts");
+      await expect(editor).toHaveURL(/\/song-editor\/review$/);
       await expect(editor.getByRole("heading", { name: /Songs to review/ })).toBeVisible();
       const row = editor.getByRole("listitem").filter({ has: editor.getByRole("link", { name: song.title }) });
       await expect(row.getByText(/Songwriters · Tags · reported by/)).toBeVisible();

@@ -32,7 +32,7 @@ export default function SongEditorLayout({ children }: { children: React.ReactNo
           <Link href="/song-editor/recent" className="text-slate-600 hover:text-slate-900">
             Recently added
           </Link>
-          <Link href="/song-editor/charts" className="text-slate-600 hover:text-slate-900">
+          <Link href="/song-editor/review" className="text-slate-600 hover:text-slate-900">
             Songs to review
             <Suspense fallback={null}>
               <SongsToReviewCount />

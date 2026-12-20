@@ -194,7 +194,7 @@ describe("reportChart", () => {
     await reportChart(seed(), "s1", { reason: "wrong_chords", note: "the bridge is off" }, "ad");
     expect(mockNotify).toHaveBeenCalledTimes(1);
     expect(mockNotify).toHaveBeenCalledWith({
-      userId: "ed", type: "chart_report", title: "Someone reported the chord chart for “Jolene”", body: "Wrong chords: the bridge is off", link: "/song-editor/charts", push: false,
+      userId: "ed", type: "chart_report", title: "Someone reported the chord chart for “Jolene”", body: "Wrong chords: the bridge is off", link: "/song-editor/review", push: false,
     });
   });
 });

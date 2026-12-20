@@ -40,7 +40,7 @@ test("a new chart skips review; a reported one stays up until a song editor uses
     const editorContext = await browser.newContext({ storageState: authFile("editor") });
     try {
       const editor = await editorContext.newPage();
-      await openPage(editor, "/song-editor/charts");
+      await openPage(editor, "/song-editor/review");
       const row = editor.locator("div.space-y-3").filter({ has: editor.getByRole("link", { name: title }) }).last();
       await expect(row.getByText("The bridge is missing")).toBeVisible();
       await expect(row.getByText(/Wrong chords · reported by/)).toBeVisible();

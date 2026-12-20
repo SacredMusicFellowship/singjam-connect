@@ -31,7 +31,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href="/admin/songs/recent" className="text-slate-600 hover:text-slate-900">
             Recently added
           </Link>
-          <Link href="/admin/charts" className="text-slate-600 hover:text-slate-900">
+          <Link href="/admin/review" className="text-slate-600 hover:text-slate-900">
             Songs to review
             <Suspense fallback={null}>
               <SongsToReviewCount />

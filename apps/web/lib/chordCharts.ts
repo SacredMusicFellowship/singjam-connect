@@ -242,7 +242,7 @@ async function tellEditors(db: SupabaseClient, song: { title: string }, reason: 
           type: "chart_report",
           title: `Someone reported the chord chart for “${song.title}”`,
           body: body === label ? label : `${label}: ${body}`,
-          link: "/song-editor/charts",
+          link: "/song-editor/review",
           push: false,
         }),
       ),

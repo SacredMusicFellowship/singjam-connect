@@ -50,7 +50,7 @@ async function tellEditors(db: SupabaseClient, song: { title: string }, areas: s
           type: "song_report",
           title: `Someone reported a problem with “${song.title}”`,
           body: `${songReportAreasLabel(areas)}: ${note}`,
-          link: "/song-editor/charts",
+          link: "/song-editor/review",
           push: false,
         }),
       ),
