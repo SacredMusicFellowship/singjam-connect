@@ -1,4 +1,4 @@
-import { chartReportReasonLabel, fetchAllRows, memberFullName, songReportAreaLabel } from "@singjam/core";
+import { chartReportReasonLabel, fetchAllRows, memberFullName, songReportAreasLabel } from "@singjam/core";
 import { supabaseServer } from "@/lib/supabase/server";
 import ChartReviewQueue, { type QueueComment, type QueueRow } from "@/components/ChartReviewQueue";
 import SongReportQueue, { type SongReportRow } from "@/components/SongReportQueue";
@@ -25,7 +25,7 @@ type Comment = {
 };
 type Report = {
   id: string;
-  area: string;
+  areas: string[];
   note: string;
   source_url: string | null;
   created_at: string;
@@ -39,7 +39,7 @@ export default async function SongsToReview({ basePath }: { basePath: string }) 
   const songReports = await fetchAllRows<Report>((from, to) =>
     supabase
       .from("song_reports")
-      .select("id, area, note, source_url, created_at, songs(id, title, slug, display_artist), profiles!reporter_id(display_name, last_name, username)")
+      .select("id, areas, note, source_url, created_at, songs(id, title, slug, display_artist), profiles!reporter_id(display_name, last_name, username)")
       .eq("status", "open")
       .order("created_at", { ascending: false })
       .order("id")
@@ -47,7 +47,7 @@ export default async function SongsToReview({ basePath }: { basePath: string }) 
   );
   const reportRows: SongReportRow[] = songReports.map((r) => ({
     id: r.id,
-    area: songReportAreaLabel(r.area) ?? r.area,
+    areas: songReportAreasLabel(r.areas),
     note: r.note,
     sourceUrl: r.source_url,
     createdAt: r.created_at,

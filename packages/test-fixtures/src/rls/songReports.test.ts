@@ -18,7 +18,7 @@ beforeAll(async () => {
   asService = serviceClient();
   const { data, error } = await asService
     .from("song_reports")
-    .insert({ song_id: songId, reporter_id: member.profile.id, area: "title", note: "RLS test report" })
+    .insert({ song_id: songId, reporter_id: member.profile.id, areas: ["title", "tags"], note: "RLS test report" })
     .select("id")
     .single();
   if (error) throw error;
@@ -47,7 +47,7 @@ describe("song_reports: only the reporter and song editors see a report (migrati
   });
 
   it("refuses writes from members, even the reporter: they go through the server", async () => {
-    const insert = await asMember.from("song_reports").insert({ song_id: songId, reporter_id: member.profile.id, area: "tags", note: "x" });
+    const insert = await asMember.from("song_reports").insert({ song_id: songId, reporter_id: member.profile.id, areas: ["words"], note: "x" });
     expect(insert.error).not.toBeNull();
     const update = await asMember.from("song_reports").update({ status: "fixed" }).eq("id", reportId).select("id");
     expect(update.data ?? []).toEqual([]);
@@ -55,8 +55,10 @@ describe("song_reports: only the reporter and song editors see a report (migrati
     expect(data!.status).toBe("open");
   });
 
-  it("keeps one open report per member, song and area", async () => {
-    const { error } = await asService.from("song_reports").insert({ song_id: songId, reporter_id: member.profile.id, area: "title", note: "again" });
-    expect(error?.code).toBe("23505");
+  it("only stores known areas, and at least one", async () => {
+    for (const areas of [[], ["chart"], ["title", "bogus"]]) {
+      const { error } = await asService.from("song_reports").insert({ song_id: songId, reporter_id: member.profile.id, areas, note: "x" });
+      expect(error?.code).toBe("23514");
+    }
   });
 });

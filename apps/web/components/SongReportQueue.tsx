@@ -4,7 +4,7 @@ import SongReportActions from "@/components/SongReportActions";
 
 export type SongReportRow = {
   id: string;
-  area: string;
+  areas: string;
   note: string;
   sourceUrl: string | null;
   createdAt: string;
@@ -34,7 +34,7 @@ export default function SongReportQueue({ rows }: { rows: SongReportRow[] }) {
             </p>
             <div className="space-y-1 border-l-2 border-red-300 pl-3 pt-1">
               <p className="text-xs text-zinc-500">
-                <span className="text-sm font-semibold text-red-600">{r.area}</span>
+                <span className="text-sm font-semibold text-red-600">{r.areas}</span>
                 {r.reporter ? ` · reported by ${r.reporter}` : ""} · <FormattedDate iso={r.createdAt} options={DATE} />
               </p>
               <p className="whitespace-pre-wrap text-sm text-zinc-700">{r.note}</p>

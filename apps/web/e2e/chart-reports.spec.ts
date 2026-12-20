@@ -31,7 +31,7 @@ test("a new chart skips review; a reported one stays up until a song editor uses
     await page.getByText("The chord chart", { exact: true }).click();
     await expect(page.getByRole("button", { name: "Report", exact: true })).toBeDisabled();
     await page.getByText("Wrong chords", { exact: true }).click();
-    await page.getByPlaceholder("Details (optional)").fill("The bridge is missing");
+    await page.getByPlaceholder("Details about the chart (optional)").fill("The bridge is missing");
     await page.getByPlaceholder("A better Ultimate Guitar link (optional)").fill(BETTER);
     await page.getByRole("button", { name: "Report", exact: true }).click();
     await expect(page.getByText("Thanks — a song editor will take a look.")).toBeVisible();

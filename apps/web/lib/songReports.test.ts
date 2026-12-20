@@ -5,8 +5,7 @@ vi.mock("@/lib/notifications", () => ({ createNotification: mockNotify }));
 beforeEach(() => { mockNotify.mockReset(); mockNotify.mockResolvedValue(undefined); });
 import { reportSong, resolveSongReport, openSongReportCount } from "./songReports";
 
-// A small in-memory stand-in for the PostgREST calls songReports makes, with the
-// one-open-report unique index.
+// A small in-memory stand-in for the PostgREST calls songReports makes.
 function fakeDb(seed: { songs?: any[]; reports?: any[]; profiles?: any[] } = {}) {
   const tables: Record<string, any[]> = { songs: seed.songs ?? [{ id: "s1", title: "Amazing Grace" }], song_reports: seed.reports ?? [], profiles: seed.profiles ?? [] };
   let nextId = 1;
@@ -20,6 +19,7 @@ function fakeDb(seed: { songs?: any[]; reports?: any[]; profiles?: any[] } = {})
         const chain: any = {
           eq: (c: string, v: any) => (filters.push((r) => r[c] === v), chain),
           in: (c: string, vs: any[]) => (filters.push((r) => vs.includes(r[c])), chain),
+          overlaps: (c: string, vs: any[]) => (filters.push((r) => (r[c] ?? []).some((x: any) => vs.includes(x))), chain),
           maybeSingle: async () => ({ data: filtered(table, filters)[0] ?? null, error: null }),
           then: (resolve: any, reject: any) =>
             Promise.resolve(opts?.head ? { count: filtered(table, filters).length, error: null } : { data: filtered(table, filters), error: null }).then(resolve, reject),
@@ -27,9 +27,6 @@ function fakeDb(seed: { songs?: any[]; reports?: any[]; profiles?: any[] } = {})
         return chain;
       },
       insert: async (row: any) => {
-        if (table === "song_reports" && tables.song_reports.some((r) => r.status === "open" && r.song_id === row.song_id && r.reporter_id === row.reporter_id && r.area === row.area)) {
-          return { error: { message: "duplicate key", code: "23505" } };
-        }
         tables[table].push({ id: `r${nextId++}`, status: "open", ...row });
         return { error: null };
       },
@@ -54,39 +51,45 @@ const editors = [{ id: "ed", role: "song_editor" }, { id: "boss", role: "admin" 
 describe("reportSong", () => {
   it("saves the report and tells song editors and admins in the app only", async () => {
     const db = fakeDb({ profiles: editors });
-    await reportSong(db, "s1", { area: "songwriters", note: " John Newton ", sourceUrl: "https://hymnary.org/text/amazing_grace" }, "m1");
+    await reportSong(db, "s1", { areas: ["tags", "songwriters", "chart"], note: " John Newton ", sourceUrl: "https://hymnary.org/text/amazing_grace" }, "m1");
     expect(db.tables.song_reports).toEqual([
-      expect.objectContaining({ song_id: "s1", reporter_id: "m1", area: "songwriters", note: "John Newton", source_url: "https://hymnary.org/text/amazing_grace", status: "open" }),
+      expect.objectContaining({ song_id: "s1", reporter_id: "m1", areas: ["songwriters", "tags"], note: "John Newton", source_url: "https://hymnary.org/text/amazing_grace", status: "open" }),
     ]);
     expect(mockNotify.mock.calls.map((c) => c[0].userId).sort()).toEqual(["boss", "ed", "m1"].filter((id) => id !== "m1"));
-    expect(mockNotify.mock.calls[0][0]).toMatchObject({ type: "song_report", push: false, title: "Someone reported a problem with “Amazing Grace”", body: "Songwriters: John Newton" });
+    expect(mockNotify.mock.calls[0][0]).toMatchObject({ type: "song_report", push: false, title: "Someone reported a problem with “Amazing Grace”", body: "Songwriters · Tags: John Newton" });
   });
 
   it("doesn't tell an editor about their own report", async () => {
     const db = fakeDb({ profiles: editors });
-    await reportSong(db, "s1", { area: "title", note: "x" }, "ed");
+    await reportSong(db, "s1", { areas: ["title"], note: "x" }, "ed");
     expect(mockNotify.mock.calls.map((c) => c[0].userId)).toEqual(["boss"]);
   });
 
-  it("turns away a second open report on the same area", async () => {
+  it("turns away a report that repeats an area the member already has open on the song", async () => {
     const db = fakeDb();
-    await reportSong(db, "s1", { area: "tags", note: "Not a hymn" }, "m1");
-    await expect(reportSong(db, "s1", { area: "tags", note: "Again" }, "m1")).rejects.toMatchObject({ status: 409 });
-    await reportSong(db, "s1", { area: "title", note: "Different area" }, "m1");
-    expect(db.tables.song_reports).toHaveLength(2);
+    await reportSong(db, "s1", { areas: ["tags", "title"], note: "Not a hymn" }, "m1");
+    await expect(reportSong(db, "s1", { areas: ["words", "tags"], note: "Again" }, "m1")).rejects.toMatchObject({
+      status: 409,
+      message: "You've already reported Tags. A song editor will take a look.",
+    });
+    await reportSong(db, "s1", { areas: ["words"], note: "Different area" }, "m1");
+    await reportSong(db, "s1", { areas: ["tags"], note: "Someone else" }, "m2");
+    db.tables.song_reports[0].status = "fixed";
+    await reportSong(db, "s1", { areas: ["tags"], note: "Wrong again" }, "m1");
+    expect(db.tables.song_reports).toHaveLength(4);
   });
 
-  it("refuses a chord chart report, an empty note or a missing song", async () => {
+  it("refuses a chord chart report alone, an empty note or a missing song", async () => {
     const db = fakeDb();
-    await expect(reportSong(db, "s1", { area: "chart", note: "x" }, "m1")).rejects.toMatchObject({ status: 400 });
-    await expect(reportSong(db, "s1", { area: "title", note: " " }, "m1")).rejects.toMatchObject({ status: 400 });
-    await expect(reportSong(db, "nope", { area: "title", note: "x" }, "m1")).rejects.toMatchObject({ status: 404 });
+    await expect(reportSong(db, "s1", { areas: ["chart"], note: "x" }, "m1")).rejects.toMatchObject({ status: 400 });
+    await expect(reportSong(db, "s1", { areas: ["title"], note: " " }, "m1")).rejects.toMatchObject({ status: 400 });
+    await expect(reportSong(db, "nope", { areas: ["title"], note: "x" }, "m1")).rejects.toMatchObject({ status: 404 });
     expect(db.tables.song_reports).toHaveLength(0);
   });
 });
 
 describe("resolveSongReport", () => {
-  const seed = () => fakeDb({ reports: [{ id: "r1", song_id: "s1", reporter_id: "m1", area: "title", note: "x", status: "open" }] });
+  const seed = () => fakeDb({ reports: [{ id: "r1", song_id: "s1", reporter_id: "m1", areas: ["title"], note: "x", status: "open" }] });
 
   it("marks it fixed and tells the reporter", async () => {
     const db = seed();

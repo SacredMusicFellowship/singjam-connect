@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createNotification } from "@/lib/notifications";
-import { songReportAreaLabel, songReportProblem, SONG_REPORT_NOTE_MAX } from "@singjam/core";
+import { songReportAreas, songReportAreasLabel, songReportProblem, SONG_REPORT_NOTE_MAX } from "@singjam/core";
 
 export class SongReportError extends Error {
   constructor(message: string, public status: number) {
@@ -18,7 +18,7 @@ async function must<T extends { error: { message: string; code?: string } | null
 export async function reportSong(
   db: SupabaseClient,
   songId: string,
-  report: { area?: string; note?: string; sourceUrl?: string },
+  report: { areas?: unknown[]; note?: string; sourceUrl?: string },
   reporterId: string,
 ) {
   const problem = songReportProblem(report);
@@ -26,22 +26,20 @@ export async function reportSong(
   const { data: song } = await must(db.from("songs").select("id, title").eq("id", songId).maybeSingle());
   if (!song) throw new SongReportError("Song not found", 404);
 
+  const areas = songReportAreas(report.areas);
   const note = report.note!.trim();
-  const { error } = await db.from("song_reports").insert({
-    song_id: songId,
-    reporter_id: reporterId,
-    area: report.area,
-    note,
-    source_url: report.sourceUrl?.trim() || null,
-  });
-  // The unique index allows one open report per member, song and area.
-  if (error?.code === "23505") throw new SongReportError("You've already reported this. A song editor will take a look.", 409);
-  if (error) throw new SongReportError(error.message, 500);
-  await tellEditors(db, song as { title: string }, report.area!, note, reporterId);
+  // One open report per member, song and area, so a second tap doesn't make a second entry.
+  const { data: open } = await must(
+    db.from("song_reports").select("areas").eq("song_id", songId).eq("reporter_id", reporterId).eq("status", "open").overlaps("areas", areas),
+  );
+  const repeated = songReportAreasLabel(((open ?? []) as { areas: string[] }[]).flatMap((r) => r.areas).filter((a) => areas.includes(a as never)));
+  if (repeated) throw new SongReportError(`You've already reported ${repeated}. A song editor will take a look.`, 409);
+  await must(db.from("song_reports").insert({ song_id: songId, reporter_id: reporterId, areas, note, source_url: report.sourceUrl?.trim() || null }));
+  await tellEditors(db, song as { title: string }, areas, note, reporterId);
 }
 
 // In the app only, no push or email, as for chord chart reports.
-async function tellEditors(db: SupabaseClient, song: { title: string }, area: string, note: string, reporterId: string) {
+async function tellEditors(db: SupabaseClient, song: { title: string }, areas: string[], note: string, reporterId: string) {
   const { data } = await db.from("profiles").select("id").in("role", ["admin", "song_editor"]);
   await Promise.allSettled(
     ((data ?? []) as { id: string }[])
@@ -51,7 +49,7 @@ async function tellEditors(db: SupabaseClient, song: { title: string }, area: st
           userId: p.id,
           type: "song_report",
           title: `Someone reported a problem with “${song.title}”`,
-          body: `${songReportAreaLabel(area)}: ${note}`,
+          body: `${songReportAreasLabel(areas)}: ${note}`,
           link: "/song-editor/charts",
           push: false,
         }),
