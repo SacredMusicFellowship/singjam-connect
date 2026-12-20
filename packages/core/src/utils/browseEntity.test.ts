@@ -272,6 +272,11 @@ describe("loadBrowseEntity tags", () => {
     expect(e?.facts).toEqual([{ label: "Also known as", groups: [[{ text: "Hijaz", link: null }, { text: "Hicâz", link: null }]] }]);
   });
 
+  it("names an usul's other spellings", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "d", name: "Düyek", slug: "duyek", type: "rhythm", description: null, aliases: ["Duyek"] }), "rhythm", "duyek");
+    expect(e?.facts).toEqual([{ label: "Also known as", groups: [[{ text: "Duyek", link: null }]] }]);
+  });
+
   it("leaves out the aliases of other tags, which only help search", async () => {
     const e = await loadBrowseEntity(tagDb({ id: "r", name: "R&B", slug: "r-and-b", type: "genre", description: null, aliases: ["Rhythm and blues"] }), "genre", "r-and-b");
     expect(e?.facts).toEqual([]);

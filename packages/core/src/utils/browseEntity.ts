@@ -311,8 +311,8 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     else related.push(other);
   }
   const byName = (a: LinkedTag, b: LinkedTag) => (a.name < b.name ? -1 : 1);
-  // A maqam's other names and spellings (Hijaz, Hicâz). Other tags' aliases only help search.
-  const aliases: string[] = kind === "mode" ? tag.aliases ?? [] : [];
+  // A maqam's or usul's other names and spellings (Hijaz, Hicâz). Other tags' aliases only help search.
+  const aliases: string[] = kind === "mode" || kind === "rhythm" ? tag.aliases ?? [] : [];
   return {
     kind, slug: tag.slug, name: tag.name, subtitle: null, notes: tag.description ?? null,
     facts: labelled([["Also known as", [aliases.map((a) => ({ text: a, link: null }))]]]),
