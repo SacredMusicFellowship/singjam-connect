@@ -26,10 +26,12 @@ test("a new chart skips review; a reported one stays up until a song editor uses
     const replace = await page.request.post(`/api/songs/${song.id}/charts`, { data: { url: BETTER } });
     expect(replace.status()).toBe(409);
 
-    await page.getByRole("button", { name: "Report a problem with this chart" }).click();
+    await page.getByRole("button", { name: "Report a problem with this song" }).first().click();
+    await expect(page.getByRole("button", { name: "Report", exact: true })).toBeDisabled();
+    await page.getByText("The chord chart", { exact: true }).click();
     await expect(page.getByRole("button", { name: "Report", exact: true })).toBeDisabled();
     await page.getByText("Wrong chords", { exact: true }).click();
-    await page.getByPlaceholder("Details (optional)").fill("The bridge is missing");
+    await page.getByPlaceholder("Details about the chart (optional)").fill("The bridge is missing");
     await page.getByPlaceholder("A better Ultimate Guitar link (optional)").fill(BETTER);
     await page.getByRole("button", { name: "Report", exact: true }).click();
     await expect(page.getByText("Thanks — a song editor will take a look.")).toBeVisible();
@@ -38,8 +40,8 @@ test("a new chart skips review; a reported one stays up until a song editor uses
     const editorContext = await browser.newContext({ storageState: authFile("editor") });
     try {
       const editor = await editorContext.newPage();
-      await openPage(editor, "/song-editor/charts");
-      const row = editor.locator("div.space-y-3").filter({ has: editor.getByRole("link", { name: title }) }).last();
+      await openPage(editor, "/song-editor/review");
+      const row = editor.getByRole("listitem").filter({ has: editor.getByRole("link", { name: title }) });
       await expect(row.getByText("The bridge is missing")).toBeVisible();
       await expect(row.getByText(/Wrong chords · reported by/)).toBeVisible();
       await (await hydrated(row.getByRole("button", { name: "Use this chart" }))).click();

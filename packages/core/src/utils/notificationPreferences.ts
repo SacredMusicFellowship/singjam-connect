@@ -12,7 +12,7 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, { title:
   jams: { title: "Invites and jams you're going to", detail: "Invites, host messages, reminders, added as a leader or co-host" },
   hosting: { title: "Jams you host", detail: "RSVPs and cancelled RSVPs, invites accepted or declined, a leader stepping back" },
   sets: { title: "Sets", detail: "Access requests, access granted, added to a set" },
-  contributions: { title: "Your contributions", detail: "What happened to chord charts you added or reported" },
+  contributions: { title: "Your contributions", detail: "What happened to chord charts you added and problems you reported" },
 };
 
 // "always": changes to a jam you're going to, a seat opening up for you, and
@@ -39,6 +39,8 @@ const KIND_CATEGORY = {
   set_collaborator_added: "sets",
   chart_review: "contributions",
   chart_report: "contributions",
+  song_report: "contributions",
+  song_review: "contributions",
 } as const satisfies Record<string, NotificationCategory | "always">;
 
 export type NotificationKind = keyof typeof KIND_CATEGORY;

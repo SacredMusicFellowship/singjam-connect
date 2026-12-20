@@ -39,6 +39,7 @@ export * from './utils/sameSong';
 export * from './utils/artistName';
 export * from './utils/songMissingFields';
 export * from './utils/chordCharts';
+export * from './utils/songReports';
 export * from './utils/enrichmentState';
 export * from './utils/formatJamTime';
 export * from './utils/formatVenueAddress';

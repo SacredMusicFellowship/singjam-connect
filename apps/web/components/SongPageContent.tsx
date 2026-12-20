@@ -15,7 +15,7 @@ import MySongNotes from "@/components/MySongNotes";
 import MyKeySelect from "@/components/MyKeySelect";
 import AddToSetPanel from "@/components/AddToSetPanel";
 import ChordChartSlot from "@/components/ChordChartSlot";
-import ReportChartButton from "@/components/ReportChartButton";
+import ReportSongButton from "@/components/ReportSongButton";
 import { resolveSongId } from "@/lib/resolveSongId";
 import { SONG_SELECT } from "@/lib/songSelect";
 
@@ -477,9 +477,9 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
           </div>
           )}
           {confidence && userId && <MySongNotes key={song.id} songId={song.id} userId={userId} className="mt-3" />}
-          {song.chord_chart_url && isLoggedIn && (
+          {viewerLoaded && (
             <div className="mt-2">
-              <ReportChartButton songId={song.id} />
+              <ReportSongButton songId={song.id} hasChart={!!song.chord_chart_url} isLoggedIn={isLoggedIn} signInHref={`/auth?next=${encodeURIComponent(pathname)}`} />
             </div>
           )}
           {fillingIn && (
@@ -756,6 +756,12 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
               Remove from my repertoire
             </button>
           )}
+        </div>
+      )}
+
+      {viewerLoaded && (
+        <div className="text-center sm:text-left">
+          <ReportSongButton songId={song.id} hasChart={!!song.chord_chart_url} isLoggedIn={isLoggedIn} signInHref={`/auth?next=${encodeURIComponent(pathname)}`} />
         </div>
       )}
     </div>

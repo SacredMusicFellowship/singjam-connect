@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
-import ChartsToReview from "@/components/ChartsToReview";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Charts to review",
-};
-
+// The queue moved to /admin/review; older notifications still link here.
 export default function Page() {
-  return <ChartsToReview basePath="/admin/songs" />;
+  redirect("/admin/review");
 }
