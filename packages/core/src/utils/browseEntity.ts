@@ -67,7 +67,7 @@ export type BrowseEntity = {
   children: LinkedTag[];
   related: LinkedTag[];
   songIds: string[];
-  // How each song relates to an artist ("Recorded 1975") or a passage ("After Psalm 90").
+  // How each song relates to a passage ("After Psalm 90").
   roles: Map<string, string>;
   // A songwriter's songs they wrote only the words of.
   wordsOnly?: Set<string>;
@@ -153,20 +153,17 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
       "member_of:artist_members!artist_members_member_id_fkey(group:artists!artist_members_group_id_fkey(id, name, slug))", slug);
     if (!artist || artist.name === UNKNOWN_RECORDING_ARTIST) return null;
     const groups = ((artist.member_of ?? []) as any[]).map((m) => m.group).filter(Boolean) as { id: string; name: string; slug: string }[];
-    const recordings = (ids: string[]) => fetchAllRows<{ song_id: string; artist_id: string; year: number | null }>((f: number, t: number) =>
-      db.from("song_recording_artists").select("song_id, artist_id, year").in("artist_id", ids).order("song_id").order("artist_id").range(f, t)
+    const recordings = (ids: string[]) => fetchAllRows<{ song_id: string }>((f: number, t: number) =>
+      db.from("song_recording_artists").select("song_id").in("artist_id", ids).order("song_id").order("artist_id").range(f, t)
     );
     const [own, theirs] = await Promise.all([recordings([artist.id]), groups.length ? recordings(groups.map((g) => g.id)) : []]);
-    const roles = new Map(own.map((r) => [r.song_id, r.year ? `Recorded ${r.year}` : "Recording"]));
-    for (const r of theirs) {
-      if (!roles.has(r.song_id)) roles.set(r.song_id, [groups.find((g) => g.id === r.artist_id)?.name, r.year].filter(Boolean).join(" · "));
-    }
+    const songIds = new Set([...own, ...theirs].map((r) => r.song_id));
     const members = [...((artist.members ?? []) as any[])].sort((a, b) => a.position - b.position).map((m) => m.member).filter(Boolean);
     const linked = (a: { name: string; slug: string }): CardCredit => ({ text: a.name, link: { kind: "artist", key: a.slug } });
     return {
       kind, slug: artist.slug, name: artist.name, subtitle: null,
       facts: [...labelled([["Artists", [members.map(linked)]], ["Also in", [groups.map(linked)]]]), ...alsoFact("person", artist.person)],
-      notes: null, parents: [], children: [], related: [], songIds: [...roles.keys()], roles,
+      notes: null, parents: [], children: [], related: [], songIds: [...songIds], roles: new Map(),
     };
   }
   if (kind === "show") {

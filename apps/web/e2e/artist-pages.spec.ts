@@ -19,7 +19,7 @@ test("a duet shows on its artists' pages, and the duo's page names them", async 
     await openPage(page, `/artists/${lene.slug}`);
     await expect(page.getByRole("heading", { name: names[1] })).toBeVisible();
     await expect(page.getByText(title)).toBeVisible();
-    await expect(page.getByText(`${duoName} · 1983`)).toBeVisible();
+    await expect(page.getByText(`${duoName} · 1983`)).toHaveCount(0);
     await page.getByRole("link", { name: duoName }).first().click();
 
     await expect(page).toHaveURL(new RegExp(`/artists/${duo.slug}`));

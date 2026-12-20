@@ -118,8 +118,7 @@ describe("loadBrowseEntity artists", () => {
   it("lists an artist's own songs and the songs of the duos they're in", async () => {
     const e = await loadBrowseEntity(db, "artist", "lene-varga");
     expect(e?.songIds).toEqual(["solo", "duet"]);
-    expect(e?.roles.get("solo")).toBe("Recorded 1975");
-    expect(e?.roles.get("duet")).toBe("Tobin Ashe & Lene Varga · 1983");
+    expect(e?.roles.size).toBe(0);
     expect(e?.facts).toEqual([{ label: "Also in", groups: [[{ text: "Tobin Ashe & Lene Varga", link: { kind: "artist", key: "tobin-ashe-lene-varga" } }]] }]);
   });
 });
