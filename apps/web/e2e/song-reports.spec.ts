@@ -63,7 +63,7 @@ test("a member reports a wrong songwriter and tags in one go; a song editor sett
       const row = editor.getByRole("listitem").filter({ has: editor.getByRole("link", { name: song.title }) });
       await expect(row.getByText(/Songwriters · Tags · reported by/)).toBeVisible();
       await expect(row.getByText("Words by John Newton")).toBeVisible();
-      await row.getByPlaceholder("Reply to the reporter (optional)").fill("Thanks, credited him");
+      await row.getByPlaceholder("Reply to the reporters (optional)").fill("Thanks, credited him");
       await (await hydrated(row.getByRole("button", { name: "Fixed" }))).click();
       await expect(editor.getByRole("link", { name: song.title })).toBeHidden();
     } finally {
@@ -79,7 +79,7 @@ test("a member reports a wrong songwriter and tags in one go; a song editor sett
   }
 });
 
-test("one report can cover the chord chart and the title together", async ({ page, freshMember }) => {
+test("one report can cover the chord chart and the title together, and the editor sees them in one entry", async ({ page, freshMember, browser }) => {
   const song = await makeSong();
   const chartUrl = `https://tabs.ultimate-guitar.com/tab/test/song-report-chords-${randomUUID().slice(0, 8)}`;
   await admin.from("songs").update({ chord_chart_url: chartUrl }).eq("id", song.id);
@@ -106,6 +106,20 @@ test("one report can cover the chord chart and the title together", async ({ pag
       .eq("chord_chart_submissions.song_id", song.id)
       .eq("kind", "report");
     expect(chartReports?.map((c) => [c.reason, c.author_id])).toEqual([["broken_link", freshMember.id]]);
+
+    const editorContext = await browser.newContext({ storageState: authFile("editor") });
+    try {
+      const editor = await editorContext.newPage();
+      await openPage(editor, "/song-editor/review");
+      const entries = editor.locator("main ul.divide-y > li").filter({ has: editor.getByRole("link", { name: song.title }) });
+      await expect(entries).toHaveCount(1);
+      await expect(entries.getByText(/^Title$/)).toBeVisible();
+      await expect(entries.getByText(/^Link doesn't work$/)).toBeVisible();
+      await expect(entries.getByRole("button", { name: "Fixed" })).toHaveCount(1);
+      await expect(entries.getByRole("button", { name: "Keep" })).toBeVisible();
+    } finally {
+      await editorContext.close();
+    }
   } finally {
     await admin.from("songs").delete().eq("id", song.id);
   }

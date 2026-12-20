@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockNotify } = vi.hoisted(() => ({ mockNotify: vi.fn() }));
 vi.mock("@/lib/notifications", () => ({ createNotification: mockNotify }));
 beforeEach(() => { mockNotify.mockReset(); });
-import { commentOnChart, pendingChartCount, reportChart, reviewChart, setChartAsEditor, submitChart, ChartError } from "./chordCharts";
+import { commentOnChart, reportChart, reviewChart, setChartAsEditor, submitChart, ChartError } from "./chordCharts";
 
 // A tiny in-memory stand-in for the few PostgREST calls chordCharts makes.
 function fakeDb(seed: { songs: any[]; subs?: any[]; comments?: any[]; profiles?: any[] }) {
@@ -265,16 +265,6 @@ describe("setChartAsEditor", () => {
   it("refuses anything that isn't an Ultimate Guitar tab", async () => {
     const db = fakeDb({ songs: [{ id: "s1", chord_chart_url: null, chord_chart_pending: false }] });
     await expect(setChartAsEditor(db, "s1", "https://example.com/x", "ed")).rejects.toMatchObject({ status: 400 });
-  });
-});
-
-describe("pendingChartCount", () => {
-  const db = (result: any) => ({ from: () => ({ select: () => ({ eq: async () => result }) }) }) as any;
-  it("counts waiting charts directly", async () => {
-    expect(await pendingChartCount(db({ count: 137, error: null }))).toBe(137);
-  });
-  it("throws rather than showing zero when the count fails", async () => {
-    await expect(pendingChartCount(db({ count: null, error: { message: "boom" } }))).rejects.toBeInstanceOf(ChartError);
   });
 });
 

@@ -248,9 +248,3 @@ async function tellEditors(db: SupabaseClient, song: { title: string }, reason: 
       ),
   );
 }
-
-// How many reported charts are waiting for a song editor.
-export async function pendingChartCount(db: SupabaseClient) {
-  const { count } = await must(db.from("chord_chart_submissions").select("id", { count: "exact", head: true }).eq("status", "pending"));
-  return count ?? 0;
-}

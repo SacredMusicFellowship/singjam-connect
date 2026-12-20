@@ -3,11 +3,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockNotify } = vi.hoisted(() => ({ mockNotify: vi.fn() }));
 vi.mock("@/lib/notifications", () => ({ createNotification: mockNotify }));
 beforeEach(() => { mockNotify.mockReset(); mockNotify.mockResolvedValue(undefined); });
-import { reportSong, resolveSongReport, openSongReportCount } from "./songReports";
+import { reportSong, resolveSongReports, songsToReviewCount } from "./songReports";
 
 // A small in-memory stand-in for the PostgREST calls songReports makes.
-function fakeDb(seed: { songs?: any[]; reports?: any[]; profiles?: any[] } = {}) {
-  const tables: Record<string, any[]> = { songs: seed.songs ?? [{ id: "s1", title: "Amazing Grace" }], song_reports: seed.reports ?? [], profiles: seed.profiles ?? [] };
+function fakeDb(seed: { songs?: any[]; reports?: any[]; profiles?: any[]; charts?: any[] } = {}) {
+  const tables: Record<string, any[]> = { songs: seed.songs ?? [{ id: "s1", title: "Amazing Grace" }], song_reports: seed.reports ?? [], profiles: seed.profiles ?? [], chord_chart_submissions: seed.charts ?? [] };
   let nextId = 1;
   const filtered = (table: string, filters: ((r: any) => boolean)[]) => tables[table].filter((x) => filters.every((f) => f(x)));
   const withSong = (r: any) => ({ ...r, songs: tables.songs.find((s) => s.id === r.song_id) ?? null });
@@ -20,6 +20,8 @@ function fakeDb(seed: { songs?: any[]; reports?: any[]; profiles?: any[] } = {})
           eq: (c: string, v: any) => (filters.push((r) => r[c] === v), chain),
           in: (c: string, vs: any[]) => (filters.push((r) => vs.includes(r[c])), chain),
           overlaps: (c: string, vs: any[]) => (filters.push((r) => (r[c] ?? []).some((x: any) => vs.includes(x))), chain),
+          order: () => chain,
+          range: () => chain,
           maybeSingle: async () => ({ data: filtered(table, filters)[0] ?? null, error: null }),
           then: (resolve: any, reject: any) =>
             Promise.resolve(opts?.head ? { count: filtered(table, filters).length, error: null } : { data: filtered(table, filters), error: null }).then(resolve, reject),
@@ -88,45 +90,73 @@ describe("reportSong", () => {
   });
 });
 
-describe("resolveSongReport", () => {
-  const seed = () => fakeDb({ reports: [{ id: "r1", song_id: "s1", reporter_id: "m1", areas: ["title"], note: "x", status: "open" }] });
+describe("resolveSongReports", () => {
+  const seed = () => fakeDb({
+    songs: [{ id: "s1", title: "Amazing Grace" }, { id: "s2", title: "Jolene" }],
+    reports: [
+      { id: "r1", song_id: "s1", reporter_id: "m1", areas: ["title"], note: "x", status: "open" },
+      { id: "r2", song_id: "s1", reporter_id: "m2", areas: ["songwriters"], note: "y", status: "open" },
+      { id: "r3", song_id: "s1", reporter_id: "m1", areas: ["tags"], note: "z", status: "open" },
+      { id: "r4", song_id: "s1", reporter_id: "m3", areas: ["words"], note: "old", status: "dismissed" },
+      { id: "r5", song_id: "s2", reporter_id: "m1", areas: ["title"], note: "other song", status: "open" },
+    ],
+  });
 
-  it("marks it fixed and tells the reporter", async () => {
+  it("settles every open report on the song and tells each reporter once", async () => {
     const db = seed();
-    await resolveSongReport(db, "r1", "ed", "fixed");
-    expect(db.tables.song_reports[0]).toMatchObject({ status: "fixed", resolved_by: "ed", reply: null });
+    await resolveSongReports(db, "s1", "ed", "fixed");
+    expect(db.tables.song_reports.map((r: any) => [r.id, r.status])).toEqual([["r1", "fixed"], ["r2", "fixed"], ["r3", "fixed"], ["r4", "dismissed"], ["r5", "open"]]);
+    expect(db.tables.song_reports[0]).toMatchObject({ resolved_by: "ed", reply: null });
+    expect(mockNotify.mock.calls.map((c) => c[0].userId).sort()).toEqual(["m1", "m2"]);
     expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({
-      userId: "m1", type: "song_review", title: "We fixed “Amazing Grace”", body: "Thanks for reporting it. A song editor made the change.", link: "/songs/s1",
+      type: "song_review", title: "We fixed “Amazing Grace”", body: "Thanks for reporting it. A song editor made the change.", link: "/songs/s1",
     }));
   });
 
-  it("passes on the editor's reply when it isn't a problem", async () => {
+  it("passes the editor's reply to every reporter when it isn't a problem", async () => {
     const db = seed();
-    await resolveSongReport(db, "r1", "ed", "dismissed", " Hymnary agrees with us ");
-    expect(db.tables.song_reports[0]).toMatchObject({ status: "dismissed", reply: "Hymnary agrees with us" });
-    expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ title: "We checked “Amazing Grace”", body: "Hymnary agrees with us" }));
+    await resolveSongReports(db, "s1", "ed", "dismissed", " Hymnary agrees with us ");
+    expect(db.tables.song_reports[1]).toMatchObject({ status: "dismissed", reply: "Hymnary agrees with us" });
+    expect(mockNotify.mock.calls.every((c) => c[0].title === "We checked “Amazing Grace”" && c[0].body === "Hymnary agrees with us")).toBe(true);
   });
 
-  it("won't settle a report twice", async () => {
+  it("doesn't tell the editor about their own report", async () => {
     const db = seed();
-    await resolveSongReport(db, "r1", "ed", "fixed");
-    await expect(resolveSongReport(db, "r1", "boss", "dismissed")).rejects.toMatchObject({ status: 409 });
-    expect(db.tables.song_reports[0].status).toBe("fixed");
-    expect(mockNotify).toHaveBeenCalledTimes(1);
-    await expect(resolveSongReport(db, "nope", "ed", "fixed")).rejects.toMatchObject({ status: 404 });
+    await resolveSongReports(db, "s1", "m2", "fixed");
+    expect(mockNotify.mock.calls.map((c) => c[0].userId)).toEqual(["m1"]);
   });
 
-  it("still settles the report when the notification fails", async () => {
+  it("won't settle a song's reports twice", async () => {
+    const db = seed();
+    await resolveSongReports(db, "s1", "ed", "fixed");
+    await expect(resolveSongReports(db, "s1", "boss", "dismissed")).rejects.toMatchObject({ status: 409 });
+    expect(mockNotify).toHaveBeenCalledTimes(2);
+    await expect(resolveSongReports(db, "nope", "ed", "fixed")).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("still settles the reports when a notification fails", async () => {
     mockNotify.mockRejectedValue(new Error("down"));
     const db = seed();
-    await resolveSongReport(db, "r1", "ed", "fixed");
+    await resolveSongReports(db, "s1", "ed", "fixed");
     expect(db.tables.song_reports[0].status).toBe("fixed");
   });
 });
 
-describe("openSongReportCount", () => {
-  it("counts only open reports", async () => {
-    const db = fakeDb({ reports: [{ id: "a", status: "open" }, { id: "b", status: "fixed" }, { id: "c", status: "open" }] });
-    expect(await openSongReportCount(db)).toBe(2);
+describe("songsToReviewCount", () => {
+  it("counts each song once, whether it has open reports, a reported chart or both", async () => {
+    const db = fakeDb({
+      reports: [
+        { id: "a", song_id: "s1", status: "open" },
+        { id: "b", song_id: "s1", status: "open" },
+        { id: "c", song_id: "s2", status: "fixed" },
+        { id: "d", song_id: "s3", status: "open" },
+      ],
+      charts: [
+        { id: "x", song_id: "s3", status: "pending" },
+        { id: "y", song_id: "s4", status: "pending" },
+        { id: "z", song_id: "s5", status: "approved" },
+      ],
+    });
+    expect(await songsToReviewCount(db)).toBe(3);
   });
 });

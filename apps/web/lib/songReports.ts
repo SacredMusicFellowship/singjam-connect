@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createNotification } from "@/lib/notifications";
-import { songReportAreas, songReportAreasLabel, songReportProblem, SONG_REPORT_NOTE_MAX } from "@singjam/core";
+import { fetchAllRows, songReportAreas, songReportAreasLabel, songReportProblem, SONG_REPORT_NOTE_MAX } from "@singjam/core";
 
 export class SongReportError extends Error {
   constructor(message: string, public status: number) {
@@ -64,41 +64,44 @@ const OUTCOME: Record<SongReportOutcome, { title: (song: string) => string; body
   dismissed: { title: (s) => `We checked “${s}”`, body: "Thanks for reporting it. A song editor looked and left it as it is." },
 };
 
-// A song editor or admin (the route checks) settles a report. The reporter is told.
-export async function resolveSongReport(
+// A song editor or admin (the route checks) settles every open report on a song at
+// once: songs get fixed all at once. Each reporter is told, with the reply if any.
+export async function resolveSongReports(
   db: SupabaseClient,
-  reportId: string,
+  songId: string,
   reviewerId: string,
   outcome: SongReportOutcome,
   rawReply?: string,
 ) {
   const reply = rawReply?.trim() || null;
   if (reply && reply.length > SONG_REPORT_NOTE_MAX) throw new SongReportError("Replies can be up to 1,000 characters.", 400);
-  // Only an open report changes, so two editors at once can't both settle it.
+  const { data: song } = await must(db.from("songs").select("id, title").eq("id", songId).maybeSingle());
+  if (!song) throw new SongReportError("Song not found", 404);
+  // Only open reports change, so two editors at once can't both settle them.
   const { data: settled } = await must(
     db.from("song_reports")
       .update({ status: outcome, reply, resolved_by: reviewerId, resolved_at: new Date().toISOString() })
-      .eq("id", reportId)
+      .eq("song_id", songId)
       .eq("status", "open")
-      .select("id, reporter_id, songs(id, title)"),
+      .select("reporter_id"),
   );
-  const report = (settled as { reporter_id: string | null; songs: { id: string; title: string } | null }[] | null)?.[0];
-  if (!report) {
-    const { data: exists } = await must(db.from("song_reports").select("id").eq("id", reportId).maybeSingle());
-    throw exists ? new SongReportError("Someone has already dealt with this report.", 409) : new SongReportError("Report not found", 404);
-  }
-  if (!report.reporter_id || report.reporter_id === reviewerId || !report.songs) return;
-  // Best-effort: the report is already settled.
-  await createNotification({
-    userId: report.reporter_id,
-    type: "song_review",
-    title: OUTCOME[outcome].title(report.songs.title),
-    body: reply ?? OUTCOME[outcome].body,
-    link: `/songs/${report.songs.id}`,
-  }).catch(() => {});
+  const rows = (settled ?? []) as { reporter_id: string | null }[];
+  if (!rows.length) throw new SongReportError("Someone has already dealt with these reports.", 409);
+  const reporters = [...new Set(rows.map((r) => r.reporter_id))].filter((id): id is string => !!id && id !== reviewerId);
+  // Best-effort: the reports are already settled.
+  const { title } = song as { id: string; title: string };
+  await Promise.allSettled(
+    reporters.map((userId) =>
+      createNotification({ userId, type: "song_review", title: OUTCOME[outcome].title(title), body: reply ?? OUTCOME[outcome].body, link: `/songs/${songId}` }),
+    ),
+  );
 }
 
-export async function openSongReportCount(db: SupabaseClient) {
-  const { count } = await must(db.from("song_reports").select("id", { count: "exact", head: true }).eq("status", "open"));
-  return count ?? 0;
+// How many songs wait in "Songs to review": with an open report, a reported chart or both.
+export async function songsToReviewCount(db: SupabaseClient) {
+  const [reports, charts] = await Promise.all([
+    fetchAllRows<{ song_id: string }>((from, to) => db.from("song_reports").select("song_id").eq("status", "open").order("id").range(from, to) as any),
+    fetchAllRows<{ song_id: string }>((from, to) => db.from("chord_chart_submissions").select("song_id").eq("status", "pending").order("id").range(from, to) as any),
+  ]);
+  return new Set([...reports, ...charts].map((r) => r.song_id)).size;
 }

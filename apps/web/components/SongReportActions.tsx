@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 
 const BUTTON = "rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50";
 
-// Fix the song in the editor first, then settle the report here. The reporter is
-// told the outcome, with the reply if there is one.
-export default function SongReportActions({ reportId }: { reportId: string }) {
+// Fix the song in the editor first, then settle all its reports here at once.
+// Every reporter is told the outcome, with the reply if there is one.
+export default function SongReportActions({ songId }: { songId: string }) {
   const router = useRouter();
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
@@ -16,7 +16,7 @@ export default function SongReportActions({ reportId }: { reportId: string }) {
   async function resolve(outcome: "fixed" | "dismissed") {
     setBusy(true);
     setError(null);
-    const res = await fetch(`/api/song-reports/${reportId}/resolve`, {
+    const res = await fetch(`/api/songs/${songId}/reports/resolve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ outcome, reply }),
@@ -34,8 +34,8 @@ export default function SongReportActions({ reportId }: { reportId: string }) {
       <input
         value={reply}
         onChange={(e) => setReply(e.target.value)}
-        aria-label="Reply to the reporter (optional)"
-        placeholder="Reply to the reporter (optional)"
+        aria-label="Reply to the reporters (optional)"
+        placeholder="Reply to the reporters (optional)"
         maxLength={1000}
         className="rounded-xl border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
       />
