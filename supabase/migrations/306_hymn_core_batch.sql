@@ -1067,6 +1067,7 @@ begin
     ('13660a38-3ba0-57e7-8fce-5f364a58970b', 'Dietrich Bonhoeffer', 'author'),
     ('13660a38-3ba0-57e7-8fce-5f364a58970b', 'Fred Pratt Green', 'translator'),
     ('aa4a8ce0-f014-59bf-95b6-0c9602f09d0d', 'Brian Wren', 'author'),
+    ('99deab62-d231-5888-9f2c-b4a744dc8ce0', 'Traditional', 'author'),
     ('99deab62-d231-5888-9f2c-b4a744dc8ce0', 'John Mason Neale', 'translator'),
     ('dfb174f8-2a6c-5bd6-bcda-17830d7b4785', 'Martin Luther', 'author'),
     ('dfb174f8-2a6c-5bd6-bcda-17830d7b4785', 'Richard Massie', 'translator'),
@@ -1075,6 +1076,7 @@ begin
     ('ca90dab6-2d52-5368-b546-6dc49aefa562', 'Richard Frederick Littledale', 'translator'),
     ('d1423e46-705d-5652-928e-5c9a2cbd9c29', 'Rabanus Maurus', 'author'),
     ('d1423e46-705d-5652-928e-5c9a2cbd9c29', 'John Cosin', 'translator'),
+    ('9b55743f-c4ba-5e62-ae18-ed100552e572', 'Traditional', 'author'),
     ('26b840f2-3407-5091-b70c-052fffdd4adb', 'Henry Alford', 'author'),
     ('f9f8e311-e21d-5cbd-841c-76ce45693b10', 'John of Damascus', 'author'),
     ('f9f8e311-e21d-5cbd-841c-76ce45693b10', 'John Mason Neale', 'translator'),
@@ -1103,6 +1105,7 @@ begin
     ('4b99c94b-14e6-5d52-8c7b-bdae21e55394', 'Ignaz Franz', 'author'),
     ('4b99c94b-14e6-5d52-8c7b-bdae21e55394', 'Clarence Walworth', 'translator'),
     ('b157c0ad-199f-57b7-b298-96c95fcc1588', 'Reginald Heber', 'author'),
+    ('9955d851-04db-5de0-8bc3-5c1f65e7c1b6', 'Traditional', 'author'),
     ('3a7bdb60-9b5f-5fb9-b83a-f8de197f496a', 'Timothy Dwight', 'author'),
     ('af488280-43f0-565f-a9ca-6873ef003ba8', 'Lesbia Scott', 'author'),
     ('1d55e862-277b-580c-b6b9-ed965fbd4431', 'Kathleen Thomerson', 'author'),
@@ -1146,10 +1149,12 @@ begin
     ('f4bacb97-0b0c-58ae-9bce-8b9402248a7b', 'Katharine Lee Bates', 'author'),
     ('6b49472b-6ab6-5c1a-83aa-6f58595861d8', 'John Francis Wade', 'author'),
     ('6b49472b-6ab6-5c1a-83aa-6f58595861d8', 'Frederick Oakeley', 'translator'),
+    ('d7afde73-2abd-5e7e-9e6f-1f2962a8a580', 'Traditional', 'author'),
     ('d7afde73-2abd-5e7e-9e6f-1f2962a8a580', 'John Mason Neale', 'translator'),
     ('d7afde73-2abd-5e7e-9e6f-1f2962a8a580', 'Henry Sloane Coffin', 'translator'),
     ('31638f21-2829-5331-92fa-92e3fb7017c3', 'Carl P. Daw Jr.', 'author'),
     ('a1e4c2f4-ef0b-5322-8c7d-6f9814402137', 'Charles Wesley', 'author'),
+    ('c0780855-233f-51c3-9c48-b124f4af03cf', 'Traditional', 'author'),
     ('c0780855-233f-51c3-9c48-b124f4af03cf', 'Robert Bridges', 'translator'),
     ('5254d926-b237-5e50-af00-d58f619251f2', 'William W. Reid Jr.', 'author'),
     ('d9526778-8e7c-545d-8ca5-a85e53561b26', 'Walter Russell Bowie', 'author'),
@@ -1162,6 +1167,7 @@ begin
     ('22cdf375-b014-5ece-a199-d9824fea264e', 'Aurelius Clemens Prudentius', 'author'),
     ('22cdf375-b014-5ece-a199-d9824fea264e', 'John Mason Neale', 'translator'),
     ('22cdf375-b014-5ece-a199-d9824fea264e', 'Henry Williams Baker', 'translator'),
+    ('90a369d8-7d96-58aa-a4f0-11583098f049', 'Traditional', 'author'),
     ('90a369d8-7d96-58aa-a4f0-11583098f049', 'Jane M. Joseph', 'translator'),
     ('a5e51d83-20c4-5d68-ab73-fb66b66df763', 'Cecil Frances Alexander', 'author'),
     ('f4281a5a-f460-5e00-aae1-7768fdc1a979', 'Henry Francis Lyte', 'author'),
@@ -1182,6 +1188,7 @@ begin
     ('c4cf242d-168b-5cff-a12b-13577a6dff71', 'Traditional', 'author'),
     ('6d9918f9-13b4-532b-b9fd-0eefd3a585e1', 'Thomas Olivers', 'author'),
     ('b1e8ce8d-2b29-5145-aca4-88e6c9b19c04', 'Henry Williams Baker', 'author'),
+    ('ab4346d7-a2ee-5822-af8a-fef8d4ef9de6', 'Traditional', 'author'),
     ('ab4346d7-a2ee-5822-af8a-fef8d4ef9de6', 'Francis Pott', 'translator'),
     ('fe009cab-40bc-5a69-af67-75c6691fdf1b', 'Traditional', 'author'),
     ('90d47497-6c82-521a-b86f-d42609ec79f7', 'John W. Arthur', 'author'),
@@ -1215,6 +1222,7 @@ begin
     ('5fbe9469-3e7b-5009-b043-d03195003a09', 'Claudia F. Hernaman', 'author'),
     ('bb1696e8-8d6f-5ab3-a0f6-d3f2cb0af5a6', 'Jeffery Rowthorn', 'author'),
     ('c64ec0e0-68fb-5697-bdfd-d30194cfbb81', 'John Ernest Bode', 'author'),
+    ('8994f51f-bda5-575f-89f1-4ca1d39e23ac', 'Traditional', 'author'),
     ('8994f51f-bda5-575f-89f1-4ca1d39e23ac', 'John Mason Neale', 'translator'),
     ('aac150a3-6fdc-572c-8310-022031b6ec72', 'Robert Grant', 'author'),
     ('536c9e4b-d2f2-5ad1-ae61-1e58f535c02d', 'Charles Wesley', 'author'),
@@ -1484,7 +1492,71 @@ Born that no more may die,
 Born to raise the sons of earth,
 Born to give them second birth;
 Hark! the herald angels sing,
-''Glory to the new born king!''', 'public_domain', 'The Army and Navy Hymnal, via Wikisource', 'https://en.wikisource.org/wiki/The_Army_and_Navy_Hymnal/Hymns/Hark%21_the_Herald_Angels_Sing');
+''Glory to the new born king!''', 'public_domain', 'The Army and Navy Hymnal, via Wikisource', 'https://en.wikisource.org/wiki/The_Army_and_Navy_Hymnal/Hymns/Hark%21_the_Herald_Angels_Sing'),
+    ('4fa40443-b0ad-51d9-aaf4-55f80511c5da', 'original', 'en', 'In the cross of Christ I glory,
+Tow''ring o''er the wrecks of time;
+All the light of sacred story
+Gathers round its head sublime.
+
+When the woes of life o''er-take me,
+Hopes deceive, and fears annoy,
+Never shall the cross forsake me;
+Lo! it glows with peace and joy.
+
+When the sun of bliss is beaming
+Light and love up on my way,
+From the cross the radiance streaming
+Adds new lustre to the day.
+
+Bane and blessing, pain and pleasure,
+By the cross are sanctified;
+Peace is there that knows no measure,
+Joys that thro'' all time abide.', 'public_domain', 'The Army and Navy Hymnal, via Wikisource', 'https://en.wikisource.org/wiki/The_Army_and_Navy_Hymnal/Hymns/In_the_Cross_of_Christ_I_Glory'),
+    ('55f23930-f1ed-58ec-917c-0b331f632f0e', 'original', 'en', 'Jesus, lover of my soul,
+Let me to thy bosom fly,
+While the nearer waters roll,
+While the tempest still is high:
+Hide me, O my Saviour, hide,
+Till the storm of life be past;
+Safe into the haven guide,
+O receive my soul at last.
+
+Other refuge have I none;
+Hangs my helpless soul on thee;
+Leave, ah, leave me not alone!
+Still support and comfort me:
+All my trust on thee is stayed,
+All my help from thee I bring;
+Cover my defenceless head
+With the shadow of thy wing.
+
+Plenteous grace with thee is found,
+Grace to cover all my sin;
+Let the healing streams abound,
+Make and keep me pure within.
+Thou of life the fountain art;
+Freely let me take of thee,
+Spring thou up within my heart,
+Rise to all eternity. A-men.', 'public_domain', 'The Army and Navy Hymnal, via Wikisource', 'https://en.wikisource.org/wiki/The_Army_and_Navy_Hymnal/Hymns/Jesus%2C_Lover_of_My_Soul'),
+    ('dabd69d5-08a9-5b8d-8eee-703b0278b04f', 'original', 'en', 'Just as I am, without one plea
+But that thy blood was shed for me
+And that thou bid''st me come to thee
+O Lamb of God, I come, I come.
+
+Just as I am, tho'' tossed about
+With many a conflict many a doubt,
+Fightings and fears within, without,
+O Lamb of God, I come, I come.
+
+Just as I am, thou wilt receive,
+Wilt welcome, pardon, cleanse, relieve;
+Because thy promise I believe,
+O Lamb of God, I come, I come.
+
+Just as I am, thy love unknown
+Has broken every barrier down;
+Now to be thine, yea, thine alone,
+O Lamb of God, I come, I come.', 'public_domain', 'The Army and Navy Hymnal, via Wikisource', 'https://en.wikisource.org/wiki/The_Army_and_Navy_Hymnal/Hymns/Just_As_I_Am%2C_Without_One_Plea');
 
   insert into public.songs (id, title, first_line, text_id, tune_id, card_line, year_written, year_written_precision, meter, tonality, vibe, notes, notes_source) values
     ('2484ad73-4154-528b-ae84-b8a30f4c0134', 'A Mighty Fortress Is Our God', 'A mighty fortress is our God', 'f4ebeb07-3017-5589-a6b8-f74437250f99', '467b729e-f17e-5bdc-8e0a-cdd884679265', 'tune', 1529, 'circa', '4', 'Major', 'Banger', 'Luther wrote the tune “Ein feste Burg” for his own words, and it was in print by 1529. Its original lively rhythm was later smoothed into the even notes many hymnals use, and J. S. Bach built his Cantata 80 on it.', 'ai'),
@@ -1985,6 +2057,7 @@ Hark! the herald angels sing,
     ('89c04c82-b693-580d-a45e-dea830669140', 'Richard Frederick Littledale'),
     ('fee5def3-825d-5fb1-99ba-d4ce8b38555d', 'Rabanus Maurus'),
     ('fee5def3-825d-5fb1-99ba-d4ce8b38555d', 'John Cosin'),
+    ('23ffd314-9750-56b0-b3ad-65b7baaf76c6', 'Traditional'),
     ('8e2d0a34-79f8-503e-8c7e-5426e694a5ba', 'Henry Alford'),
     ('1af37a38-29a5-57bd-8a7a-f17e9033e167', 'John of Damascus'),
     ('1af37a38-29a5-57bd-8a7a-f17e9033e167', 'John Mason Neale'),
@@ -2008,6 +2081,7 @@ Hark! the herald angels sing,
     ('1c246b11-a171-534d-90d4-6947e9fd494e', 'Ignaz Franz'),
     ('1c246b11-a171-534d-90d4-6947e9fd494e', 'Clarence Walworth'),
     ('f6cc35a5-a498-5687-a96b-622009049b5d', 'Reginald Heber'),
+    ('85ac31ab-3aec-5b55-bda4-d998be5dbaa8', 'Traditional'),
     ('27009126-91fd-57d2-b4d3-e60c54d392f2', 'Timothy Dwight'),
     ('e7d8adb9-8d25-5fe3-9788-670f205d10de', 'Lesbia Scott'),
     ('9fc9ff8a-e6b9-52d0-b60f-a7058c3373ce', 'Kathleen Thomerson'),
