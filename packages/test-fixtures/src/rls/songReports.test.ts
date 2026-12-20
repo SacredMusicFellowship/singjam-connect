@@ -35,7 +35,7 @@ const sees = async (client: SupabaseClient) => {
   return data!.length === 1;
 };
 
-describe("song_reports: only the reporter and song editors see a report (migration 305)", () => {
+describe("song_reports: only the reporter and song editors see a report (migration 308)", () => {
   it("shows the reporter their own report and song editors every report", async () => {
     expect(await sees(asMember)).toBe(true);
     expect(await sees(asEditor)).toBe(true);

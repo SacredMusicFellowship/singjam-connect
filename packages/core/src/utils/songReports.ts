@@ -1,5 +1,5 @@
 // What a member can report about a song; they can pick several. A new key also
-// needs adding to the database check (migration 305). "chart" goes to the chord
+// needs adding to the database check (migration 308). "chart" goes to the chord
 // chart report flow (CHART_REPORT_REASONS) instead, so it isn't stored as a song report.
 export const SONG_REPORT_AREAS = [
   { key: "chart", label: "The chord chart", prompt: "" },

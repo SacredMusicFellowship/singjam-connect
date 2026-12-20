@@ -34,7 +34,7 @@ describe("songReportAreas", () => {
 });
 
 describe("labels and prompts", () => {
-  it("puts the chord chart first, and matches the database check in migration 305", () => {
+  it("puts the chord chart first, and matches the database check in migration 308", () => {
     expect(SONG_REPORT_AREAS.map((a) => a.key)).toEqual(["chart", "title", "songwriters", "recordings", "words", "musical", "tags", "links", "duplicate", "other"]);
   });
 

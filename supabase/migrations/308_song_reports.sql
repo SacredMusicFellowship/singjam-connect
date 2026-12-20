@@ -1,4 +1,4 @@
--- Migration 305: members report a problem with any part of a song page, not just
+-- Migration 308: members report a problem with any part of a song page, not just
 -- its chord chart (chord chart reports stay in chord_chart_comments, migration 290).
 -- A report waits in "Songs to review" until a song editor marks it fixed or not a
 -- problem. A report can cover several areas, from SONG_REPORT_AREAS in
