@@ -7,7 +7,7 @@ export const SONG_REPORT_AREAS = [
   { key: "songwriters", label: "Songwriters", prompt: "Who wrote it?" },
   { key: "recordings", label: "Recordings or years", prompt: "What's wrong, and what should it say?" },
   { key: "words", label: "Words", prompt: "Which line is wrong, and what should it say?" },
-  { key: "musical", label: "Key, meter or musical details", prompt: "What's wrong, and what should it say?" },
+  { key: "musical", label: "Musical details", prompt: "Which detail is wrong, and what should it say?" },
   { key: "tags", label: "Tags", prompt: "Which tag is wrong or missing?" },
   { key: "links", label: "A link doesn't work", prompt: "Which link, and what happens?" },
   { key: "duplicate", label: "It's a duplicate", prompt: "Which song is it the same as?" },
