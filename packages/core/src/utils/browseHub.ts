@@ -26,7 +26,8 @@ export type BrowseHub = {
   tuneTotal: number;
 };
 
-const SECTIONS: { type: TagType; title: string; topLevelOnly: boolean }[] = [
+// `family` narrows a type to the tags under one parent: maqams are modes, beside ragas and tones.
+const SECTIONS: { type: TagType; title: string; topLevelOnly: boolean; family?: string }[] = [
   { type: "genre", title: "Genres", topLevelOnly: true },
   { type: "form", title: "Forms", topLevelOnly: false },
   { type: "occasion", title: "Occasions", topLevelOnly: true },
@@ -34,6 +35,7 @@ const SECTIONS: { type: TagType; title: string; topLevelOnly: boolean }[] = [
   { type: "culture", title: "Cultures", topLevelOnly: false },
   { type: "language", title: "Languages", topLevelOnly: false },
   { type: "theme", title: "Themes", topLevelOnly: false },
+  { type: "mode", title: "Maqams", topLevelOnly: false, family: "Maqam" },
 ];
 const TOP_PEOPLE = 30;
 const byCount = (a: BrowseChip, b: BrowseChip) => b.count - a.count || (a.label < b.label ? -1 : 1);
@@ -41,9 +43,12 @@ const byCount = (a: BrowseChip, b: BrowseChip) => b.count - a.count || (a.label 
 // Everything the /browse hub lists, with song counts (a tag counts what's below
 // it too, via tag_song_counts in migration 206). Only entries with songs appear.
 export async function loadBrowseHub(db: any): Promise<BrowseHub> {
-  const [tags, { data: counts }, people, artists, { data: shows }, { data: tradCounts }, books, allTexts, allTunes] = await Promise.all([
+  const [tags, parentLinks, { data: counts }, people, artists, { data: shows }, { data: tradCounts }, books, allTexts, allTunes] = await Promise.all([
     fetchAllRows<{ id: string; name: string; slug: string; type: TagType; is_top_level: boolean }>((f, t) =>
       db.from("tags").select("id, name, slug, type, is_top_level").order("id").range(f, t)
+    ),
+    fetchAllRows<{ tag_id: string; related_tag_id: string }>((f, t) =>
+      db.from("tag_relations").select("tag_id, related_tag_id").eq("kind", "parent").order("tag_id").order("related_tag_id").range(f, t)
     ),
     db.rpc("tag_song_counts"),
     fetchAllRows<{ name: string; slug: string; song_composers: { count: number }[]; song_lyricists: { count: number }[] }>((f, t) =>
@@ -62,7 +67,9 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
   const songCount = new Map(((counts ?? []) as { tag_id: string; songs: number }[]).map((c) => [c.tag_id, c.songs]));
 
   const sections = SECTIONS.map((s) => {
-    const withSongs = tags.filter((t) => t.type === s.type && (songCount.get(t.id) ?? 0) > 0);
+    const family = s.family && tags.find((t) => t.type === s.type && t.name === s.family)?.id;
+    const inFamily = new Set(parentLinks.filter((r) => r.related_tag_id === family).map((r) => r.tag_id));
+    const withSongs = tags.filter((t) => t.type === s.type && (songCount.get(t.id) ?? 0) > 0 && (!s.family || inFamily.has(t.id)));
     const chip = (t: (typeof tags)[number]) => ({ href: browsePath(t.type, t.slug), label: t.name, count: songCount.get(t.id) ?? 0 });
     return {
       type: s.type,

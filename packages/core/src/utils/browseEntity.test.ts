@@ -118,8 +118,7 @@ describe("loadBrowseEntity artists", () => {
   it("lists an artist's own songs and the songs of the duos they're in", async () => {
     const e = await loadBrowseEntity(db, "artist", "lene-varga");
     expect(e?.songIds).toEqual(["solo", "duet"]);
-    expect(e?.roles.get("solo")).toBe("Recorded 1975");
-    expect(e?.roles.get("duet")).toBe("Tobin Ashe & Lene Varga · 1983");
+    expect(e?.roles.size).toBe(0);
     expect(e?.facts).toEqual([{ label: "Also in", groups: [[{ text: "Tobin Ashe & Lene Varga", link: { kind: "artist", key: "tobin-ashe-lene-varga" } }]] }]);
   });
 });
@@ -255,5 +254,36 @@ describe("loadBrowseSongs", () => {
     expect(songs.map((s) => s.song_id)).toEqual(ids);
     expect(members).toBe(7);
     expect(db.calls.filter((c) => c.fn === "browse_songs").map((c) => c.args.p_offset)).toEqual([0, 200, 400]);
+  });
+});
+
+describe("loadBrowseEntity tags", () => {
+  const tagDb = (tag: Record<string, unknown>) => {
+    const q: any = {
+      select: () => q, eq: () => q, or: async () => ({ data: [], error: null }), order: () => q,
+      range: async () => ({ data: [], error: null }),
+      maybeSingle: async () => ({ data: tag, error: null }),
+    };
+    return { from: () => q, rpc: () => q };
+  };
+
+  it("names a maqam's other names and spellings", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "h", name: "Hicaz", slug: "hicaz", type: "mode", description: null, aliases: ["Hijaz", "Hicâz"] }), "mode", "hicaz");
+    expect(e?.facts).toEqual([{ label: "Also known as", groups: [[{ text: "Hijaz", link: null }, { text: "Hicâz", link: null }]] }]);
+  });
+
+  it("names an usul's other spellings", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "d", name: "Düyek", slug: "duyek", type: "rhythm", description: null, aliases: ["Duyek"] }), "rhythm", "duyek");
+    expect(e?.facts).toEqual([{ label: "Also known as", groups: [[{ text: "Duyek", link: null }]] }]);
+  });
+
+  it("leaves out the aliases of other tags, which only help search", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "r", name: "R&B", slug: "r-and-b", type: "genre", description: null, aliases: ["Rhythm and blues"] }), "genre", "r-and-b");
+    expect(e?.facts).toEqual([]);
+  });
+
+  it("adds nothing for a maqam without other names", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "r", name: "Rast", slug: "rast", type: "mode", description: null, aliases: [] }), "mode", "rast");
+    expect(e?.facts).toEqual([]);
   });
 });
