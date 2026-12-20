@@ -1,6 +1,7 @@
-import { chartReportReasonLabel, fetchAllRows, memberFullName } from "@singjam/core";
+import { chartReportReasonLabel, fetchAllRows, memberFullName, songReportAreaLabel } from "@singjam/core";
 import { supabaseServer } from "@/lib/supabase/server";
 import ChartReviewQueue, { type QueueComment, type QueueRow } from "@/components/ChartReviewQueue";
+import SongReportQueue, { type SongReportRow } from "@/components/SongReportQueue";
 
 type Person = { display_name: string | null; last_name: string | null; username: string | null } | null;
 type Submission = {
@@ -22,10 +23,40 @@ type Comment = {
   chord_chart_submissions: { song_id: string; url: string };
   profiles: Person;
 };
+type Report = {
+  id: string;
+  area: string;
+  note: string;
+  source_url: string | null;
+  created_at: string;
+  songs: { id: string; title: string; slug: string | null; display_artist: string | null } | null;
+  profiles: Person;
+};
 
-// Every reported chart a song editor hasn't dealt with yet.
-export default async function ChartsToReview({ basePath }: { basePath: string }) {
+// Every song report and reported chart a song editor hasn't dealt with yet.
+export default async function SongsToReview({ basePath }: { basePath: string }) {
   const supabase = await supabaseServer();
+  const songReports = await fetchAllRows<Report>((from, to) =>
+    supabase
+      .from("song_reports")
+      .select("id, area, note, source_url, created_at, songs(id, title, slug, display_artist), profiles!reporter_id(display_name, last_name, username)")
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to) as any,
+  );
+  const reportRows: SongReportRow[] = songReports.map((r) => ({
+    id: r.id,
+    area: songReportAreaLabel(r.area) ?? r.area,
+    note: r.note,
+    sourceUrl: r.source_url,
+    createdAt: r.created_at,
+    songTitle: r.songs?.title ?? "Unknown song",
+    songHref: `${basePath}/${r.songs?.slug ?? r.songs?.id}`,
+    pageHref: `/songs/${r.songs?.slug ?? r.songs?.id}`,
+    artist: r.songs?.display_artist ?? null,
+    reporter: memberFullName(r.profiles),
+  }));
   const submissions = await fetchAllRows<Submission>((from, to) =>
     supabase
       .from("chord_chart_submissions")
@@ -88,15 +119,26 @@ export default async function ChartsToReview({ basePath }: { basePath: string })
     };
   });
 
+  const total = rows.length + reportRows.length;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="text-xl font-semibold text-slate-900">
-        Charts to review{rows.length > 0 && <span className="text-slate-400"> · {rows.length.toLocaleString()}</span>}
+        Songs to review{total > 0 && <span className="text-slate-400"> · {total.toLocaleString()}</span>}
       </h1>
-      {rows.length === 0 ? (
+      {total === 0 && (
         <div className="rounded-2xl border border-zinc-200 bg-white px-5 py-8 text-center text-sm text-zinc-400">Nothing to review.</div>
-      ) : (
-        <ChartReviewQueue rows={rows} />
+      )}
+      {reportRows.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Song reports · {reportRows.length.toLocaleString()}</h2>
+          <SongReportQueue rows={reportRows} />
+        </section>
+      )}
+      {rows.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Chord charts · {rows.length.toLocaleString()}</h2>
+          <ChartReviewQueue rows={rows} />
+        </section>
       )}
     </div>
   );

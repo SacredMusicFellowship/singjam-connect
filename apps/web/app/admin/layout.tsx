@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerUser, getServerUserRole } from "@/lib/supabase/cached";
 import Link from "next/link";
 import AdminPageSkeleton from "@/components/AdminPageSkeleton";
-import ChartsToReviewCount from "@/components/ChartsToReviewCount";
+import SongsToReviewCount from "@/components/SongsToReviewCount";
 
 // The nav renders at once; the role check streams in behind a skeleton so
 // opening the panel never waits on the auth round trip.
@@ -32,9 +32,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             Recently added
           </Link>
           <Link href="/admin/charts" className="text-slate-600 hover:text-slate-900">
-            Charts to review
+            Songs to review
             <Suspense fallback={null}>
-              <ChartsToReviewCount />
+              <SongsToReviewCount />
             </Suspense>
           </Link>
           <Link href="/admin/songs/import" className="text-slate-600 hover:text-slate-900">

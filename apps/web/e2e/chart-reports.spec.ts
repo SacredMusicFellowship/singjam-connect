@@ -26,7 +26,9 @@ test("a new chart skips review; a reported one stays up until a song editor uses
     const replace = await page.request.post(`/api/songs/${song.id}/charts`, { data: { url: BETTER } });
     expect(replace.status()).toBe(409);
 
-    await page.getByRole("button", { name: "Report a problem with this chart" }).click();
+    await page.getByRole("button", { name: "Report a problem with this song" }).first().click();
+    await expect(page.getByRole("button", { name: "Report", exact: true })).toBeDisabled();
+    await page.getByText("The chord chart", { exact: true }).click();
     await expect(page.getByRole("button", { name: "Report", exact: true })).toBeDisabled();
     await page.getByText("Wrong chords", { exact: true }).click();
     await page.getByPlaceholder("Details (optional)").fill("The bridge is missing");

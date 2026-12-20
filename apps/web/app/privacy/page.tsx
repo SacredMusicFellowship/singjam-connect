@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <div className="max-w-2xl mx-auto py-10 px-4 space-y-6 text-sm text-zinc-700">
       <h1 className="text-2xl font-semibold text-zinc-900">Privacy Policy</h1>
-      <p className="text-zinc-500">Last updated: December 14, 2026</p>
+      <p className="text-zinc-500">Last updated: December 19, 2026</p>
       <p>SingJam is run by <a href="https://sacredmusicfellowship.org" className="text-amber-600 underline" target="_blank" rel="noopener noreferrer">Sacred Music Fellowship</a>. This policy covers the SingJam website (singjam.org), the SingJam app for iPhone and Android, and AI assistants you connect to SingJam.</p>
 
       <section className="space-y-2">
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
         <p><strong>Your music.</strong> The songs in your repertoire, with your confidence and key, your notes on songs, and the sets you make or help with.</p>
         <p><strong>Jams and events.</strong> Jams you host, RSVP to or are invited to, the venue address you enter for a jam you host, and whether you attended an event.</p>
         <p><strong>Tickets.</strong> For tickets you buy: your name, email address, the names on the tickets and what you paid. Card payments are handled by Stripe. We never see or store your full card number.</p>
-        <p><strong>Notifications and messages to us.</strong> Your notification settings, a push token if you allow notifications in the app, and anything you send us through Report a bug or by email.</p>
+        <p><strong>Notifications and messages to us.</strong> Your notification settings, a push token if you allow notifications in the app, and anything you send us through Report a bug, a problem you report on a song or chord chart, or by email.</p>
         <p>We don&apos;t use analytics or advertising trackers.</p>
       </section>
 
@@ -35,6 +35,7 @@ export default function PrivacyPage() {
           <li><strong>Signed-in members:</strong> your profile (name, username, photo, neighborhood, singing voice, instruments and favorite genres) and your repertoire.</li>
           <li><strong>Only people going to or invited to a jam:</strong> its exact address, unless the host of a public jam chooses to show the address to everyone (for a park or a bar, say). A private jam is shown only to the people invited.</li>
           <li><strong>The people you share a set with:</strong> that set.</li>
+          <li><strong>Song editors and admins:</strong> problems you report on a song or chord chart, with your name.</li>
           <li><strong>Only you:</strong> your email address, your notes on songs, your payments and your notifications. The hosts of an event see the names on its tickets.</li>
         </ul>
       </section>

@@ -8,6 +8,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import YouTubePlayer from '@/components/YouTubePlayer';
 import ChordChartControls from '@/components/ChordChartControls';
+import ReportSongControls from '@/components/ReportSongControls';
 import {
   browsePath,
   songTagRefs,
@@ -822,6 +823,7 @@ export default function SongDetailScreen() {
             signedIn={!!myUserId}
             onChanged={(url) => setSong((prev) => (prev ? { ...prev, chord_chart_url: url } : prev))}
           />
+          <ReportSongControls songId={song.id} hasChart={!!song.chord_chart_url} signedIn={!!myUserId} />
           {myConfidence && myUserId ? <MySongNotes songId={song.id} userId={myUserId} className="mt-3" /> : null}
         </View>
 
@@ -1043,6 +1045,9 @@ export default function SongDetailScreen() {
               </TouchableOpacity>
             </View>
           ) : null}
+          <View className="pb-6">
+            <ReportSongControls songId={song.id} hasChart={!!song.chord_chart_url} signedIn={!!myUserId} />
+          </View>
         </View>
 
       </Animated.ScrollView>

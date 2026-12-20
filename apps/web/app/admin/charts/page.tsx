@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import ChartsToReview from "@/components/ChartsToReview";
+import SongsToReview from "@/components/SongsToReview";
 
 export const metadata: Metadata = {
-  title: "Charts to review",
+  title: "Songs to review",
 };
 
 export default function Page() {
-  return <ChartsToReview basePath="/admin/songs" />;
+  return <SongsToReview basePath="/admin/songs" />;
 }
