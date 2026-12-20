@@ -44,11 +44,12 @@ test("a visitor goes from a recording artist's page to their songwriter page and
 });
 
 // The seeded ilahi is in Maqam Hicaz.
-test("a visitor finds an ilahi by its maqam from the browse page", async ({ page }) => {
+test("a visitor finds an ilahi by its maqam from the browse page, and the maqam's other names", async ({ page }) => {
   const ilahi = scenario.songs.find((s) => s.score_url)!;
   await openPage(page, "/browse");
   await expect(page.getByRole("heading", { name: "Maqams" })).toBeVisible();
   await page.getByRole("link", { name: /^Hicaz \d+$/ }).click();
   await expect(page).toHaveURL(/\/modes\/hicaz$/);
+  await expect(page.locator("p", { hasText: "Also known as:" })).toContainText(/Hijaz.*Hicâz/);
   await expect(page.getByText(ilahi.title).first()).toBeVisible();
 });

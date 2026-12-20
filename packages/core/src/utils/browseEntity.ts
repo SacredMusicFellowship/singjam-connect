@@ -293,7 +293,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   }
 
   // Tags open by slug, or by name (song cards link a culture by its name).
-  const columns = "id, name, slug, type, description";
+  const columns = "id, name, slug, type, description, aliases";
   let { data: tag } = await db.from("tags").select(columns).eq("type", kind).eq("slug", slug).maybeSingle();
   if (!tag) ({ data: tag } = await db.from("tags").select(columns).eq("type", kind).eq("name", slug).maybeSingle());
   if (!tag) return null;
@@ -311,8 +311,11 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     else related.push(other);
   }
   const byName = (a: LinkedTag, b: LinkedTag) => (a.name < b.name ? -1 : 1);
+  // A maqam's other names and spellings (Hijaz, Hicâz). Other tags' aliases only help search.
+  const aliases: string[] = kind === "mode" ? tag.aliases ?? [] : [];
   return {
     kind, slug: tag.slug, name: tag.name, subtitle: null, notes: tag.description ?? null,
+    facts: labelled([["Also known as", [aliases.map((a) => ({ text: a, link: null }))]]]),
     parents: parents.sort(byName), children: children.sort(byName), related: related.sort(byName),
     songIds, roles: new Map(),
   };

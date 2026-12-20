@@ -256,3 +256,29 @@ describe("loadBrowseSongs", () => {
     expect(db.calls.filter((c) => c.fn === "browse_songs").map((c) => c.args.p_offset)).toEqual([0, 200, 400]);
   });
 });
+
+describe("loadBrowseEntity tags", () => {
+  const tagDb = (tag: Record<string, unknown>) => {
+    const q: any = {
+      select: () => q, eq: () => q, or: async () => ({ data: [], error: null }), order: () => q,
+      range: async () => ({ data: [], error: null }),
+      maybeSingle: async () => ({ data: tag, error: null }),
+    };
+    return { from: () => q, rpc: () => q };
+  };
+
+  it("names a maqam's other names and spellings", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "h", name: "Hicaz", slug: "hicaz", type: "mode", description: null, aliases: ["Hijaz", "Hicâz"] }), "mode", "hicaz");
+    expect(e?.facts).toEqual([{ label: "Also known as", groups: [[{ text: "Hijaz", link: null }, { text: "Hicâz", link: null }]] }]);
+  });
+
+  it("leaves out the aliases of other tags, which only help search", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "r", name: "R&B", slug: "r-and-b", type: "genre", description: null, aliases: ["Rhythm and blues"] }), "genre", "r-and-b");
+    expect(e?.facts).toEqual([]);
+  });
+
+  it("adds nothing for a maqam without other names", async () => {
+    const e = await loadBrowseEntity(tagDb({ id: "r", name: "Rast", slug: "rast", type: "mode", description: null, aliases: [] }), "mode", "rast");
+    expect(e?.facts).toEqual([]);
+  });
+});
