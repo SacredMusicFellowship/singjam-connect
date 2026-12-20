@@ -26,6 +26,16 @@ describe("loadBrowseHub", () => {
         { id: "folk", name: "Folk", slug: "folk", type: "genre", is_top_level: true },
         { id: "klezmer", name: "Klezmer", slug: "klezmer", type: "genre", is_top_level: true },
         { id: "hymn", name: "Hymn", slug: "hymn", type: "form", is_top_level: true },
+        { id: "maqam", name: "Maqam", slug: "maqam", type: "mode", is_top_level: true },
+        { id: "hicaz", name: "Hicaz", slug: "hicaz", type: "mode", is_top_level: false },
+        { id: "rast", name: "Rast", slug: "rast", type: "mode", is_top_level: false },
+        { id: "raga", name: "Raga", slug: "raga", type: "mode", is_top_level: true },
+        { id: "yaman", name: "Yaman", slug: "yaman", type: "mode", is_top_level: false },
+      ],
+      tag_relations: [
+        { tag_id: "hicaz", related_tag_id: "maqam" },
+        { tag_id: "rast", related_tag_id: "maqam" },
+        { tag_id: "yaman", related_tag_id: "raga" },
       ],
       people: [
         { name: "Traditional", slug: "traditional", song_composers: [{ count: 40 }], song_lyricists: [{ count: 30 }] },
@@ -56,7 +66,8 @@ describe("loadBrowseHub", () => {
       ],
     },
     {
-      tag_song_counts: [{ tag_id: "rock", songs: 5 }, { tag_id: "classic", songs: 3 }, { tag_id: "folk", songs: 7 }, { tag_id: "hymn", songs: 2 }],
+      tag_song_counts: [{ tag_id: "rock", songs: 5 }, { tag_id: "classic", songs: 3 }, { tag_id: "folk", songs: 7 }, { tag_id: "hymn", songs: 2 },
+        { tag_id: "maqam", songs: 20 }, { tag_id: "hicaz", songs: 16 }, { tag_id: "rast", songs: 4 }, { tag_id: "raga", songs: 1 }, { tag_id: "yaman", songs: 1 }],
       traditional_culture_counts: [{ name: "Irish", slug: "irish", song_count: 3 }, { name: "Scottish", slug: "scottish", song_count: 5 }],
     }
   );
@@ -69,6 +80,16 @@ describe("loadBrowseHub", () => {
     ]);
     expect(hub.sections.find((s) => s.type === "form")?.chips.map((c) => c.label)).toEqual(["Hymn"]);
     expect(hub.sections.find((s) => s.type === "genre")?.all.map((c) => c.label)).toEqual(["Folk", "Rock", "Classic Rock"]);
+  });
+
+  it("lists the maqams with songs, most first, without the family itself or other modes", async () => {
+    const hub = await loadBrowseHub(db);
+    const maqams = hub.sections.find((s) => s.type === "mode");
+    expect(maqams?.title).toBe("Maqams");
+    expect(maqams?.chips).toEqual([
+      { href: "/modes/hicaz", label: "Hicaz", count: 16 },
+      { href: "/modes/rast", label: "Rast", count: 4 },
+    ]);
   });
 
   it("lists books of scripture in canonical order, counting each song once, from its text or itself", async () => {

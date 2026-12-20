@@ -42,3 +42,13 @@ test("a visitor goes from a recording artist's page to their songwriter page and
   await page.getByRole("link", { name: "Recording artist", exact: true }).click();
   await expect(page).toHaveURL(/\/artists\/cass-underhill$/);
 });
+
+// The seeded ilahi is in Maqam Hicaz.
+test("a visitor finds an ilahi by its maqam from the browse page", async ({ page }) => {
+  const ilahi = scenario.songs.find((s) => s.score_url)!;
+  await openPage(page, "/browse");
+  await expect(page.getByRole("heading", { name: "Maqams" })).toBeVisible();
+  await page.getByRole("link", { name: /^Hicaz \d+$/ }).click();
+  await expect(page).toHaveURL(/\/modes\/hicaz$/);
+  await expect(page.getByText(ilahi.title).first()).toBeVisible();
+});
