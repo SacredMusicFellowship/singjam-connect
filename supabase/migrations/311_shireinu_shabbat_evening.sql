@@ -5650,3 +5650,9 @@ atah hu moshi''einu', 'singjam', null, null)
   where not exists (select 1 from public.collection_entries e where e.collection_id = c.id and e.song_id = v.song_id::uuid);
 
 end $$;
+
+-- Refresh planner statistics so search stays fast straight after this load (ENG-246).
+analyze public.songs, public.texts, public.text_titles, public.text_versions, public.text_credits,
+  public.text_sources, public.song_alternate_titles, public.people, public.artists, public.song_composers,
+  public.song_lyricists, public.song_recording_artists, public.song_tags, public.collections,
+  public.collection_entries;
