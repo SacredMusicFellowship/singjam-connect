@@ -271,7 +271,20 @@ export function decideEnrichment(src: EnrichmentSources): EnrichmentDecision {
       lines.find((l) => norm(l).length >= 12 && all.includes(` ${norm(l)} `));
     if (fromModel) out.first_line = fromModel;
     else if (sung && sung.length >= 20 && !/chorus|verse|intro|[{}*]/i.test(sung)) out.first_line = sung;
-    const hook = hooks.find((h) => all.includes(` ${norm(h)} `));
+    // The hook is the refrain's line, so being somewhere in the lyrics isn't
+    // enough: a verse line passes that test too. It must repeat in them, or
+    // appear at least once with both models quoting the same words.
+    const times = (h: string) => {
+      const needle = ` ${norm(h)} `;
+      let at = 0, found = 0;
+      while ((at = all.indexOf(needle, at)) !== -1) {
+        found++;
+        at += needle.length - 1;
+      }
+      return found;
+    };
+    const hooksAgree = hooks.length === 2 && norm(hooks[0]) === norm(hooks[1]);
+    const hook = hooks.find((h) => times(h) >= (hooksAgree ? 1 : 2));
     if (hook) out.hook = hook;
   } else {
     if (lines.length === 2 && norm(lines[0]) === norm(lines[1])) out.first_line = lines[0];
