@@ -108,6 +108,11 @@ describe("decideEnrichment — lyrics", () => {
   it("rejects a hook that isn't in the lyrics", () => {
     expect(decideEnrichment(base({ gpt: { hook: hi("Lean on me") }, lyrics })).hook).toBeUndefined();
   });
+  it("rejects a hook the lyrics sing only once (a verse line), unless both models quote it", () => {
+    expect(decideEnrichment(base({ gpt: { hook: hi("And the land is dark") }, lyrics })).hook).toBeUndefined();
+    const both = { gpt: { hook: hi("And the land is dark") }, claude: { hook: hi("And the land is dark") }, lyrics };
+    expect(decideEnrichment(base(both)).hook).toBe("And the land is dark");
+  });
   it("without published lyrics, needs both models to quote the same words", () => {
     expect(decideEnrichment(base({ gpt: { first_line: hi("Gosto muito de te ver") }, claude: { first_line: hi("Gosto muito de você") } })).first_line).toBeUndefined();
     expect(decideEnrichment(base({ gpt: { first_line: hi("Have you seen the ghost of John?") }, claude: { first_line: hi("Have you seen the ghost of John") } })).first_line).toBe("Have you seen the ghost of John?");
