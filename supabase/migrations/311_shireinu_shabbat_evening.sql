@@ -5693,3 +5693,9 @@ from (values
 ) v(id, old_display, new_display)
 where s.id = v.id
   and coalesce(nullif(s.display_artist, ''), '') in (coalesce(v.old_display, ''), v.new_display);
+
+-- Refresh planner statistics so search stays fast straight after this load (ENG-246).
+analyze public.songs, public.texts, public.text_titles, public.text_versions, public.text_credits,
+  public.text_sources, public.song_alternate_titles, public.people, public.artists, public.song_composers,
+  public.song_lyricists, public.song_recording_artists, public.song_tags, public.collections,
+  public.collection_entries;
