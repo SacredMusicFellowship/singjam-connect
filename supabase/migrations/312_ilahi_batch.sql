@@ -21,9 +21,9 @@
 --    the 10 already here.
 
 -- 1. Maqam, usul and language tags
-drop function if exists pg_temp.tag(text, text, text[]);
-drop function if exists pg_temp.under(uuid, text, text);
-create function pg_temp.tag(p_type text, p_name text, p_aliases text[])
+drop function if exists pg_temp.m312_tag(text, text, text[]);
+drop function if exists pg_temp.m312_under(uuid, text, text);
+create function pg_temp.m312_tag(p_type text, p_name text, p_aliases text[])
 returns uuid language plpgsql as $$
 declare v uuid;
 begin
@@ -34,53 +34,53 @@ begin
   end if;
   return v;
 end $$;
-create function pg_temp.under(p_child uuid, p_type text, p_parent text)
+create function pg_temp.m312_under(p_child uuid, p_type text, p_parent text)
 returns void language sql as $$
   insert into public.tag_relations (tag_id, related_tag_id, kind)
   select p_child, id, 'parent' from public.tags where type = p_type and name = p_parent
   on conflict do nothing;
 $$;
 
-select pg_temp.under(pg_temp.tag('mode', 'Acemaşiran', array['Acemaşîran', 'Acemasiran']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Acembuselik', array['Acembûselik']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Acemkürdi', array['Acemkürdî', 'Acemkurdi']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Bestenigar', array['Bestenigâr']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Beyatiaraban', array['Beyâtîaraban', 'Beyati Araban']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Buselik', array['Bûselik']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Eviç', array['Evic', 'Evc']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Ferahfeza', array['Ferahfezâ']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Ferahnak', array['Ferahnâk']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Hicaz Hümayun', array['Hicâz Hümayun', 'Hümayun', 'Humayun']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Hicazzirgüle', array['Hicâzzirgüle', 'Zirgüleli Hicaz', 'Hicazzirgule']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Hüzzam', array['Huzzam']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Karcığar', array['Karcigar']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Mahur', array['Mahûr']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Muhayyer', array[]::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Muhayyer Kürdi', array['Muhayyerkürdi', 'Muhayyer Kurdi']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Muhayyer Sünbüle', array['Muhayyersünbüle', 'Muhayyer Sunbule']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Neva', array['Nevâ']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Neveser', array[]::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Nikriz', array[]::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Nühüft', array['Nuhuft']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Pençgah', array['Pençgâh', 'Pencgah']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Saba Zemzeme', array['Sabâ Zemzeme', 'Zemzeme']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Segahmaye', array['Segâhmâye', 'Segâh Mâye', 'Maye']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Sultaniyegah', array['Sultanîyegâh']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Suzinak', array['Sûzinâk']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Tahir', array[]::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Zavil', array['Zâvil']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Çargah', array['Çargâh', 'Cargah']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Şedaraban', array['Sedaraban']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Şehnaz', array['Sehnaz']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('mode', 'Şehnaz Buselik', array['Şehnazbuselik', 'Sehnaz Buselik']::text[]), 'mode', 'Maqam');
-select pg_temp.under(pg_temp.tag('rhythm', 'Ağır Düyek', array['Ağırdüyek', 'Agir Duyek']::text[]), 'rhythm', 'Usul');
-select pg_temp.under(pg_temp.tag('rhythm', 'Devr-i Revan', array['Devr-i Revân', 'Devri Revan']::text[]), 'rhythm', 'Usul');
-select pg_temp.under(pg_temp.tag('rhythm', 'Evsat', array[]::text[]), 'rhythm', 'Usul');
-select pg_temp.under(pg_temp.tag('rhythm', 'Hafif', array[]::text[]), 'rhythm', 'Usul');
-select pg_temp.under(pg_temp.tag('rhythm', 'Müsemmen', array['Musemmen']::text[]), 'rhythm', 'Usul');
-select pg_temp.under(pg_temp.tag('rhythm', 'Nim Evsat', array['Nimevsat']::text[]), 'rhythm', 'Usul');
-select pg_temp.under(pg_temp.tag('rhythm', 'Raks Aksağı', array['Raks Aksagi']::text[]), 'rhythm', 'Usul');
-select pg_temp.under(pg_temp.tag('rhythm', 'Sengin Semai', array['Senginsemâi', 'Sengin Semâî']::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Acemaşiran', array['Acemaşîran', 'Acemasiran']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Acembuselik', array['Acembûselik']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Acemkürdi', array['Acemkürdî', 'Acemkurdi']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Bestenigar', array['Bestenigâr']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Beyatiaraban', array['Beyâtîaraban', 'Beyati Araban']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Buselik', array['Bûselik']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Eviç', array['Evic', 'Evc']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Ferahfeza', array['Ferahfezâ']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Ferahnak', array['Ferahnâk']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Hicaz Hümayun', array['Hicâz Hümayun', 'Hümayun', 'Humayun']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Hicazzirgüle', array['Hicâzzirgüle', 'Zirgüleli Hicaz', 'Hicazzirgule']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Hüzzam', array['Huzzam']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Karcığar', array['Karcigar']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Mahur', array['Mahûr']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Muhayyer', array[]::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Muhayyer Kürdi', array['Muhayyerkürdi', 'Muhayyer Kurdi']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Muhayyer Sünbüle', array['Muhayyersünbüle', 'Muhayyer Sunbule']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Neva', array['Nevâ']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Neveser', array[]::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Nikriz', array[]::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Nühüft', array['Nuhuft']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Pençgah', array['Pençgâh', 'Pencgah']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Saba Zemzeme', array['Sabâ Zemzeme', 'Zemzeme']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Segahmaye', array['Segâhmâye', 'Segâh Mâye', 'Maye']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Sultaniyegah', array['Sultanîyegâh']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Suzinak', array['Sûzinâk']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Tahir', array[]::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Zavil', array['Zâvil']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Çargah', array['Çargâh', 'Cargah']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Şedaraban', array['Sedaraban']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Şehnaz', array['Sehnaz']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('mode', 'Şehnaz Buselik', array['Şehnazbuselik', 'Sehnaz Buselik']::text[]), 'mode', 'Maqam');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Ağır Düyek', array['Ağırdüyek', 'Agir Duyek']::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Devr-i Revan', array['Devr-i Revân', 'Devri Revan']::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Evsat', array[]::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Hafif', array[]::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Müsemmen', array['Musemmen']::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Nim Evsat', array['Nimevsat']::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Raks Aksağı', array['Raks Aksagi']::text[]), 'rhythm', 'Usul');
+select pg_temp.m312_under(pg_temp.m312_tag('rhythm', 'Sengin Semai', array['Senginsemâi', 'Sengin Semâî']::text[]), 'rhythm', 'Usul');
 insert into public.tags (type, name, slug, is_top_level, aliases)
 select 'language', v.name, public.tag_slug(v.name), true, v.aliases from (values ('Turkish', '{}'::text[]), ('Arabic', '{}'::text[]), ('Persian', array['Farsi'])) v(name, aliases)
 where not exists (select 1 from public.tags t where t.type = 'language' and t.name = v.name);
@@ -4366,8 +4366,8 @@ begin
 
 end $$;
 
-drop function pg_temp.tag(text, text, text[]);
-drop function pg_temp.under(uuid, text, text);
+drop function pg_temp.m312_tag(text, text, text[]);
+drop function pg_temp.m312_under(uuid, text, text);
 
 analyze public.tags, public.tag_relations, public.people, public.texts, public.text_credits,
   public.tunes, public.tune_credits, public.songs, public.song_alternate_titles,
