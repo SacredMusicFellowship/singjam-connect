@@ -21,6 +21,8 @@
 --    the 10 already here.
 
 -- 1. Maqam, usul and language tags
+drop function if exists pg_temp.tag(text, text, text[]);
+drop function if exists pg_temp.under(uuid, text, text);
 create function pg_temp.tag(p_type text, p_name text, p_aliases text[])
 returns uuid language plpgsql as $$
 declare v uuid;
@@ -4363,6 +4365,9 @@ begin
     and not exists (select 1 from public.collection_entries e where e.collection_id = c.id and e.song_id = v.song_id::uuid);
 
 end $$;
+
+drop function pg_temp.tag(text, text, text[]);
+drop function pg_temp.under(uuid, text, text);
 
 analyze public.tags, public.tag_relations, public.people, public.texts, public.text_credits,
   public.tunes, public.tune_credits, public.songs, public.song_alternate_titles,
