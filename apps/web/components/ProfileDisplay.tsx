@@ -163,7 +163,7 @@ export default function ProfileDisplay({
             <ul className="space-y-1">
               {sharedSongs.map((s) => (
                 <li key={s.song_id} className={`text-sm ${s.confidence === "lead" ? "font-semibold text-zinc-900" : "text-zinc-700"}`}>
-                  <Link href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
+                  <Link prefetch={false} href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
                     {titleCounts[s.title] > 1 && s.byline
                       ? `${s.title} (${s.byline})`
                       : s.title}
@@ -185,7 +185,7 @@ export default function ProfileDisplay({
           <ul className="space-y-1">
             {additionalSongs.map((s) => (
               <li key={s.song_id} className={`text-sm ${s.confidence === "lead" ? "font-semibold text-zinc-900" : "text-zinc-700"}`}>
-                <Link href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
+                <Link prefetch={false} href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
                   {s.title}{s.byline ? ` · ${s.byline}` : ""}
                 </Link>
               </li>
@@ -203,7 +203,7 @@ export default function ProfileDisplay({
           <ul className="space-y-1">
             {wantsToLearnSongs.map((s) => (
               <li key={s.song_id} className="text-sm text-zinc-700">
-                <Link href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
+                <Link prefetch={false} href={`/songs/${s.slug ?? s.song_id}`} className="hover:underline">
                   {s.title}{s.byline ? ` · ${s.byline}` : ""}
                 </Link>
               </li>
@@ -217,12 +217,14 @@ export default function ProfileDisplay({
         {isOwner ? (
           <>
             <Link
+              prefetch={false}
               href="/account"
               className="flex-1 rounded-full border border-zinc-200 px-4 py-2.5 text-center text-sm text-zinc-600 hover:bg-zinc-50 sm:flex-none"
             >
               Edit profile
             </Link>
             <Link
+              prefetch={false}
               href="/account#notifications"
               className="order-last basis-full rounded-full border border-zinc-200 px-4 py-2.5 text-center text-sm text-zinc-600 hover:bg-zinc-50 sm:order-none sm:basis-auto"
             >
