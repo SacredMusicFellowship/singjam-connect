@@ -1,5 +1,5 @@
 import { loadBrowseHub } from "@singjam/core";
-import { supabaseAnon } from "@/lib/supabase/anon";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import BrowseHubSections from "@/components/browse/BrowseHubSections";
 
 export const revalidate = 3600;
@@ -10,8 +10,12 @@ export const metadata = {
   description: "Browse SingJam's songs by genre, form, occasion, community, culture, language, theme, maqam, scripture, prayer, text, tune, songwriter, recording artist and show.",
 };
 
+// service_role, not the anon-facing client: a single, hourly-revalidated route
+// over fully public catalogue data, not the many-concurrent-cold-render case
+// ENG-280's anon statement_timeout protects against (see ENG-280's follow-up
+// fix on the sitemap, which hit the same build-time timeout).
 export default async function BrowseHub() {
-  const hub = await loadBrowseHub(supabaseAnon());
+  const hub = await loadBrowseHub(supabaseAdmin());
   return (
     <div className="space-y-8 pb-16">
       <div className="space-y-1">

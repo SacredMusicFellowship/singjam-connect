@@ -1,14 +1,18 @@
 import Link from "next/link";
 import EditCatalogLink from "@/components/browse/EditCatalogLink";
 import { loadPrayerIndex } from "@singjam/core";
-import { supabaseAnon } from "@/lib/supabase/anon";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const revalidate = 3600;
 
 export const metadata = { title: "Prayers", description: "Prayers and parts of Jewish and Christian services that SingJam's songs sing.", alternates: { canonical: "/prayers" } };
 
+// service_role, not the anon-facing client: a single, hourly-revalidated route
+// over fully public catalogue data, not the many-concurrent-cold-render case
+// ENG-280's anon statement_timeout protects against (see ENG-280's follow-up
+// fix on the sitemap, which hit the same build-time timeout).
 export default async function PrayerIndex() {
-  const traditions = await loadPrayerIndex(supabaseAnon());
+  const traditions = await loadPrayerIndex(supabaseAdmin());
   return (
     <div className="space-y-6 pb-16">
       <div className="space-y-1">

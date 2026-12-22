@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BROWSE_INDEX, loadBrowseIndex, type BrowseIndexKind } from "@singjam/core";
-import { supabaseAnon } from "@/lib/supabase/anon";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import EditCatalogLink from "@/components/browse/EditCatalogLink";
 
 const letterOf = (label: string) => {
@@ -9,9 +9,13 @@ const letterOf = (label: string) => {
 };
 
 // Every songwriter, recording artist, text or tune with songs, A–Z by first letter.
+// service_role, not the anon-facing client: a single, hourly-revalidated route
+// over fully public catalogue data, not the many-concurrent-cold-render case
+// ENG-280's anon statement_timeout protects against (see ENG-280's follow-up
+// fix on the sitemap, which hit the same build-time timeout).
 export default async function IndexPage({ kind }: { kind: BrowseIndexKind }) {
   const { title, about } = BROWSE_INDEX[kind];
-  const chips = await loadBrowseIndex(supabaseAnon(), kind);
+  const chips = await loadBrowseIndex(supabaseAdmin(), kind);
   const groups = new Map<string, typeof chips>();
   for (const c of chips) groups.set(letterOf(c.label), [...(groups.get(letterOf(c.label)) ?? []), c]);
   const letters = [...groups.keys()].sort((a, b) => (a === "#" ? 1 : b === "#" ? -1 : a < b ? -1 : 1));
