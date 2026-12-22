@@ -236,6 +236,7 @@ function JamListCard({ jam, tags, hostLabel, isOfficial, ticketSummary, rsvp, is
           in the DOM so it paints over the poster image, which needs its own
           `relative` for next/image fill. */}
       <Link
+        prefetch={false}
         href={`/jam/${jam.short_code ?? jam.id}`}
         className="absolute inset-0 z-0"
         aria-label={jam.name ?? (isOfficial ? "SingJam event" : "Community jam")}
@@ -265,12 +266,14 @@ function JamListCard({ jam, tags, hostLabel, isOfficial, ticketSummary, rsvp, is
         {menuOpen && (
           <div className="absolute right-0 top-full mt-1 w-44 rounded-xl border border-zinc-200 bg-white shadow-lg z-10 overflow-hidden py-1">
             <Link
+              prefetch={false}
               href={`/jam/${jam.id}/edit`}
               className="flex items-center px-4 py-2.5 text-sm text-zinc-700 hover:bg-zinc-50 transition-colors"
             >
               Edit details
             </Link>
             <Link
+              prefetch={false}
               href={`/jam/new?copy=${jam.id}`}
               className="flex items-center px-4 py-2.5 text-sm text-zinc-700 hover:bg-zinc-50 transition-colors"
             >
@@ -597,6 +600,7 @@ export default function JamsContent() {
           <div className="grid grid-cols-1 gap-3">
             {hostingJams.map((jam) => <JamListCard key={jam.id} {...cardProps(jam, { isHosting: true })} onDeleted={fetchData} />)}
             <Link
+              prefetch={false}
               href="/jam/new"
               className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-200 px-4 py-4 text-sm font-medium text-zinc-400 hover:border-amber-300 hover:text-amber-500 transition-colors"
             >
@@ -679,7 +683,7 @@ export default function JamsContent() {
           <p className="mt-2 text-sm text-zinc-500">
             Sign in to RSVP to community jams, post your own, and get invited to private sessions by other musicians.
           </p>
-          <Link href="/auth?next=/jams" className="mt-4 inline-block text-sm font-medium text-amber-600 hover:text-amber-500">
+          <Link prefetch={false} href="/auth?next=/jams" className="mt-4 inline-block text-sm font-medium text-amber-600 hover:text-amber-500">
             Sign in →
           </Link>
         </div>
