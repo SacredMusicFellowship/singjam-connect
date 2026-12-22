@@ -57,7 +57,7 @@ export default function NavMenu() {
 
       {open && (
         <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-zinc-200 bg-white py-1.5 shadow-lg z-50">
-          <Link
+          <Link prefetch={false}
             href="/profile"
             onClick={() => setOpen(false)}
             className="flex items-center gap-2.5 px-3 py-2 hover:bg-zinc-50 transition-colors"
@@ -79,7 +79,7 @@ export default function NavMenu() {
 
           <div className="my-1 border-t border-zinc-100" />
 
-          <Link
+          <Link prefetch={false}
             href="/notifications"
             onClick={() => setOpen(false)}
             className="flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 transition-colors"

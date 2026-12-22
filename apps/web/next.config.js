@@ -30,7 +30,11 @@ const nextConfig = {
   // The e2e production build keeps cached pages in memory. On disk, a Mac's case-insensitive file
   // system serves the cached /modes/Hicaz (a redirect to /modes/hicaz) for /modes/hicaz, and the
   // router follows that redirect forever.
-  ...(process.env.E2E ? { experimental: { isrFlushToDisk: false } } : {}),
+  experimental: {
+    // Reuse a page payload the browser already has for 30 minutes instead of 5.
+    staleTimes: { static: 1800 },
+    ...(process.env.E2E ? { isrFlushToDisk: false } : {}),
+  },
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
   // MSW only loads under the e2e suite (instrumentation.ts); Node resolves it rather than webpack.

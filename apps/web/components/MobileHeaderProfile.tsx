@@ -12,7 +12,7 @@ export default function MobileHeaderProfile() {
   if (signedIn) {
     return (
       <div className="flex items-center gap-1 sm:hidden">
-        <Link
+        <Link prefetch={false}
           href="/search"
           className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
           aria-label="Search songs"
@@ -23,7 +23,7 @@ export default function MobileHeaderProfile() {
         </Link>
         <NotificationBell />
         {profile?.role === "song_editor" && (
-          <Link
+          <Link prefetch={false}
             href="/song-editor"
             className="rounded-full bg-teal-500/20 px-2.5 py-1.5 text-xs font-semibold text-teal-300 hover:bg-teal-500/30 transition-colors"
           >
@@ -31,7 +31,7 @@ export default function MobileHeaderProfile() {
           </Link>
         )}
         {profile?.role === "admin" && (
-          <Link
+          <Link prefetch={false}
             href="/admin/songs"
             className="rounded-full bg-amber-500/20 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/30 transition-colors"
           >
@@ -44,7 +44,7 @@ export default function MobileHeaderProfile() {
 
   return (
     <div className="flex items-center gap-1 sm:hidden">
-      <Link
+      <Link prefetch={false}
         href="/search"
         className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
         aria-label="Search songs"
@@ -53,7 +53,7 @@ export default function MobileHeaderProfile() {
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803 7.5 7.5 0 0016.803 15.803z" />
         </svg>
       </Link>
-      <Link
+      <Link prefetch={false}
         href={pathname === "/" ? "/auth" : `/auth?next=${encodeURIComponent(pathname)}`}
         className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-400 transition-colors"
       >

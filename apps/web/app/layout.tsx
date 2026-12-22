@@ -101,11 +101,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="border-t border-slate-200 pt-6 text-xs text-slate-400 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <span>© {new Date().getFullYear()} SingJam · Music. Community. Love.</span>
             <div className="flex flex-wrap gap-4">
-              <Link href="/blog" className="hover:text-slate-600">Inside SingJam</Link>
-              <Link href="/assistants" className="hover:text-slate-600">ChatGPT and Claude</Link>
-              <Link href="/feedback" className="hover:text-slate-600">Report a bug</Link>
-              <Link href="/privacy" className="hover:text-slate-600">Privacy Policy</Link>
-              <Link href="/terms" className="hover:text-slate-600">Terms of Service</Link>
+              <a href="/blog" className="hover:text-slate-600">Inside SingJam</a>
+              <a href="/assistants" className="hover:text-slate-600">ChatGPT and Claude</a>
+              <a href="/feedback" className="hover:text-slate-600">Report a bug</a>
+              <a href="/privacy" className="hover:text-slate-600">Privacy Policy</a>
+              <a href="/terms" className="hover:text-slate-600">Terms of Service</a>
               <a href="https://sacredmusicfellowship.org/" target="_blank" rel="noopener noreferrer" className="hover:text-slate-600">About Us</a>
               <a href="https://www.instagram.com/sacredmusic1" target="_blank" rel="noopener noreferrer" className="hover:text-slate-600">Follow Us</a>
             </div>

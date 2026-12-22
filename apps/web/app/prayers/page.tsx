@@ -16,7 +16,7 @@ export default async function PrayerIndex() {
   return (
     <div className="space-y-6 pb-16">
       <div className="space-y-1">
-        <Link href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">Browse</Link>
+        <Link prefetch={false} href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">Browse</Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-2xl font-semibold text-slate-900">Prayers</h1>
           <EditCatalogLink href="/song-editor/prayers" />
@@ -29,13 +29,13 @@ export default async function PrayerIndex() {
           <ul className="space-y-3">
             {t.groups.map(({ chip, prayers }) => (
               <li key={chip.href} className="space-y-1.5">
-                <Link href={chip.href} className="text-sm font-medium text-slate-900 hover:text-amber-700 hover:underline">
+                <Link prefetch={false} href={chip.href} className="text-sm font-medium text-slate-900 hover:text-amber-700 hover:underline">
                   {chip.label} <span className="font-normal tabular-nums text-slate-500">{chip.count}</span>
                 </Link>
                 {prayers.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {prayers.map((p) => (
-                      <Link key={p.href} href={p.href} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
+                      <Link prefetch={false} key={p.href} href={p.href} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
                         {p.label} <span className="tabular-nums text-slate-500">{p.count}</span>
                       </Link>
                     ))}

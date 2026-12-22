@@ -22,7 +22,7 @@ export default async function IndexPage({ kind }: { kind: BrowseIndexKind }) {
   return (
     <div className="space-y-6 pb-16">
       <div className="space-y-1">
-        <Link href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">Browse</Link>
+        <Link prefetch={false} href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">Browse</Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
           {(kind === "text" || kind === "tune") && <EditCatalogLink href={`/song-editor/${kind}s`} />}
@@ -41,7 +41,7 @@ export default async function IndexPage({ kind }: { kind: BrowseIndexKind }) {
           <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
             {groups.get(l)!.map((c) => (
               <li key={c.href}>
-                <Link href={c.href} className="text-sm text-slate-700 hover:text-amber-700 hover:underline">
+                <Link prefetch={false} href={c.href} className="text-sm text-slate-700 hover:text-amber-700 hover:underline">
                   {c.label} <span className="tabular-nums text-slate-400">{c.count}</span>
                 </Link>
               </li>

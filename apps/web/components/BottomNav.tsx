@@ -59,7 +59,7 @@ export default function BottomNav() {
         {TABS.map(({ href, label, icon }) => {
           const active = pathname.startsWith(href);
           return (
-            <Link
+            <Link prefetch={false}
               key={href}
               href={href}
               className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2.5"
@@ -73,7 +73,7 @@ export default function BottomNav() {
         })}
 
         {signedIn ? (
-          <Link
+          <Link prefetch={false}
             href="/profile"
             className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2.5"
           >
@@ -91,7 +91,7 @@ export default function BottomNav() {
             </span>
           </Link>
         ) : (
-          <Link
+          <Link prefetch={false}
             href={pathname === "/" ? "/auth" : `/auth?next=${encodeURIComponent(pathname)}`}
             className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2.5"
           >
