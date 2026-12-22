@@ -11,8 +11,22 @@ import { SITE_URL } from "@/lib/stripe";
 
 export const revalidate = 3600;
 
-export function generateStaticParams() {
-  return [];
+// Pre-builds only the most recently touched songs — the ones a catalogue
+// batch or a crawl burst hits first and hardest (ENG-282) — rather than the
+// whole catalogue, so neither a deploy nor a local build-check ever fans out
+// into thousands of cold renders at once. Every other song still renders (and
+// then caches) on its first request, exactly as before.
+const PREBUILT_SONGS = 300;
+
+export async function generateStaticParams() {
+  const db = supabaseAnon();
+  const { data } = await db
+    .from("songs")
+    .select("slug")
+    .not("slug", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(PREBUILT_SONGS);
+  return (data ?? []).map((r) => ({ slug: r.slug as string }));
 }
 
 // The public part of the page, in the served HTML for crawlers that don't run
