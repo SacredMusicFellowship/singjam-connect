@@ -13,6 +13,7 @@ const SUPABASE_STUBS = `
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
+  create role authenticator noinherit;
   create schema auth;
   create schema storage;
   create schema extensions;
