@@ -179,6 +179,8 @@ export function buildScenario(options: ScenarioOptions = {}): { scenario: Scenar
     textSources: hymn.textSources,
     tunes: hymn.tunes,
     tuneCredits: hymn.tuneCredits,
+    collections: hymn.collections,
+    collectionEntries: hymn.collectionEntries,
     songs: [...songs, ilahi.song, ...hymn.songs],
     songComposers: [...catalog.songComposers, ...ilahi.songComposers, ...hymn.songComposers],
     songLyricists: [...ilahi.songLyricists, ...hymn.songLyricists],

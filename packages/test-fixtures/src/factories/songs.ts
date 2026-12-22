@@ -1,6 +1,6 @@
 import type { FixtureContext } from "../context";
 import { ARTISTS, SINGER_SONGWRITER, HYMN_TAGS, ILAHI_TAGS, METERS, SONGS, SONGWRITERS, TAGS, TONALITIES } from "../names";
-import type { ArtistRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TextSourceRow, TuneCreditRow, TuneRow } from "../types";
+import type { ArtistRow, CollectionEntryRow, CollectionRow, PersonRow, SongComposerRow, SongLyricistRow, SongSourceRow, SongTagRow, SongRecordingArtistRow, SongRow, TextRow, TextSourceRow, TuneCreditRow, TuneRow } from "../types";
 
 export type SongCatalog = {
   people: PersonRow[];
@@ -106,6 +106,7 @@ export function buildIlahi(ctx: FixtureContext): IlahiFixture {
 // paraphrase of the Te Deum so the prayer pages have songs to list.
 export type HymnSettingsFixture = {
   people: PersonRow[]; texts: TextRow[]; textSources: TextSourceRow[]; tunes: TuneRow[]; tuneCredits: TuneCreditRow[];
+  collections: CollectionRow[]; collectionEntries: CollectionEntryRow[];
   songs: SongRow[]; songComposers: SongComposerRow[]; songLyricists: SongLyricistRow[]; songTags: SongTagRow[];
   songSources: SongSourceRow[];
 };
@@ -122,12 +123,16 @@ export function buildHymnSettings(ctx: FixtureContext): HymnSettingsFixture {
     composer: { id: ctx.id("person", composer), name: composer },
     songId: ctx.id("song", `${title} (${tune})`),
   }));
+  // Both settings in one fake book, so /books and /browse have a songbook to show.
+  const book: CollectionRow = { id: ctx.id("collection", "Fixture Hymnal"), name: "Fixture Hymnal", kind: "hymnal" };
   return {
     people: [poet, ...settings.map((s) => s.composer)],
     texts: [text],
     textSources: [{ text_id: text.id, prayer_slug: "te-deum", relation: "paraphrase" }],
     tunes: settings.map((s) => s.tune),
     tuneCredits: settings.map((s) => ({ tune_id: s.tune.id, person_id: s.composer.id })),
+    collections: [book],
+    collectionEntries: settings.map((s, i) => ({ collection_id: book.id, song_id: s.songId, number: String(i + 1) })),
     songs: settings.map((s) => ({
       id: s.songId, title, slug: songSlug(title, [poet.name, s.composer.name]), display_artist: null,
       first_line: null, year: null, tonality: null, meter: null, vibe: null, chord_chart_url: null, score_url: null,

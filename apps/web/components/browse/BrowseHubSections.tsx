@@ -25,6 +25,9 @@ export default function BrowseHubSections({ hub: loaded }: { hub: BrowseHub }) {
       {hub.tuneTotal > 0 && (
         <ChipSection title="Tunes" chips={hub.tunes} more={{ href: "/tunes", label: `See all ${hub.tuneTotal} tunes` }} />
       )}
+      {hub.bookTotal > 0 && (
+        <ChipSection title="Songbooks" chips={hub.books} more={{ href: "/books", label: `See all ${hub.bookTotal} songbooks` }} />
+      )}
       {hub.shows.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Stage &amp; screen</h2>

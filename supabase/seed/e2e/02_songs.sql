@@ -46,6 +46,9 @@ insert into public.tune_credits (tune_id, person_id, role) values
   ('6308e71f-7855-4fb8-8744-54d49c19dc73', '87d8a92a-0812-4988-80a3-43a38f696301', 'composer'),
   ('99014c89-bcce-4c83-a44d-b4148182441e', '6b1a4ce0-1d93-43f7-9589-fa4b6300e55c', 'composer');
 
+insert into public.collections (id, name, slug, kind) values
+  ('b70d980c-68ea-412d-b905-94b3e6e29d92', 'Fixture Hymnal', 'x', 'hymnal');
+
 insert into public.songs (id, title, slug, display_artist, first_line, year, tonality, meter, vibe, chord_chart_url, score_url, text_id, tune_id, card_line) values
   ('0ab7734e-4e55-4678-8c51-33b8c8b3468e', 'Lanterns Over the Harbor', 'lanterns-over-the-harbor-iris-pemberley', 'The Paper Moons', 'We lit the lamps along the water', 1996, 'Major', '4/4', 'Ballad', null, null, null, null, null),
   ('90c73ef0-ca64-4ba1-8062-97371ac1a266', 'Paper Boats', 'paper-boats-eloise-fairweather', 'Juniper & the Jackdaws', 'Fold it twice and let it go', 1959, 'Minor', '6/8', 'Ballad', null, null, null, null, null),
@@ -256,3 +259,7 @@ insert into public.song_tags (song_id, tag_id) values
 insert into public.song_sources (song_id, corpus, book, chapter_start, verse_start, relation) values
   ('b7b4f1bf-8aa7-4216-bbd0-b2a286c3910b', 'tanakh', 'Psalms', 139, 9, 'paraphrase'),
   ('f98fb94b-852c-446d-8178-097c3ddb845a', 'tanakh', 'Psalms', 139, 9, 'paraphrase');
+
+insert into public.collection_entries (collection_id, song_id, number) values
+  ('b70d980c-68ea-412d-b905-94b3e6e29d92', 'b7b4f1bf-8aa7-4216-bbd0-b2a286c3910b', '1'),
+  ('b70d980c-68ea-412d-b905-94b3e6e29d92', 'f98fb94b-852c-446d-8178-097c3ddb845a', '2');

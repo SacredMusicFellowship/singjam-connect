@@ -76,6 +76,8 @@ export type TextRow = { id: Uuid; title: string; kind: "hymn" };
 export type TuneRow = { id: Uuid; name: string };
 export type TuneCreditRow = { tune_id: Uuid; person_id: Uuid };
 export type TextSourceRow = { text_id: Uuid; prayer_slug: string; relation: "quoted" | "paraphrase" | "metrical" | "inspired" };
+export type CollectionRow = { id: Uuid; name: string; kind: "hymnal" };
+export type CollectionEntryRow = { collection_id: Uuid; song_id: Uuid; number: string };
 
 export type SongComposerRow = { song_id: Uuid; person_id: Uuid };
 export type SongLyricistRow = { song_id: Uuid; person_id: Uuid };
@@ -210,6 +212,8 @@ export type Scenario = {
   textSources: TextSourceRow[];
   tunes: TuneRow[];
   tuneCredits: TuneCreditRow[];
+  collections: CollectionRow[];
+  collectionEntries: CollectionEntryRow[];
   songs: SongRow[];
   songComposers: SongComposerRow[];
   songLyricists: SongLyricistRow[];

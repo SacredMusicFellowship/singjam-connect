@@ -6,7 +6,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import CreditLinks from "@/components/CreditLinks";
-import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, wordsTabs, type SongMelodies as Melodies } from "@singjam/core";
+import { sortByLastName, setsAcceptingSongs, sortRecordingsByYear, enrichmentInProgress, songCreditLines, ENRICHMENT_WAIT_MS, knownTuneHint, NO_MELODIES, NO_COLLECTION_REFS, UNKNOWN_RECORDING_ARTIST, youTubeVideoId, wordsTabs, type SongMelodies as Melodies, type CollectionRef } from "@singjam/core";
+import SongbookRefs from "@/components/SongbookRefs";
 import SongMelodies from "@/components/SongMelodies";
 import TextWords from "@/components/texts/TextWords";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -71,7 +72,7 @@ type SongData = {
   viewerLoaded: boolean;
 };
 
-export type InitialSong = { song: any; popularity: number; melodies: Melodies | null };
+export type InitialSong = { song: any; popularity: number; melodies: Melodies | null; bookRefs: CollectionRef[] };
 
 type JammerEntry = { name: string; username: string };
 type SongUsers = {
@@ -142,6 +143,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
   const [songInSets, setSongInSets] = useState<Set<string>>(new Set());
   const [melodies, setMelodies] = useState<Melodies | null>(initial?.melodies ?? null);
   const melodiesFor = useRef<string | null>(null);
+  const [bookRefs, setBookRefs] = useState<CollectionRef[]>(initial?.bookRefs ?? NO_COLLECTION_REFS);
   const supabase = supabaseBrowser();
 
   usePinToTopOnLoad(data !== null);
@@ -166,6 +168,9 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
       melodiesFor.current = song.id;
       supabase.rpc("song_melodies", { p_song_id: song.id }).then(({ data: m }) => {
         if (melodiesFor.current === song.id) setMelodies((m as Melodies | null) ?? NO_MELODIES);
+      });
+      supabase.rpc("collection_entries_for", { p_song_id: song.id }).then(({ data: refs }) => {
+        if (melodiesFor.current === song.id) setBookRefs((refs as CollectionRef[] | null) ?? NO_COLLECTION_REFS);
       });
 
       const [profileRes, userSongRes, popularityJson] = await Promise.all([
@@ -506,6 +511,12 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
                 {line.groups.map((g, i) => <Fragment key={i}>{i > 0 && " · "}<CreditLinks credits={g} /></Fragment>)}
               </p>
             ))}
+          </div>
+        )}
+
+        {bookRefs.length > 0 && (
+          <div className="mt-3">
+            <SongbookRefs refs={bookRefs} />
           </div>
         )}
       </div>
