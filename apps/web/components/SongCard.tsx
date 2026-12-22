@@ -192,7 +192,8 @@ function SongCard({
       {(pills.length > 0 || (popularity ?? 0) > 0) && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {pills.map((p) => (
-            <Link prefetch={false}
+            <Link
+              prefetch={false}
               key={`${p.type}:${p.name}`}
               href={browsePath(p.type, p.slug)}
               className="relative z-10 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs text-zinc-500 hover:border-amber-300 hover:text-amber-700"
