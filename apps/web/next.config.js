@@ -31,7 +31,7 @@ const nextConfig = {
   // system serves the cached /modes/Hicaz (a redirect to /modes/hicaz) for /modes/hicaz, and the
   // router follows that redirect forever.
   experimental: {
-    // Reuse a page payload the browser already has for 30 minutes instead of 5.
+    // Only fully prefetched pages use this. Links with prefetch={false} fall under staleTimes.dynamic (0).
     staleTimes: { static: 1800 },
     ...(process.env.E2E ? { isrFlushToDisk: false } : {}),
   },

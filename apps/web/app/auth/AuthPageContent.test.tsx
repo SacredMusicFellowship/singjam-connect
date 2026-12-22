@@ -11,7 +11,7 @@ vi.mock("@/components/AuthPanel", () => ({
   },
 }));
 
-import AuthPageContent from "./AuthPageContent";
+import AuthPageContent, { AuthPageFallback } from "./AuthPageContent";
 
 const render = (query: string) => {
   params.current = new URLSearchParams(query);
@@ -39,5 +39,17 @@ describe("AuthPageContent", () => {
   it("explains a code verifier error in plain words and shows other errors as sent", () => {
     expect(render("error=invalid%20code%20verifier")).toContain("verify that link");
     expect(render("error=Link%20expired")).toContain("Link expired");
+  });
+
+  it("shows an error containing a literal % instead of crashing", () => {
+    expect(render("error=Rate%20limit%20100%25")).toContain("Rate limit 100%");
+  });
+});
+
+describe("AuthPageFallback", () => {
+  it("names no mode, so invite and sign-up visitors never see the sign-in heading first", () => {
+    const html = renderToStaticMarkup(<AuthPageFallback />);
+    expect(html).not.toContain("<h1");
+    expect(html).not.toContain("Sign in");
   });
 });
