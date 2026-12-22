@@ -14,11 +14,15 @@
 -- Rise Up Singing / Rise Again page). Every song gets a year for its best-known
 -- recording, notes, genre/language/culture tags and its collection entries.
 --
--- Production only: the guard skips databases without the tag vocabulary loaded.
+-- Production only: the guard skips databases without the Beatles' artist row
+-- (same anchor as migration 303 — it predates the migration history, so it
+-- never exists in a freshly migrated database, only in real production).
 
 do $$
+declare
+  beatles constant uuid := 'a76c8021-e38a-4f9d-a981-e54ae20e1d30';
 begin
-  if not exists (select 1 from public.tags where type = 'genre' and name = 'Motown') then return; end if;
+  if not exists (select 1 from public.artists where id = beatles) then return; end if;
 
   insert into public.people (name, person_type)
   select v.name, 'person' from (values
