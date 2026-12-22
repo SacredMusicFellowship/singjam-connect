@@ -115,8 +115,62 @@ for (const file of walk(join(root, "apps/web"))) {
   if (/headers\.get\(\s*["'`]authorization["'`]\s*\)/i.test(src)) fail(file, "reads the Authorization header directly (use appBearer from lib/supabase/bearer.ts)");
 }
 
+// 8. The middleware runs only on the paths in its matcher (ENG-284). A page that reads
+//    the session on the server needs it there: a server component can't save the
+//    refreshed cookie, so an expired token is swapped, never saved, and the member
+//    is signed out. Fails when a page, layout or server action under app/ imports the
+//    server Supabase helpers (directly or through other files) outside the matcher.
+//    Route handlers save their own cookies, and api/ is left out on purpose.
+{
+  const web = join(root, "apps/web");
+  const SESSION_HELPERS = new Set(["lib/supabase/server.ts", "lib/supabase/cached.ts"].map((f) => join(web, f)));
+  const middlewareSrc = readFileSync(join(web, "middleware.ts"), "utf8");
+  const matcherBlock = middlewareSrc.match(/matcher:\s*\[([\s\S]*?)\]/)?.[1] ?? "";
+  const prefixes = [...matcherBlock.matchAll(/["'`](\/[^"'`]*)["'`]/g)].map((m) => m[1].replace(/\/:path\*$/, ""));
+  if (!prefixes.length) fail(join(web, "middleware.ts"), "could not read the middleware matcher");
+
+  const resolveImport = (from, spec) => {
+    let base;
+    if (spec.startsWith("@/")) base = join(web, spec.slice(2));
+    else if (spec.startsWith(".")) base = join(from, "..", spec);
+    else return null;
+    for (const ext of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+      try { if (statSync(base + ext).isFile()) return base + ext; } catch {}
+    }
+    return null;
+  };
+  const readsSession = new Map();
+  const reads = (file, stack = new Set()) => {
+    if (readsSession.has(file)) return readsSession.get(file);
+    if (SESSION_HELPERS.has(file)) return true;
+    if (stack.has(file)) return false;
+    stack.add(file);
+    const src = readFileSync(file, "utf8");
+    let result = false;
+    if (!/^\s*["']use client["']/.test(src)) {
+      for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]|import\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) {
+        const dep = resolveImport(file, m[1] ?? m[2]);
+        if (dep && reads(dep, stack)) { result = true; break; }
+      }
+    }
+    readsSession.set(file, result);
+    return result;
+  };
+
+  const appDir = join(web, "app");
+  for (const file of walk(appDir)) {
+    const rel = relative(appDir, file);
+    if (rel.startsWith("api/") || /\.test\./.test(file)) continue;
+    if (!/(^|\/)(page|layout|template|actions)\.tsx?$/.test(rel) && !/^\s*["']use server["']/.test(readFileSync(file, "utf8"))) continue;
+    if (!reads(file)) continue;
+    const route = "/" + rel.split("/").slice(0, -1).filter((s) => !/^\(.*\)$/.test(s)).join("/");
+    const covered = prefixes.some((p) => route === p || route.startsWith(`${p}/`));
+    if (!covered) fail(file, `reads the session on the server at ${route}, which the middleware matcher doesn't cover (add it to the matcher in apps/web/middleware.ts)`);
+  }
+}
+
 if (failures.length) {
   console.error(`Repo rule check failed:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, connected apps read-only on new tables, workflows use only GITHUB_TOKEN).`);
+console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, server session reads inside the middleware matcher, connected apps read-only on new tables, workflows use only GITHUB_TOKEN).`);
