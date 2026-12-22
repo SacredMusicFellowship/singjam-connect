@@ -3,6 +3,7 @@ import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST } from "./brows
 import type { TagType } from "./songTags";
 import { APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, scriptureBookSlug } from "./scripture";
 import { loadPrayerIndex } from "./prayers";
+import { bookPath } from "./songbooks";
 
 export type BrowseChip = { href: string; label: string; count: number };
 export type BrowseHub = {
@@ -24,6 +25,9 @@ export type BrowseHub = {
   textTotal: number;
   tunes: BrowseChip[];
   tuneTotal: number;
+  // Songbooks, hymnals and other collections (migration 208) with at least one song linked.
+  books: BrowseChip[];
+  bookTotal: number;
 };
 
 // `family` narrows a type to the tags under one parent: maqams are modes, beside ragas and tones.
@@ -43,7 +47,7 @@ const byCount = (a: BrowseChip, b: BrowseChip) => b.count - a.count || (a.label 
 // Everything the /browse hub lists, with song counts (a tag counts what's below
 // it too, via tag_song_counts in migration 206). Only entries with songs appear.
 export async function loadBrowseHub(db: any): Promise<BrowseHub> {
-  const [tags, parentLinks, { data: counts }, people, artists, { data: shows }, { data: tradCounts }, books, allTexts, allTunes] = await Promise.all([
+  const [tags, parentLinks, { data: counts }, people, artists, { data: shows }, { data: tradCounts }, books, allTexts, allTunes, allBooks] = await Promise.all([
     fetchAllRows<{ id: string; name: string; slug: string; type: TagType; is_top_level: boolean }>((f, t) =>
       db.from("tags").select("id, name, slug, type, is_top_level").order("id").range(f, t)
     ),
@@ -62,6 +66,7 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
     scriptureBooks(db),
     textChips(db),
     tuneChips(db),
+    bookChips(db),
   ]);
   const prayerIndex = await loadPrayerIndex(db);
   const songCount = new Map(((counts ?? []) as { tag_id: string; songs: number }[]).map((c) => [c.tag_id, c.songs]));
@@ -82,6 +87,8 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
   const allWriters = writerChips(people);
   const allArtists = artistChips(artists);
   const top = (chips: BrowseChip[]) => chips.filter((c) => c.count > 1).sort(byCount).slice(0, TOP_PEOPLE);
+  // A handful of books so far: show every one with a song, not just the most-used.
+  const topBooks = (chips: BrowseChip[]) => chips.sort(byCount).slice(0, TOP_PEOPLE);
   const byMedium = new Map<string, BrowseChip[]>();
   for (const s of (shows ?? []) as any[]) {
     const count = s.song_productions?.[0]?.count ?? 0;
@@ -105,6 +112,8 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
     textTotal: allTexts.length,
     tunes: top(allTunes),
     tuneTotal: allTunes.length,
+    books: topBooks(allBooks),
+    bookTotal: allBooks.length,
   };
 }
 
@@ -183,6 +192,28 @@ async function tuneChips(db: any): Promise<BrowseChip[]> {
   return titledChips("tune", rows.map((r) => ({ ...r, label: r.name })));
 }
 
+// Every songbook, hymnal or other collection with at least one song-linked
+// entry, counting each song once (a hymn printed twice in one book still
+// counts as one song in it).
+async function bookChips(db: any): Promise<BrowseChip[]> {
+  const [collections, entries] = await Promise.all([
+    fetchAllRows<{ id: string; slug: string; name: string; edition: string | null }>((f, t) =>
+      db.from("collections").select("id, slug, name, edition").order("id").range(f, t)),
+    fetchAllRows<{ collection_id: string; song_id: string | null }>((f, t) =>
+      db.from("collection_entries").select("collection_id, song_id").not("song_id", "is", null).order("id").range(f, t)),
+  ]);
+  const songsByCollection = new Map<string, Set<string>>();
+  for (const e of entries) {
+    if (!e.song_id) continue;
+    const set = songsByCollection.get(e.collection_id) ?? new Set<string>();
+    set.add(e.song_id);
+    songsByCollection.set(e.collection_id, set);
+  }
+  return collections
+    .map((c) => ({ href: bookPath(c.slug), label: c.edition ? `${c.name}, ${c.edition}` : c.name, count: songsByCollection.get(c.id)?.size ?? 0 }))
+    .filter((c) => c.count > 0);
+}
+
 type PersonRow = { name: string; slug: string; song_composers: { count: number }[]; song_lyricists: { count: number }[] };
 type ArtistRow = {
   name: string; slug: string; song_recording_artists: { count: number }[];
@@ -209,19 +240,20 @@ function artistChips(artists: ArtistRow[]): BrowseChip[] {
     .filter((c) => c.count > 0);
 }
 
-export type BrowseIndexKind = "person" | "artist" | "text" | "tune";
+export type BrowseIndexKind = "person" | "artist" | "text" | "tune" | "book";
 
 export const BROWSE_INDEX: Record<BrowseIndexKind, { title: string; one: string; about?: string }> = {
   person: { title: "Songwriters", one: "songwriter" },
   artist: { title: "Recording artists", one: "recording artist" },
   text: { title: "Texts", one: "text", about: "The words of hymns, prayers and poems. Open one to see every melody it's sung to." },
   tune: { title: "Tunes", one: "tune", about: "Melodies known by a name of their own, such as hymn tunes. Open one to see every song that uses it." },
+  book: { title: "Songbooks", one: "songbook", about: "Hymnals, songbooks and other collections. Open one to see its songs in the book's own order." },
 };
 
-// Every songwriter, recording artist, text or named tune with songs, A–Z: the
-// /people, /artists, /texts and /tunes index pages.
+// Every songwriter, recording artist, text, named tune or book with songs,
+// A–Z: the /people, /artists, /texts, /tunes and /books index pages.
 export async function loadBrowseIndex(db: any, kind: BrowseIndexKind): Promise<BrowseChip[]> {
-  const chips = kind === "text" ? await textChips(db) : kind === "tune" ? await tuneChips(db) : kind === "person"
+  const chips = kind === "text" ? await textChips(db) : kind === "tune" ? await tuneChips(db) : kind === "book" ? await bookChips(db) : kind === "person"
     ? writerChips(await fetchAllRows<PersonRow>((f, t) => db.from("people").select("name, slug, song_composers(count), song_lyricists(count)").order("id").range(f, t)))
     : artistChips(await fetchAllRows<ArtistRow>((f, t) => db.from("artists").select(ARTIST_COLUMNS).order("id").range(f, t)));
   return chips.sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
@@ -242,16 +274,17 @@ export function sortBrowseHub(hub: BrowseHub, order: BrowseHubOrder): BrowseHub 
     traditional: az(hub.traditional),
     texts: az(hub.texts),
     tunes: az(hub.tunes),
+    books: az(hub.books),
   };
 }
 
 // Every browse page with songs, for the sitemap: every tag, writer, artist,
-// show, tune, text, book of scripture and culture's traditional songs.
+// show, tune, text, songbook, book of scripture and culture's traditional songs.
 export async function loadBrowsePaths(db: any): Promise<string[]> {
   const withSongs = (table: "tunes" | "texts") =>
     fetchAllRows<{ slug: string | null; songs: { count: number }[] }>((f, t) =>
       db.from(table).select("slug, songs(count)").order("id").range(f, t));
-  const [hub, writers, artists, tags, { data: counts }, tunes, texts] = await Promise.all([
+  const [hub, writers, artists, tags, { data: counts }, tunes, texts, books] = await Promise.all([
     loadBrowseHub(db),
     loadBrowseIndex(db, "person"),
     loadBrowseIndex(db, "artist"),
@@ -259,6 +292,7 @@ export async function loadBrowsePaths(db: any): Promise<string[]> {
     db.rpc("tag_song_counts"),
     withSongs("tunes"),
     withSongs("texts"),
+    loadBrowseIndex(db, "book"),
   ]);
   const tagged = new Set(((counts ?? []) as { tag_id: string; songs: number }[]).filter((c) => c.songs > 0).map((c) => c.tag_id));
   const linked = (rows: { slug: string | null; songs: { count: number }[] }[], kind: "tune" | "text") =>
@@ -273,5 +307,6 @@ export async function loadBrowsePaths(db: any): Promise<string[]> {
     ...(await loadPrayerIndex(db)).flatMap((t) => t.groups.flatMap((g) => [g.chip.href, ...g.prayers.map((p) => p.href)])),
     ...linked(tunes, "tune"),
     ...linked(texts, "text"),
+    ...books.map((c) => c.href),
   ])];
 }

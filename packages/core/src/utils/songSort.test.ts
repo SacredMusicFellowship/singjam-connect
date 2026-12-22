@@ -10,6 +10,9 @@ describe("songSortOptions", () => {
     ]);
     expect(SONG_SORT_LABEL.popularity).toBe("Most known");
   });
+  it("labels a songbook's own order", () => {
+    expect(songSortOptions(["book_order"])).toEqual([{ value: "book_order", label: "Book order" }]);
+  });
 });
 
 describe("keepSettingsTogether", () => {

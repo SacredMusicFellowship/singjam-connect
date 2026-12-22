@@ -2,8 +2,9 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { browsePath, groupWordsOnlyTexts, KIND_LABEL, traditionalCultureChips, wordsTabs, type BrowseKind } from "@singjam/core";
-import { loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, type LinkedTag } from "@/lib/browse";
+import { loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, loadBookRefs, type LinkedTag } from "@/lib/browse";
 import BrowseSongList from "@/components/browse/BrowseSongList";
+import SongbookRefs from "@/components/SongbookRefs";
 import CreditLinks from "@/components/CreditLinks";
 import EditCatalogLink from "@/components/browse/EditCatalogLink";
 import TextWords from "@/components/texts/TextWords";
@@ -29,9 +30,11 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
   const entity = await loadBrowseEntity(kind, decoded, traditional);
   if (!entity) notFound();
   if (entity.slug && entity.slug !== decoded) redirect(browsePath(kind, entity.slug, { traditional }));
-  const [{ songs, members }, related] = await Promise.all([
+  const bookRefId = entity.text?.id ?? entity.tune?.id;
+  const [{ songs, members }, related, bookRefs] = await Promise.all([
     loadBrowseSongs(entity.songIds),
     loadBrowseRelated(entity.songIds, { kind, slug: decoded }),
+    bookRefId ? loadBookRefs(entity.text ? "text" : "tune", bookRefId) : Promise.resolve([]),
   ]);
   // A songwriter's text sung to several melodies counts once, as it shows (groupWordsOnlyTexts).
   const merged = songs.length - groupWordsOnlyTexts(songs, entity.wordsOnly).length;
@@ -64,6 +67,8 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
             ))}
           </div>
         )}
+
+        {bookRefs.length > 0 && <SongbookRefs refs={bookRefs} />}
         <p className="text-sm text-slate-500">
           {entity.traditionalOnly ? (
             <>

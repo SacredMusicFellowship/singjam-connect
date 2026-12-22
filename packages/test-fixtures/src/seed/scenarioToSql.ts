@@ -92,6 +92,7 @@ export function scenarioToSql(scenario: Scenario, anchor: Date = FIXED_NOW): See
     ),
     insert("public.tunes", scenario.tunes.map((t) => ({ id: t.id, name: t.name, slug: "x" }))),
     insert("public.tune_credits", scenario.tuneCredits.map((r) => ({ tune_id: r.tune_id, person_id: r.person_id, role: "composer" }))),
+    insert("public.collections", scenario.collections.map((c) => ({ id: c.id, name: c.name, slug: "x", kind: c.kind }))),
     insert(
       "public.songs",
       scenario.songs.map((s) => ({
@@ -112,6 +113,7 @@ export function scenarioToSql(scenario: Scenario, anchor: Date = FIXED_NOW): See
       "public.song_sources",
       scenario.songSources.map((r) => ({ song_id: r.song_id, corpus: r.corpus, book: r.book, chapter_start: r.chapter_start, verse_start: r.verse_start, relation: r.relation })),
     ),
+    insert("public.collection_entries", scenario.collectionEntries.map((r) => ({ collection_id: r.collection_id, song_id: r.song_id, number: r.number }))),
   ];
 
   const repertoire = insert(

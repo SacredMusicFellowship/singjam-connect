@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { enrichmentInProgress, songJsonLd, type SongMelodies } from "@singjam/core";
+import { enrichmentInProgress, songJsonLd, type SongMelodies, type CollectionRef } from "@singjam/core";
 import { supabaseAnon } from "@/lib/supabase/anon";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveSongId } from "@/lib/resolveSongId";
@@ -22,13 +22,14 @@ const loadSong = cache(async (slug: string): Promise<InitialSong | null> => {
   const supabase = supabaseAnon();
   const songId = await resolveSongId(supabase, slug).catch(() => null);
   if (!songId) return null;
-  const [{ data: song }, { count }, { data: melodies }] = await Promise.all([
+  const [{ data: song }, { count }, { data: melodies }, { data: bookRefs }] = await Promise.all([
     supabase.from("songs").select(SONG_SELECT).eq("id", songId).maybeSingle(),
     supabaseAdmin().from("user_songs").select("song_id", { count: "exact", head: true }).eq("song_id", songId),
     supabase.rpc("song_melodies", { p_song_id: songId }),
+    supabase.rpc("collection_entries_for", { p_song_id: songId }),
   ]);
   if (!song || enrichmentInProgress(song as any)) return null;
-  return { song, popularity: count ?? 0, melodies: (melodies as SongMelodies | null) ?? null };
+  return { song, popularity: count ?? 0, melodies: (melodies as SongMelodies | null) ?? null, bookRefs: (bookRefs as CollectionRef[] | null) ?? [] };
 });
 
 export async function generateMetadata({

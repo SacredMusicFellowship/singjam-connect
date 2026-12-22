@@ -130,6 +130,7 @@ describe("sortBrowseHub", () => {
     scripture: [], prayers: [],
     texts: [{ href: "/t/o", label: "Oseh Shalom", count: 4 }, { href: "/t/a", label: "Adon Olam", count: 2 }], textTotal: 2,
     tunes: [{ href: "/u/s", label: "Slane", count: 3 }, { href: "/u/a", label: "Ash Grove", count: 2 }], tuneTotal: 2,
+    books: [{ href: "/books/umh", label: "UMH", count: 6 }, { href: "/books/gtg", label: "GTG", count: 4 }], bookTotal: 2,
   };
   it("keeps the loaded most-songs order", () => {
     expect(sortBrowseHub(hub, "count")).toBe(hub);
@@ -143,6 +144,7 @@ describe("sortBrowseHub", () => {
     expect(az.traditional.map((c) => c.label)).toEqual(["Irish", "Scottish"]);
     expect(az.texts.map((c) => c.label)).toEqual(["Adon Olam", "Oseh Shalom"]);
     expect(az.tunes.map((c) => c.label)).toEqual(["Ash Grove", "Slane"]);
+    expect(az.books.map((c) => c.label)).toEqual(["GTG", "UMH"]);
   });
 });
 
@@ -193,6 +195,45 @@ describe("texts and tunes", () => {
   });
 });
 
+describe("books", () => {
+  const db = fakeDb({
+    collections: [
+      { id: "gtg", slug: "glory-to-god", name: "Glory to God", edition: null },
+      { id: "umh", slug: "the-united-methodist-hymnal", name: "The United Methodist Hymnal", edition: null },
+      { id: "barberpole", slug: "barberpole-cat-songbook-vol-i", name: "Barberpole Cat Songbook", edition: "Vol. I" },
+      { id: "empty", slug: "empty-book", name: "Empty Book", edition: null },
+    ],
+    collection_entries: [
+      // A hymn printed twice in the same book still counts once.
+      { collection_id: "gtg", song_id: "s1" },
+      { collection_id: "gtg", song_id: "s1" },
+      { collection_id: "gtg", song_id: "s2" },
+      { collection_id: "umh", song_id: "s3" },
+      { collection_id: "barberpole", song_id: "s4" },
+      // A text-only entry (no song matched yet) doesn't count.
+      { collection_id: "umh", song_id: null },
+    ],
+  }, {});
+
+  it("lists every book with a song A-Z, naming one by its edition, leaving out books with none", async () => {
+    expect(await loadBrowseIndex(db, "book")).toEqual([
+      { href: "/books/barberpole-cat-songbook-vol-i", label: "Barberpole Cat Songbook, Vol. I", count: 1 },
+      { href: "/books/glory-to-god", label: "Glory to God", count: 2 },
+      { href: "/books/the-united-methodist-hymnal", label: "The United Methodist Hymnal", count: 1 },
+    ]);
+  });
+
+  it("shows them on the hub, most songs first (ties A-Z), and counts them all", async () => {
+    const hub = await loadBrowseHub(db);
+    expect(hub.books).toEqual([
+      { href: "/books/glory-to-god", label: "Glory to God", count: 2 },
+      { href: "/books/barberpole-cat-songbook-vol-i", label: "Barberpole Cat Songbook, Vol. I", count: 1 },
+      { href: "/books/the-united-methodist-hymnal", label: "The United Methodist Hymnal", count: 1 },
+    ]);
+    expect(hub.bookTotal).toBe(3);
+  });
+});
+
 describe("loadScriptureIndex", () => {
   it("groups books by part of the Bible, with the chapters songs set, each song counted once", async () => {
     const db = fakeDb({
@@ -237,6 +278,11 @@ describe("loadBrowsePaths", () => {
       text_sources: [{ text_id: "ps23", book: "Psalms" }],
       songs: [{ id: "s1", text_id: "ps23" }],
       song_sources: [],
+      collections: [
+        { id: "gtg", slug: "glory-to-god", name: "Glory to God", edition: null },
+        { id: "empty", slug: "empty-book", name: "Empty Book", edition: null },
+      ],
+      collection_entries: [{ collection_id: "gtg", song_id: "s1" }],
     },
     {
       tag_song_counts: [{ tag_id: "folk", songs: 3 }, { tag_id: "dorian", songs: 1 }, { tag_id: "empty", songs: 0 }],
@@ -247,6 +293,7 @@ describe("loadBrowsePaths", () => {
   it("lists every browse page that has songs, of every kind", async () => {
     expect((await loadBrowsePaths(db)).sort()).toEqual([
       "/artists/the-weavers",
+      "/books/glory-to-god",
       "/cultures/irish/traditional",
       "/genres/folk",
       "/modes/dorian",

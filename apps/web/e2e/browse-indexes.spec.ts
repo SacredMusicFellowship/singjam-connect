@@ -3,6 +3,7 @@ import { openPage } from "./support/signIn";
 
 const text = scenario.texts[0];
 const tune = scenario.tunes.find((t) => t.name)!;
+const book = scenario.collections[0];
 
 test("a visitor finds a text from the browse page, and every setting of it", async ({ page }) => {
   await openPage(page, "/browse");
@@ -19,6 +20,22 @@ test("a visitor finds a tune by name from the browse page", async ({ page }) => 
   await expect(page).toHaveURL(/\/tunes$/);
   await page.getByRole("link", { name: new RegExp(`^${tune.name} \\d+$`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: tune.name! })).toBeVisible();
+});
+
+test("a visitor finds a songbook from the browse page, and sees its songs in book order", async ({ page }) => {
+  await openPage(page, "/browse");
+  await page.getByRole("link", { name: /^See all \d+ songbooks?$/ }).click();
+  await expect(page).toHaveURL(/\/books$/);
+  await page.getByRole("link", { name: new RegExp(`^${book.name} \\d+$`) }).click();
+  await expect(page).toHaveURL(/\/books\//);
+  await expect(page.getByRole("heading", { level: 1, name: book.name })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(`${refs.hymnSettings.length} songs`);
+  // Both settings share a title, so book order (#1 before #2) shows in which tune comes first.
+  const mainText = await page.locator("main").innerText();
+  expect(mainText.indexOf("Fernhollow")).toBeLessThan(mainText.indexOf("Carrow Green"));
+  await expect(page.getByRole("button", { name: "Book order" })).toBeVisible();
+  // Too few songs here to need a search box (BrowseSongList's SEARCH_THRESHOLD).
+  await expect(page.getByRole("searchbox", { name: "Search these songs" })).toHaveCount(0);
 });
 
 // The seeded hymn paraphrases Psalm 139. The scripture pages are cached for an hour, so a source

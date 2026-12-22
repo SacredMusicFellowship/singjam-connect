@@ -35,6 +35,7 @@ export * from './utils/verseCandidates';
 export * from './utils/nli';
 export * from './utils/songTitleCase';
 export * from './utils/songMelodies';
+export * from './utils/songbooks';
 export * from './utils/sameSong';
 export * from './utils/artistName';
 export * from './utils/songMissingFields';
