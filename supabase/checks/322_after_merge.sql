@@ -6,8 +6,11 @@
 -- Pass/fail:
 --   index         every *mismatch* and *missing* row is 0, and index rows = songs
 --                 (day 1 and day 7)
---   browse_songs  mean_ms under 50 (pg_stat_statements has no median; the mean sits
---                 above it for timings like these, so a mean under 50 passes)
+--   browse_songs  (total_ms now - day 0) / (calls now - day 0) under 50 ms. The
+--                 statistics run from their last reset (months back), so the mean_ms row
+--                 still holds the old code's calls; only the change since day 0 measures
+--                 the new code. pg_stat_statements has no median; the mean sits above it
+--                 for timings like these, so a mean under 50 passes
 --   temp          (db temp_bytes on day 7 - day 0) / 7 is under 1 GB a day. If
 --                 stats_reset changed between the runs, the counters restarted: use
 --                 day 7's value / days since stats_reset instead
@@ -38,19 +41,23 @@ fns(fn) as (values ('browse_songs'), ('suggest_songs_for_user'), ('browse_relate
 stmts as (
   select f.fn,
          sum(s.calls) as calls,
+         sum(s.total_exec_time) as total_ms,
          sum(s.total_exec_time) / nullif(sum(s.calls), 0) as mean_ms,
          max(s.max_exec_time) as max_ms,
          sum(s.temp_blks_written) * 8192 / 1048576.0 as temp_mb
   from fns f
   left join extensions.pg_stat_statements s
     on s.dbid = (select oid from pg_database where datname = current_database())
-   and s.query ~* ('\m' || f.fn || '\s*\(') and s.query !~* (f.fn || '_v[0-9]')
+   -- PostgREST quotes the name ("public"."browse_songs"(...)), so allow a closing quote
+   and s.query ~* ('\m' || f.fn || '"?\s*\(') and s.query !~* (f.fn || '_v[0-9]')
+   and s.query !~* '^\s*(create|drop|alter)\s'
   group by f.fn
 ),
 calls as (
   select fn || ' calls' as label, coalesce(calls, 0)::numeric as value, null::text as note from stmts
-  union all select fn || ' mean_ms', round(mean_ms::numeric, 1),
-    case when fn = 'browse_songs' then 'target under 50' end from stmts
+  union all select fn || ' total_ms', round(coalesce(total_ms, 0)::numeric, 1),
+    case when fn = 'browse_songs' then '(total_ms - day 0) / (calls - day 0): under 50' end from stmts
+  union all select fn || ' mean_ms', round(mean_ms::numeric, 1), 'since the statistics were reset' from stmts
   union all select fn || ' max_ms', round(max_ms::numeric, 1), null from stmts
   union all select fn || ' temp_mb', round(temp_mb::numeric, 1), null from stmts
 ),
