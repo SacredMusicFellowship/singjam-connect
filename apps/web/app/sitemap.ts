@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadBlogPosts } from "@/lib/blog";
 import { SITE_URL } from "@/lib/stripe";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const PAGES = ["/", "/search", "/jams", "/browse", "/people", "/artists", "/texts", "/tunes", "/scripture", "/about", "/assistants", "/terms", "/privacy"];
 

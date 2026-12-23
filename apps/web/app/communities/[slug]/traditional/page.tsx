@@ -1,7 +1,7 @@
 import BrowsePage, { browseMetadata } from "@/components/browse/BrowsePage";
 
 // Just the page's traditional songs, its own path so it stays cached like the page.
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];
