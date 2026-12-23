@@ -21,9 +21,18 @@ beforeAll(async () => {
   asService = serviceClient();
 });
 
-// Tests that change a member's profile or settings use members of this file's own: other
-// test files run at the same time and rely on the scenario's members staying as they are.
+// Tests that change a member's profile, settings or repertoire use members and songs of
+// this file's own: other test files run at the same time and rely on the scenario's
+// members and songs staying as they are.
 const throwaways: string[] = [];
+const throwawaySongs: string[] = [];
+async function throwawaySong() {
+  const id = randomUUID();
+  const { error } = await asService.from("songs").insert({ id, title: "Matches Test Song", slug: `matches-test-${id}` });
+  if (error) throw error;
+  throwawaySongs.push(id);
+  return id;
+}
 async function throwawayMember() {
   const email = `rls-${randomUUID().slice(0, 8)}@example.test`;
   const { data, error } = await asService.auth.admin.createUser({ email, password: E2E_PASSWORD, email_confirm: true });
@@ -34,6 +43,7 @@ async function throwawayMember() {
 
 afterAll(async () => {
   for (const id of throwaways) await asService.auth.admin.deleteUser(id);
+  if (throwawaySongs.length) await asService.from("songs").delete().in("id", throwawaySongs);
 });
 
 async function jamName(id: string) {
@@ -183,8 +193,7 @@ describe("match_jammers: a member gets only their own matches", () => {
   });
 
   it("leaves out an account the server hid from matches, which still sees its own", async () => {
-    const [seeker, hiddenOne] = await Promise.all([throwawayMember(), throwawayMember()]);
-    const shared = scenario.songs[0].id;
+    const [seeker, hiddenOne, shared] = await Promise.all([throwawayMember(), throwawayMember(), throwawaySong()]);
     const { error } = await asService.from("user_songs").insert([
       { user_id: seeker.id, song_id: shared, confidence: "lead" },
       { user_id: hiddenOne.id, song_id: shared, confidence: "lead" },
