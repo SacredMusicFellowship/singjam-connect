@@ -16,3 +16,361 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# Security-scanner probes get a static 404 here, so they never run a function (ENG-284).
+# An exact list: never add /.well-known/ (OAuth discovery and traffic-advice live there).
+# apps/web/netlifyRedirects.test.ts lists the paths that must keep working.
+
+[[redirects]]
+  from   = "/.env"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.local"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.production"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.development"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.example"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.bak"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.backup"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.save"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.env.old"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.git"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.git/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.svn/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.hg/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.DS_Store"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.htaccess"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.htpasswd"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.aws/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.ssh/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.docker/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.vscode/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.idea/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/.vite/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/config.json"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/config.js"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/config.yml"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/config.yaml"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/env.js"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/env.json"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/api/env"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/api/.env"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/api/config"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/backend/.env"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/app/.env"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/server/.env"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/docker-compose.yml"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/package.json"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/package-lock.json"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/composer.json"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/web.config"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/wp-admin"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/wp-admin/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/wp-login.php"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/wp-content/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/wp-includes/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/wp-config.php"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/xmlrpc.php"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/phpinfo.php"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/info.php"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/server-status"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/actuator/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/vendor/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/cgi-bin/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/telescope/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/_profiler/*"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/backup.zip"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/backup.sql"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/dump.sql"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/database.sql"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true
+
+[[redirects]]
+  from   = "/db.sql"
+  to     = "/not-found.txt"
+  status = 404
+  force  = true

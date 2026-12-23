@@ -53,14 +53,21 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // The leading $ excludes the home page: it serves identical anonymous
-  // HTML from the CDN cache, and routing it through middleware forces an
-  // edge-function cold start (~2s) in front of an otherwise-cached response.
-  // Session cookie refresh for signed-in visitors happens client-side there.
-  // api/ is excluded because route handlers authenticate themselves via
-  // getUser(), which refreshes an expired session and, unlike server
-  // components, can persist the refreshed cookies on the response.
+  // Only pages that need the session on the server: the sign-in-only areas, and
+  // pages that read the signed-in user while rendering. A server component can't
+  // save a refreshed session cookie, so without the middleware an expired token
+  // is swapped on the server, never saved, and the visitor is signed out.
+  // Everywhere else the browser's Supabase client refreshes the cookie itself.
+  // scripts/check-repo-rules.mjs fails when a page reads the session outside this list.
   matcher: [
-    "/((?!$|api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ttf)$).*)",
+    "/admin/:path*",
+    "/profile/:path*",
+    "/account/:path*",
+    "/notifications/:path*",
+    "/u/:path*",
+    "/oauth/:path*",
+    "/song-editor/:path*",
+    "/jam/:path*",
+    "/set/:path*",
   ],
 };

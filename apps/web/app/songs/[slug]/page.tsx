@@ -9,7 +9,7 @@ import SongPageContent, { type InitialSong } from "@/components/SongPageContent"
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/stripe";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 // Pre-builds only the most recently touched songs — the ones a catalogue
 // batch or a crawl burst hits first and hardest (ENG-282) — rather than the
@@ -30,7 +30,7 @@ export async function generateStaticParams() {
 }
 
 // The public part of the page, in the served HTML for crawlers that don't run
-// JavaScript. A song still filling itself in is left to the browser, so an hour
+// JavaScript. A song still filling itself in is left to the browser, so a day
 // of cache never holds its half-finished state.
 const loadSong = cache(async (slug: string): Promise<InitialSong | null> => {
   const supabase = supabaseAnon();

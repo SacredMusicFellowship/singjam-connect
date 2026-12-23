@@ -21,7 +21,7 @@ test("a visitor finds a tune by name from the browse page", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name: tune.name! })).toBeVisible();
 });
 
-// The seeded hymn paraphrases Psalm 139. The scripture pages are cached for an hour, so a source
+// The seeded hymn paraphrases Psalm 139. The scripture pages are cached for a day, so a source
 // added during the test wouldn't show on them yet.
 test("a visitor opens a chapter of scripture and sees the song that sets it", async ({ page }) => {
   await openPage(page, "/scripture");
