@@ -11,6 +11,7 @@ These rules are the one development process for everyone working in this repo, p
 - Show a short plan for anything bigger than a fast-lane change (see Merging), and wait for an OK before starting
 - **Stay in scope.** Don't make changes the task didn't ask for. If you notice something else that needs fixing, say so and suggest a follow-up task
 - **Never merge a PR.** Open it, keep it green and leave the merge to a person
+- **A code review lists every finding**, minor and pre-existing ones included, each with its severity, not only the important ones
 - Every piece of work has a task in the SMF Engineering project in Asana. Read [docs/ASANA.md](docs/ASANA.md) before creating or changing a task
 - **Think about security at every step.** Nothing internal goes in anything public (commits, PRs, issues, code, screenshots): no Asana links or long ids (refer to a task by its Task ID, such as `ENG-107`; the engineering lead gives out access), and roles rather than people's names. The Security check enforces what it can (see Automated checks)
 
@@ -21,7 +22,9 @@ These rules are the one development process for everyone working in this repo, p
 - Branch names should follow the pattern: `type/short-description` (e.g. `feat/jam-invite`, `fix/auth-redirect`, `chore/update-deps`)
 - Open a pull request to merge into `main`
 - **Larger efforts use a feature branch.** Create `feat/<effort>` from `main`. Each task or bug gets its own branch off the feature branch and its own PR back into it. Keep a tracking PR open from the feature branch into `main`, and update its description as each task PR merges
-- **Stacked PRs** (a PR based on another PR's branch) are merged with "Create a merge commit", never squash. Squashing makes the PRs stacked on top show the same changes again and causes conflicts
+- **Stacked PRs** (a PR based on another PR's branch) are merged into each other with "Create a merge commit", never squash. Squashing makes the PRs stacked on top show the same changes again and causes conflicts
+- **The bottom PR of a stack goes into `main` with "Squash and merge"**, once its required checks pass, so the whole stack lands on `main` as one commit
+- GitHub won't merge a stacked PR on its own: merging one from the top merges every open PR below it at the same moment, `main` included. Merge a stack from the top down by running `git merge --no-ff` of each branch into the branch below it and pushing. GitHub then marks each PR merged
 
 ## Commit Messages
 
@@ -34,6 +37,7 @@ Use a hybrid of conventional and descriptive style:
 ## Code Style
 
 - Use **server components** by default; only use `"use client"` when interactivity is required
+- **When a page becomes static, check the header rules in `apps/web/next.config.js`.** A leftover `private, no-store` rule stops Netlify's CDN storing the page, so every visit still runs a function. `apps/web/nextConfigHeaders.test.ts` lists which paths keep `no-store`
 - Use **Tailwind CSS** for all styling — no inline styles
 - Third-party UI libraries, and any other new dependency, require explicit approval before being added — propose in a PR description or issue first
 - Keep solutions simple — do not add features, abstractions, or refactors beyond what was asked
@@ -157,7 +161,7 @@ Anything else, including a small bug fix, follows the full process. If a fast-la
 3. Run the unit tests for what you touched and confirm `npm run build` passes
 4. Open the PR against the branch below it, add the `no-e2e` label, assign the person who asked for the change and request their review. Move the task to In Review
 5. Description: **What changed** (with the Asana Task ID, never a link), **Why**, **Verification steps**, **Build check**, and **Screenshots** for visible changes
-6. To ship the batch, a person merges the stack from the top down with "Create a merge commit", then merges the bottom PR into `main` once its required checks pass. That last merge is the batch's one production deploy
+6. To ship the batch, a person merges the stack from the top down with "Create a merge commit", then merges the bottom PR into `main` with "Squash and merge" once its required checks pass. That last merge is the batch's one production deploy
 7. After the deploy, check that it succeeded and each fix is live, then comment on and close each Asana task
 
 ## Pull Requests
