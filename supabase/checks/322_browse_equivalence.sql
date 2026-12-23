@@ -4,7 +4,12 @@
 -- same calls, row for row and in order, and returns one row per call. Every diff_rows
 -- must be 0. Its only output is labels and counts: no member data.
 --
--- The functions it creates are in pg_temp, so they vanish when the session ends.
+-- The functions it creates are in pg_temp, so they vanish when the session ends. The
+-- member it acts as is set for its own transaction only, so an error or a timeout can't
+-- leave the session acting as that member. It takes about 30 s on the production copy;
+-- the SQL editor's 2-minute limit is raised for this session and put back at the end.
+
+set statement_timeout = '10min';
 
 create or replace function pg_temp.eq(p_label text, p_old text, p_new text, p_args text)
 returns table(label text, old_rows bigint, new_rows bigint, diff_rows bigint)
@@ -25,7 +30,7 @@ end $$;
 
 create or replace function pg_temp.as_member(p_user uuid) returns void language sql as $$
   select set_config('request.jwt.claims',
-    coalesce(json_build_object('sub', p_user, 'role', 'authenticated')::text, ''), false);
+    coalesce(json_build_object('sub', p_user, 'role', 'authenticated')::text, ''), true);
 $$;
 
 create or replace function pg_temp.run()
@@ -128,3 +133,5 @@ begin
 end $$;
 
 select * from pg_temp.run();
+
+reset statement_timeout;
