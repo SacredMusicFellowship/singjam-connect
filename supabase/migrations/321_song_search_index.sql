@@ -19,9 +19,14 @@
 --      set local singjam.catalogue_index_deferred = on;
 --    as long as it ends with the call above. On user_songs a lighter trigger recounts
 --    popularity for the songs a statement touched.
+-- 5. Every rebuild and recount first takes a lock per song (lock_song_search_rows), held
+--    until its transaction ends. Two transactions changing the same song then take turns,
+--    and the second reads the first's committed change instead of overwriting it with an
+--    older count.
 --
 -- Undo: a migration that drops the triggers, their functions, mark_catalogue_changed,
--- refresh_song_search_index, catalogue_changes and song_search_index.
+-- refresh_song_search_index, lock_song_search_rows, catalogue_changes and
+-- song_search_index.
 
 create table public.song_search_index (
   song_id      uuid primary key references public.songs(id) on delete cascade,
@@ -79,6 +84,29 @@ grant select on public.catalogue_changes to authenticated;
 grant select, insert, update, delete on public.catalogue_changes to service_role;
 select public.block_connector_writes('public.catalogue_changes');
 
+-- Takes, until the transaction ends, the lock on each of these songs' index rows (null or
+-- many songs: one lock on the whole index). Every rebuild and popularity recount takes it
+-- before reading, so concurrent writers to one song wait for each other and the second
+-- recomputes from the first's committed data. Per-song locks are taken in a fixed order,
+-- under a shared lock on the whole index that a full rebuild takes exclusively.
+create or replace function public.lock_song_search_rows(p_song_ids uuid[])
+returns void
+language plpgsql
+set search_path to 'public'
+as $$
+begin
+  if p_song_ids is null or cardinality(p_song_ids) > 200 then
+    perform pg_advisory_xact_lock(321, 0);
+  else
+    perform pg_advisory_xact_lock_shared(321, 0);
+    perform pg_advisory_xact_lock(321, k)
+    from (select distinct hashtext(id::text) as k from unnest(p_song_ids) id where id is not null order by 1) x;
+  end if;
+end;
+$$;
+
+revoke execute on function public.lock_song_search_rows(uuid[]) from public, anon, authenticated;
+
 -- Rebuilds the index rows for these songs (null = every song), from the same helpers
 -- browse_songs uses, so the index can't disagree with them. Removes rows of songs that
 -- no longer exist. Internal: called by mark_catalogue_changed and the triggers.
@@ -95,6 +123,8 @@ begin
   if p_song_ids is not null and cardinality(p_song_ids) = 0 then
     return 0;
   end if;
+
+  perform public.lock_song_search_rows(p_song_ids);
 
   delete from public.song_search_index i
   where (p_song_ids is null or i.song_id = any(p_song_ids))
@@ -212,7 +242,7 @@ grant execute on function public.mark_catalogue_changed(uuid[], text) to service
 
 -- After each statement on a catalogue table: which songs it touched, from its old and new
 -- rows. TG_ARGV[0] is the column that names them, TG_ARGV[1] what that column points at
--- (song, tune, text, person, artist, production, or all for the tag tables).
+-- (song, tune, text, person, artist, production, tag or tag_relation).
 create or replace function public.catalogue_rows_changed()
 returns trigger
 language plpgsql
@@ -229,18 +259,34 @@ begin
     return null;
   end if;
 
-  if kind = 'all' then
-    perform public.refresh_song_search_index(null);
-    insert into public.catalogue_changes (song_ids, source) values (null, TG_TABLE_NAME);
-    return null;
+  if kind = 'tag' then
+    -- Only a tag's name and type reach the index (the tag arrays), and only through songs
+    -- that carry it directly. A deleted tag's links cascade and their own triggers run.
+    keys := array(select n.id from new_rows n join old_rows o on o.id = n.id
+                  where (n.name, n.type) is distinct from (o.name, o.type));
+  elsif kind = 'tag_relation' then
+    -- A parent link changes tag_ids for songs carrying the child tag or anything below it.
+    if TG_OP in ('INSERT', 'UPDATE') then
+      keys := keys || array(select (to_jsonb(n) ->> col)::uuid from new_rows n where to_jsonb(n) ->> 'kind' = 'parent');
+    end if;
+    if TG_OP in ('UPDATE', 'DELETE') then
+      keys := keys || array(select (to_jsonb(o) ->> col)::uuid from old_rows o where to_jsonb(o) ->> 'kind' = 'parent');
+    end if;
+    with recursive below(tag_id) as (
+      select unnest(keys)
+      union
+      select r.tag_id from public.tag_relations r join below b on r.related_tag_id = b.tag_id and r.kind = 'parent'
+    )
+    select array_agg(tag_id) into keys from below;
+  else
+    if TG_OP in ('INSERT', 'UPDATE') then
+      keys := keys || array(select (to_jsonb(n) ->> col)::uuid from new_rows n);
+    end if;
+    if TG_OP in ('UPDATE', 'DELETE') then
+      keys := keys || array(select (to_jsonb(o) ->> col)::uuid from old_rows o);
+    end if;
   end if;
-
-  if TG_OP in ('INSERT', 'UPDATE') then
-    keys := keys || array(select (to_jsonb(n) ->> col)::uuid from new_rows n);
-  end if;
-  if TG_OP in ('UPDATE', 'DELETE') then
-    keys := keys || array(select (to_jsonb(o) ->> col)::uuid from old_rows o);
-  end if;
+  keys := coalesce(keys, '{}');
 
   songs := case kind
     when 'song'       then array(select distinct k from unnest(keys) k where k is not null)
@@ -250,6 +296,10 @@ begin
                                  union select song_id from public.song_lyricists where person_id = any(keys))
     when 'artist'     then array(select distinct song_id from public.song_recording_artists where artist_id = any(keys))
     when 'production' then array(select distinct song_id from public.song_productions where production_id = any(keys))
+    when 'tag'        then array(select distinct song_id from public.song_tags where tag_id = any(keys))
+    when 'tag_relation' then array(select song_id from public.song_tags where tag_id = any(keys)
+                                   union select s.id from public.songs s join public.tune_tags tt on tt.tune_id = s.tune_id where tt.tag_id = any(keys)
+                                   union select s.id from public.songs s join public.text_tags xt on xt.text_id = s.text_id where xt.tag_id = any(keys))
   end;
 
   if cardinality(songs) > 0 then
@@ -286,14 +336,15 @@ begin
       ('people',                 'id',            'person'),
       ('artists',                'id',            'artist'),
       ('productions',            'id',            'production'),
-      ('tags',                   'id',            'all'),
-      ('tag_relations',          'tag_id',        'all')
+      ('tags',                   'id',            'tag'),
+      ('tag_relations',          'tag_id',        'tag_relation')
     ) v(tbl, col, kind)
   loop
     foreach ev in array array['insert', 'update', 'delete'] loop
       -- A new tag, person, artist, show, tune or text is on no song yet: its links' own
-      -- triggers rebuild the songs once they're added.
+      -- triggers rebuild the songs once they're added. A deleted tag's links cascade.
       continue when ev = 'insert' and t.tbl in ('tags', 'people', 'artists', 'productions', 'tunes', 'texts');
+      continue when ev = 'delete' and t.tbl = 'tags';
       execute format(
         'create trigger %I after %s on public.%I referencing %s for each statement execute function public.catalogue_rows_changed(%L, %L)',
         t.tbl || '_search_index_' || ev, ev, t.tbl,
@@ -322,6 +373,8 @@ begin
   if TG_OP in ('UPDATE', 'DELETE') then
     songs := songs || array(select o.song_id from old_rows o);
   end if;
+  songs := array(select distinct x from unnest(songs) x);
+  perform public.lock_song_search_rows(songs);
   update public.song_search_index i
   set popularity = (select count(*) from public.user_songs us where us.song_id = i.song_id)
   where i.song_id = any(songs);

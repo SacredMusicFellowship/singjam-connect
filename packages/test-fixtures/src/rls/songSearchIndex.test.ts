@@ -86,17 +86,17 @@ beforeAll(() => {
 
 // Other RLS files run at the same time and rely on the scenario's members staying as they
 // are, so repertoire changes use a member of this file's own.
-let throwawayId: string | undefined;
-async function throwawayMember() {
-  const email = `index-member-${run}@example.test`;
+const throwaways: string[] = [];
+async function throwawayMember(name: string) {
+  const email = `index-${name}-${run}@example.test`;
   const { data, error } = await db.auth.admin.createUser({ email, password: E2E_PASSWORD, email_confirm: true });
   expect(error).toBeNull();
-  throwawayId = data.user!.id;
-  return { id: throwawayId, client: await signedInClient(email) };
+  throwaways.push(data.user!.id);
+  return { id: data.user!.id, client: await signedInClient(email) };
 }
 
 afterAll(async () => {
-  if (throwawayId) await db.auth.admin.deleteUser(throwawayId);
+  for (const id of throwaways) await db.auth.admin.deleteUser(id);
   if (added.length) await db.from("songs").delete().in("id", added);
   await db.from("artists").delete().like("name", `%${run}%`);
   await db.from("people").delete().like("name", `%${run}%`);
@@ -273,7 +273,7 @@ describe("catalogue changes are recorded on every write path", () => {
 
   it("a member adding or removing a song changes its popularity", async () => {
     const id = await addSong(`Index Song ${run} F`);
-    const { id: memberId, client: asMember } = await throwawayMember();
+    const { id: memberId, client: asMember } = await throwawayMember("a");
     expect(
       (
         await asMember
@@ -296,6 +296,17 @@ describe("catalogue changes are recorded on every write path", () => {
       ).error,
     ).toBeNull();
     expect((await indexRow(id))!.popularity).toBe(0);
+  });
+  it("two members adding the same song at once both count", async () => {
+    const id = await addSong(`Index Song ${run} G`);
+    const members = await Promise.all(["b", "c", "d", "e"].map((n) => throwawayMember(n)));
+    const results = await Promise.all(
+      members.map(({ id: userId, client }) =>
+        client.from("user_songs").insert({ user_id: userId, song_id: id, confidence: "lead" }),
+      ),
+    );
+    for (const r of results) expect(r.error).toBeNull();
+    expect((await indexRow(id))!.popularity).toBe(4);
   });
 });
 
