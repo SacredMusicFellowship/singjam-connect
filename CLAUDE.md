@@ -112,6 +112,7 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 - See [TESTING.md](TESTING.md). Run `npm run e2e:setup` once; everything runs against a local Supabase and fake data
 - **Fake data only.** Tests, seeds and screenshots use `packages/test-fixtures`. Never use real members, production data or real service keys in a test, fixture or PR
 - A new or changed user-facing flow gets a Playwright spec in `apps/web/e2e/`. Specs that change data use the `freshMember` fixture (or their own jam/event) so browsers can run in parallel
+- RLS tests (`packages/test-fixtures/src/rls/`) run their files in parallel against one database, so a test never changes the scenario's members or seeded rows, even briefly. One that needs to change a role, a profile or other shared data creates its own throwaway member or rows and deletes them afterwards
 - A new outside service needs an MSW handler in `packages/test-fixtures/src/msw`. Unmocked outside requests fail the tests
 - A new main page goes in `apps/web/e2e/support/screens.ts` so it gets page, accessibility and screenshot coverage. Don't add entries to `KNOWN_A11Y`
 - After changing a fixture factory or the scenario, run `npm run seed:write -w @singjam/test-fixtures` and commit the regenerated seed
