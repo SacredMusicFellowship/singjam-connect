@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { E2E_PASSWORD } from "../constants";
 import { buildScenario } from "../scenario";
 import { anonClient, serviceClient, signedInClient } from "./localSupabase";
 
@@ -36,7 +37,19 @@ beforeAll(() => {
   db = serviceClient();
 });
 
+// Other RLS files run at the same time and rely on the scenario's members staying as they
+// are, so repertoire changes use a member of this file's own.
+let throwawayId: string | undefined;
+async function throwawayMember() {
+  const email = `browse-member-${run}@example.test`;
+  const { data, error } = await db.auth.admin.createUser({ email, password: E2E_PASSWORD, email_confirm: true });
+  expect(error).toBeNull();
+  throwawayId = data.user!.id;
+  return { id: throwawayId, client: await signedInClient(email) };
+}
+
 afterAll(async () => {
+  if (throwawayId) await db.auth.admin.deleteUser(throwawayId);
   if (added.length) await db.from("songs").delete().in("id", added);
   await db.from("people").delete().like("name", `%${run}%`);
 });
@@ -97,9 +110,9 @@ describe("browse_songs sees catalogue and repertoire changes at once", () => {
       (await rpc("browse_songs", { p_genres: ["Alternative Rock"], p_song_ids: [id], p_limit: 5 }))[0];
     expect((await find())?.popularity).toBe(0);
 
-    const asMember = await signedInClient(member.auth.email);
+    const { id: memberId, client: asMember } = await throwawayMember();
     expect(
-      (await asMember.from("user_songs").insert({ user_id: member.profile.id, song_id: id, confidence: "lead" })).error,
+      (await asMember.from("user_songs").insert({ user_id: memberId, song_id: id, confidence: "lead" })).error,
     ).toBeNull();
     expect((await find())?.popularity).toBe(1);
     const mine = await rpc("browse_songs", { p_repertoire: "mine", p_song_ids: [id] }, asMember);
