@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildScenario } from "../scenario";
 import { serviceClient } from "./localSupabase";
 
 let db: SupabaseClient;
@@ -12,12 +12,14 @@ beforeAll(async () => {
   const { data: tags, error } = await db.from("tags").select("id, name").in("name", ["Hicaz", "Rast", "Sofyan", "Maqam"]).in("type", ["mode", "rhythm"]);
   if (error) throw error;
   for (const t of tags!) tag[t.name] = t.id;
-  songId = buildScenario().refs.songs[0].id;
-  await db.from("song_tags").delete().eq("song_id", songId).in("tag_id", Object.values(tag));
+  // A song of this file's own: other test files run at the same time and read the seeded songs' tags.
+  songId = randomUUID();
+  const { error: songError } = await db.from("songs").insert({ id: songId, title: "Mode Tags Test", slug: `mode-tags-test-${songId}` });
+  if (songError) throw songError;
 });
 
 afterAll(async () => {
-  await db.from("song_tags").delete().eq("song_id", songId).in("tag_id", Object.values(tag));
+  await db.from("songs").delete().eq("id", songId);
 });
 
 describe("song_tags: one maqam and one usul per song (migration 272)", () => {

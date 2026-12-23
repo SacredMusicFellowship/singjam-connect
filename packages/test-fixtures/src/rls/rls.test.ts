@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { E2E_PASSWORD } from "../constants";
 import { buildScenario } from "../scenario";
 import { anonClient, serviceClient, signedInClient } from "./localSupabase";
 
@@ -17,6 +19,21 @@ beforeAll(async () => {
     [host, member, newcomer].map((m) => signedInClient(m.auth.email)),
   );
   asService = serviceClient();
+});
+
+// Tests that change a member's profile or settings use members of this file's own: other
+// test files run at the same time and rely on the scenario's members staying as they are.
+const throwaways: string[] = [];
+async function throwawayMember() {
+  const email = `rls-${randomUUID().slice(0, 8)}@example.test`;
+  const { data, error } = await asService.auth.admin.createUser({ email, password: E2E_PASSWORD, email_confirm: true });
+  if (error) throw error;
+  throwaways.push(data.user.id);
+  return { id: data.user.id, client: await signedInClient(email) };
+}
+
+afterAll(async () => {
+  for (const id of throwaways) await asService.auth.admin.deleteUser(id);
 });
 
 async function jamName(id: string) {
@@ -166,18 +183,19 @@ describe("match_jammers: a member gets only their own matches", () => {
   });
 
   it("leaves out an account the server hid from matches, which still sees its own", async () => {
-    const { data: before } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 30 });
-    const hidden = (before as { user_id: string }[])[0].user_id;
-    await asService.from("profiles").update({ hidden_from_matches: true }).eq("id", hidden);
-    try {
-      const { data: after } = await asMember.rpc("match_jammers", { for_user_id: member.profile.id, limit_n: 30 });
-      expect((after as { user_id: string }[]).map((m) => m.user_id)).not.toContain(hidden);
-      const asHidden = await signedInClient(Object.values(refs.members).find((m) => m.profile.id === hidden)!.auth.email);
-      const { data: own } = await asHidden.rpc("match_jammers", { for_user_id: hidden, limit_n: 30 });
-      expect((own as { user_id: string }[]).map((m) => m.user_id)).toContain(member.profile.id);
-    } finally {
-      await asService.from("profiles").update({ hidden_from_matches: false }).eq("id", hidden);
-    }
+    const [seeker, hiddenOne] = await Promise.all([throwawayMember(), throwawayMember()]);
+    const shared = scenario.songs[0].id;
+    const { error } = await asService.from("user_songs").insert([
+      { user_id: seeker.id, song_id: shared, confidence: "lead" },
+      { user_id: hiddenOne.id, song_id: shared, confidence: "lead" },
+    ]);
+    expect(error).toBeNull();
+    const matches = async (who: { id: string; client: SupabaseClient }) =>
+      ((await who.client.rpc("match_jammers", { for_user_id: who.id, limit_n: 200 })).data as { user_id: string }[]).map((m) => m.user_id);
+    expect(await matches(seeker)).toContain(hiddenOne.id);
+    await asService.from("profiles").update({ hidden_from_matches: true }).eq("id", hiddenOne.id);
+    expect(await matches(seeker)).not.toContain(hiddenOne.id);
+    expect(await matches(hiddenOne)).toContain(seeker.id);
   });
 });
 
@@ -186,15 +204,15 @@ describe("notification_preferences: a member sees and changes only their own swi
     client.from("notification_preferences").select("user_id, jams_email").eq("user_id", userId);
 
   it("lets a member save their own switches and hides them from everyone else", async () => {
-    const saved = await asMember
+    const own = await throwawayMember();
+    const saved = await own.client
       .from("notification_preferences")
-      .upsert({ user_id: member.profile.id, jams_email: false }, { onConflict: "user_id" })
+      .upsert({ user_id: own.id, jams_email: false }, { onConflict: "user_id" })
       .select("user_id");
     expect(saved.error).toBeNull();
-    expect((await prefs(asMember, member.profile.id)).data).toEqual([{ user_id: member.profile.id, jams_email: false }]);
-    expect((await prefs(asHost, member.profile.id)).data).toEqual([]);
-    expect((await prefs(anonClient(), member.profile.id)).data ?? []).toEqual([]);
-    await asService.from("notification_preferences").delete().eq("user_id", member.profile.id);
+    expect((await prefs(own.client, own.id)).data).toEqual([{ user_id: own.id, jams_email: false }]);
+    expect((await prefs(asHost, own.id)).data).toEqual([]);
+    expect((await prefs(anonClient(), own.id)).data ?? []).toEqual([]);
   });
 
   it("refuses a row written for another member", async () => {
