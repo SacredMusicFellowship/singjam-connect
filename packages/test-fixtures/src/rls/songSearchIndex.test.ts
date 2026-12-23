@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { E2E_PASSWORD } from "../constants";
 import { buildScenario } from "../scenario";
 import { anonClient, serviceClient, signedInClient } from "./localSupabase";
 
@@ -83,7 +84,19 @@ beforeAll(() => {
   db = serviceClient();
 });
 
+// Other RLS files run at the same time and rely on the scenario's members staying as they
+// are, so repertoire changes use a member of this file's own.
+let throwawayId: string | undefined;
+async function throwawayMember() {
+  const email = `index-member-${run}@example.test`;
+  const { data, error } = await db.auth.admin.createUser({ email, password: E2E_PASSWORD, email_confirm: true });
+  expect(error).toBeNull();
+  throwawayId = data.user!.id;
+  return { id: throwawayId, client: await signedInClient(email) };
+}
+
 afterAll(async () => {
+  if (throwawayId) await db.auth.admin.deleteUser(throwawayId);
   if (added.length) await db.from("songs").delete().in("id", added);
   await db.from("artists").delete().like("name", `%${run}%`);
   await db.from("people").delete().like("name", `%${run}%`);
@@ -260,13 +273,13 @@ describe("catalogue changes are recorded on every write path", () => {
 
   it("a member adding or removing a song changes its popularity", async () => {
     const id = await addSong(`Index Song ${run} F`);
-    const asMember = await signedInClient(member.auth.email);
+    const { id: memberId, client: asMember } = await throwawayMember();
     expect(
       (
         await asMember
           .from("user_songs")
           .insert({
-            user_id: member.profile.id,
+            user_id: memberId,
             song_id: id,
             confidence: "lead",
           })
@@ -279,7 +292,7 @@ describe("catalogue changes are recorded on every write path", () => {
           .from("user_songs")
           .delete()
           .eq("song_id", id)
-          .eq("user_id", member.profile.id)
+          .eq("user_id", memberId)
       ).error,
     ).toBeNull();
     expect((await indexRow(id))!.popularity).toBe(0);
