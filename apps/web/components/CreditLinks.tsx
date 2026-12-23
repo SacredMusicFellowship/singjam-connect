@@ -12,7 +12,7 @@ export default function CreditLinks({ credits, separator = ", ", linkClassName =
       {i > 0 && (c.sep ?? separator)}
       {c.lead}
       {c.link ? (
-        <Link href={browsePath(c.link.kind, c.link.key, { traditional: c.link.traditional })} className={`hover:text-amber-700 hover:underline ${linkClassName}`}>{c.text}</Link>
+        <Link prefetch={false} href={browsePath(c.link.kind, c.link.key, { traditional: c.link.traditional })} className={`hover:text-amber-700 hover:underline ${linkClassName}`}>{c.text}</Link>
       ) : plainClassName ? <span className={plainClassName}>{c.text}</span> : c.text}
       {c.suffix}
     </Fragment>

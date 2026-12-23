@@ -119,7 +119,7 @@ The native app (`apps/native`) is the mobile companion to the web app (`apps/web
 
 ## Automated checks
 
-`.github/workflows/checks.yml` runs on every PR and push to `main`: `scripts/check-repo-rules.mjs` (no test files or helpers in `apps/web/netlify/functions`, explicit grants for every new table from migration 201 on, `block_connector_writes` for every new table from 275 on, unique migration numbers, no `select('*')` from `jams`, no secret other than `GITHUB_TOKEN` in any `.github/workflows` file) and the web + core unit tests. When a rule bites us, add it to that script.
+`.github/workflows/checks.yml` runs on every PR and push to `main`: `scripts/check-repo-rules.mjs` (no test files or helpers in `apps/web/netlify/functions`, explicit grants for every new table from migration 201 on, `block_connector_writes` for every new table from 275 on, unique migration numbers, no `select('*')` from `jams`, every page that reads the session on the server inside the middleware matcher, no secret other than `GITHUB_TOKEN` in any `.github/workflows` file) and the web + core unit tests. When a rule bites us, add it to that script.
 
 `.github/workflows/security.yml` runs `scripts/check-security.mjs` on every PR (again when its title or description is edited) and every push to `main`. Because the repo is public, it fails when anything internal would be published: in any tracked file, the PR title, the PR description or a commit message. It starts with Asana links and ids. When something else turns up that shouldn't be public, add a rule to its `RULES` list.
 

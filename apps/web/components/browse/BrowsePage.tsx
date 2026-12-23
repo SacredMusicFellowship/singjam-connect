@@ -16,7 +16,7 @@ function TagLinks({ label, tags }: { label: string; tags: LinkedTag[] }) {
     <div className="flex flex-wrap items-baseline gap-1.5">
       <span className="mr-1 text-xs font-medium uppercase tracking-wide text-slate-500">{label}</span>
       {tags.map((t) => (
-        <Link key={`${t.type}:${t.slug}`} href={browsePath(t.type, t.slug)} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:border-amber-300 hover:text-amber-700">
+        <Link prefetch={false} key={`${t.type}:${t.slug}`} href={browsePath(t.type, t.slug)} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:border-amber-300 hover:text-amber-700">
           {t.name}
         </Link>
       ))}
@@ -45,7 +45,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
   return (
     <div className="space-y-6 pb-16">
       <div className="space-y-1">
-        <Link href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">
+        <Link prefetch={false} href="/browse" className="text-xs font-medium uppercase tracking-wide text-amber-700 hover:underline">
           {entity.label ?? KIND_LABEL[kind]}
         </Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -67,8 +67,8 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
         <p className="text-sm text-slate-500">
           {entity.traditionalOnly ? (
             <>
-              {total} traditional song{total === 1 ? "" : "s"} · <Link href={browsePath(kind, entity.slug ?? decoded)} className="font-medium text-amber-700 hover:underline">Show all {entity.allSongCount}</Link>
-              {" · "}<Link href={browsePath("person", "traditional")} className="font-medium text-amber-700 hover:underline">All traditional songs</Link>
+              {total} traditional song{total === 1 ? "" : "s"} · <Link prefetch={false} href={browsePath(kind, entity.slug ?? decoded)} className="font-medium text-amber-700 hover:underline">Show all {entity.allSongCount}</Link>
+              {" · "}<Link prefetch={false} href={browsePath("person", "traditional")} className="font-medium text-amber-700 hover:underline">All traditional songs</Link>
             </>
           ) : <>{total} {unit}{total === 1 ? "" : "s"}</>}
           {members > 0 && <> · {members} member{members === 1 ? "" : "s"} know{members === 1 ? "s" : ""} at least one</>}
@@ -90,7 +90,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">By culture</h2>
           <div className="flex flex-wrap gap-1.5">
             {byCulture.map((c) => (
-              <Link key={c.href} href={c.href} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
+              <Link prefetch={false} key={c.href} href={c.href} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
                 {c.label} <span className="tabular-nums text-slate-400">{c.count}</span>
               </Link>
             ))}
@@ -112,7 +112,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">From the same passage</h2>
           <div className="flex flex-wrap gap-1.5">
             {text.samePassage.map((t) => (
-              <Link key={t.slug} href={browsePath("text", t.slug)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
+              <Link prefetch={false} key={t.slug} href={browsePath("text", t.slug)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
                 {t.title} <span className="text-slate-400">· {t.passage}</span>
               </Link>
             ))}
@@ -125,7 +125,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
       {songs.length === 0 ? (
         <div className="rounded-2xl border border-zinc-200 bg-white px-5 py-8 text-center text-sm text-zinc-500">
           No songs here yet.{" "}
-          <Link href="/search" className="font-medium text-amber-600 hover:underline">Browse the Song Library</Link>
+          <Link prefetch={false} href="/search" className="font-medium text-amber-600 hover:underline">Browse the Song Library</Link>
         </div>
       ) : (
         <BrowseSongList songs={songs} roles={Object.fromEntries(entity.roles)} wordsOnly={entity.wordsOnly && [...entity.wordsOnly]} settings={!!text} />
@@ -141,7 +141,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
             <div key={g.key} className="flex flex-wrap items-baseline gap-1.5">
               <span className="mr-1 w-full text-xs text-slate-500 sm:w-32">{g.title}</span>
               {g.chips.map((c) => (
-                <Link key={c.href} href={c.href} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:border-amber-300 hover:text-amber-700">
+                <Link prefetch={false} key={c.href} href={c.href} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:border-amber-300 hover:text-amber-700">
                   {c.label}
                 </Link>
               ))}
