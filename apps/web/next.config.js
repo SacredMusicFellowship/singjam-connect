@@ -30,7 +30,11 @@ const nextConfig = {
   // The e2e production build keeps cached pages in memory. On disk, a Mac's case-insensitive file
   // system serves the cached /modes/Hicaz (a redirect to /modes/hicaz) for /modes/hicaz, and the
   // router follows that redirect forever.
-  ...(process.env.E2E ? { experimental: { isrFlushToDisk: false } } : {}),
+  experimental: {
+    // Only fully prefetched pages use this. Links with prefetch={false} fall under staleTimes.dynamic (0).
+    staleTimes: { static: 1800 },
+    ...(process.env.E2E ? { isrFlushToDisk: false } : {}),
+  },
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
   // MSW only loads under the e2e suite (instrumentation.ts); Node resolves it rather than webpack.
@@ -90,14 +94,17 @@ const nextConfig = {
       {
         // Only routes whose server-rendered HTML is personalized or auth-flow
         // sensitive stay no-store: /admin SSRs the signed-in user's role and
-        // review counts; /auth renders invite/error params and hosts the
-        // password-reset flow. Every other formerly listed route (/repertoire,
-        // /friends, /jams, /profile, /account, /notifications, /matches,
-        // /search) is a statically prerendered shell — built with no user
-        // context, data fetched client-side — so it inherits the default
-        // static-page caching and the CDN can serve it. Auth gating for those
-        // shells lives in middleware, which runs before the CDN cache.
-        source: "/(auth|admin|oauth)(.*)",
+        // review counts; /auth/* sets session cookies and hosts the
+        // password-reset flow; /oauth is the connector consent screen. The
+        // bare /auth page is a static shell that reads its link's params in
+        // the browser, so the CDN may store it like any other static page.
+        source: "/:root(admin|oauth)/:rest*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+      {
+        source: "/auth/:rest+",
         headers: [
           { key: "Cache-Control", value: "private, no-store" },
         ],

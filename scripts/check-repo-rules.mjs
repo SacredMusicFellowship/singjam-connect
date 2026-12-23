@@ -115,8 +115,68 @@ for (const file of walk(join(root, "apps/web"))) {
   if (/headers\.get\(\s*["'`]authorization["'`]\s*\)/i.test(src)) fail(file, "reads the Authorization header directly (use appBearer from lib/supabase/bearer.ts)");
 }
 
+// 8. The middleware runs only on the paths in its matcher (ENG-284). A page that reads
+//    the session on the server needs it there: a server component can't save the
+//    refreshed cookie, so an expired token is swapped, never saved, and the member
+//    is signed out. Fails when a page, layout or server action under app/ reads the
+//    session (through the server Supabase helpers or its own server client, directly
+//    or through other files) outside the matcher.
+//    Route handlers save their own cookies, and api/ is left out on purpose.
+{
+  const web = join(root, "apps/web");
+  const SESSION_HELPERS = new Set(["lib/supabase/server.ts", "lib/supabase/cached.ts"].map((f) => join(web, f)));
+  const middlewareSrc = readFileSync(join(web, "middleware.ts"), "utf8");
+  const matcherBlock = middlewareSrc.match(/matcher:\s*\[([\s\S]*?)\]/)?.[1] ?? "";
+  const prefixes = [...matcherBlock.matchAll(/["'`](\/[^"'`]*)["'`]/g)].map((m) => m[1].replace(/\/:path\*$/, ""));
+  if (!prefixes.length) fail(join(web, "middleware.ts"), "could not read the middleware matcher");
+
+  const resolveImport = (from, spec) => {
+    let base;
+    if (spec.startsWith("@/")) base = join(web, spec.slice(2));
+    else if (spec.startsWith(".")) base = join(from, "..", spec);
+    else return null;
+    for (const ext of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+      try { if (statSync(base + ext).isFile()) return base + ext; } catch {}
+    }
+    return null;
+  };
+  // Server files that read the session: the shared helpers, any file that builds its
+  // own client from @supabase/ssr and next/headers, and everything that imports one of
+  // those (searched backwards over the import graph, so import cycles can't hide one).
+  const IMPORT = /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]|import\(\s*["'`]([^"'`]+)["'`]\s*\)/g;
+  const importedBy = new Map();
+  const readsSession = new Set(SESSION_HELPERS);
+  for (const file of walk(web)) {
+    if (!/\.(ts|tsx)$/.test(file) || /\.test\./.test(file) || file.includes(`${web}/e2e/`)) continue;
+    const src = readFileSync(file, "utf8");
+    if (/^\s*["']use client["']/.test(src)) continue;
+    if (/from\s+["']@supabase\/ssr["']/.test(src) && /from\s+["']next\/headers["']/.test(src)) readsSession.add(file);
+    for (const m of src.matchAll(IMPORT)) {
+      const dep = resolveImport(file, m[1] ?? m[2]);
+      if (dep) importedBy.set(dep, [...(importedBy.get(dep) ?? []), file]);
+    }
+  }
+  const queue = [...readsSession];
+  while (queue.length) {
+    for (const importer of importedBy.get(queue.pop()) ?? []) {
+      if (!readsSession.has(importer)) { readsSession.add(importer); queue.push(importer); }
+    }
+  }
+
+  const appDir = join(web, "app");
+  for (const file of walk(appDir)) {
+    const rel = relative(appDir, file);
+    if (rel.startsWith("api/") || /\.test\./.test(file)) continue;
+    if (!/(^|\/)(page|layout|template|actions)\.tsx?$/.test(rel) && !/^\s*["']use server["']/.test(readFileSync(file, "utf8"))) continue;
+    if (!readsSession.has(file)) continue;
+    const route = "/" + rel.split("/").slice(0, -1).filter((s) => !/^\(.*\)$/.test(s) && !s.startsWith("@")).map((s) => s.replace(/^(\(\.{1,3}\))+/, "")).join("/");
+    const covered = prefixes.some((p) => route === p || route.startsWith(`${p}/`));
+    if (!covered) fail(file, `reads the session on the server at ${route}, which the middleware matcher doesn't cover (add it to the matcher in apps/web/middleware.ts)`);
+  }
+}
+
 if (failures.length) {
   console.error(`Repo rule check failed:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, connected apps read-only on new tables, workflows use only GITHUB_TOKEN).`);
+console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, server session reads inside the middleware matcher, connected apps read-only on new tables, workflows use only GITHUB_TOKEN).`);

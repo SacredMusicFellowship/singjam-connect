@@ -8,7 +8,7 @@ const TOP_N = 24;
 
 function Chip({ c }: { c: BrowseChip }) {
   return (
-    <Link href={c.href} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
+    <Link prefetch={false} href={c.href} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-amber-300 hover:text-amber-700">
       {c.label} <span className="tabular-nums text-slate-400">{c.count}</span>
     </Link>
   );
@@ -51,7 +51,7 @@ export default function ChipSection({ title, chips, all, more, sub = false }: {
           </button>
         )}
         {more && (
-          <Link href={more.href} className="rounded-full px-3 py-1 text-sm font-medium text-amber-600 hover:bg-amber-50">
+          <Link prefetch={false} href={more.href} className="rounded-full px-3 py-1 text-sm font-medium text-amber-600 hover:bg-amber-50">
             {more.label}
           </Link>
         )}
