@@ -17,9 +17,8 @@
 --    logs the change. service_role only. Every catalogue batch migration numbered 323 or
 --    later ends with
 --      select public.mark_catalogue_changed(null, '<migration name>');
---    Batches numbered below 321 leave it out: on a fresh replay they run before this
---    function exists, 321's own rebuild below covers them, and in production the triggers
---    rebuild their songs as they're applied.
+--    Catalogue batches still open when this merges are renumbered to 323 and up, so
+--    production applies migrations in number order, and they end with that line too.
 -- 4. Triggers keep the index current whatever writes the catalogue (editors write straight
 --    to the tables from many places): after each statement on a catalogue table they
 --    rebuild only the songs it touched and log it. A batch migration can skip them with
