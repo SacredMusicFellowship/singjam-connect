@@ -1,18 +1,25 @@
 -- Song search index (ENG-284, Stack D, D2). Additive only: nothing reads it yet (D3 does).
 --
--- browse_songs works out every song's tags, years and popularity on every call, which
--- writes 11–13 GB of temp files a day on a 56 MB database. song_search_index keeps one
--- precomputed row per song, rebuilt only when the catalogue changes.
+-- browse_songs works out every song's tags, years and popularity on every call: it is the
+-- app's most expensive query by total time, and suggest_songs_for_user spills to temp
+-- files doing the same over every song. song_search_index keeps one precomputed row per
+-- song, rebuilt only when the catalogue changes.
 --
 -- 1. song_search_index: per song, the seven tag arrays exactly as song_tag_arrays gives
 --    them, tag_ids (tags on the song, its tune and its text plus every tag above them, as
 --    tag_song_pairs counts them), keys, year span (song_years), popularity and search text.
 --    RLS with no policies: anon and members read it only through RPCs.
 -- 2. catalogue_changes: a log of what changed and when, for the hourly page refresh (B4).
---    service_role only.
+--    service_role only. Edits to bookkeeping columns pages don't show (enrichment timing,
+--    pending flags, updated_at) and statements that change nothing aren't logged. Entries
+--    older than 30 days are pruned as new ones arrive.
 -- 3. mark_catalogue_changed(song_ids, source): rebuilds those rows (null = every song) and
---    logs the change. service_role only. Every catalogue batch migration ends with
+--    logs the change. service_role only. Every catalogue batch migration numbered 323 or
+--    later ends with
 --      select public.mark_catalogue_changed(null, '<migration name>');
+--    Batches numbered below 321 leave it out: on a fresh replay they run before this
+--    function exists, 321's own rebuild below covers them, and in production the triggers
+--    rebuild their songs as they're applied.
 -- 4. Triggers keep the index current whatever writes the catalogue (editors write straight
 --    to the tables from many places): after each statement on a catalogue table they
 --    rebuild only the songs it touched and log it. A batch migration can skip them with
@@ -85,7 +92,8 @@ grant select, insert, update, delete on public.catalogue_changes to service_role
 select public.block_connector_writes('public.catalogue_changes');
 
 -- Takes, until the transaction ends, the lock on each of these songs' index rows (null or
--- many songs: one lock on the whole index). Every rebuild and popularity recount takes it
+-- many songs: one lock on the whole index, key (321, 0); a song's own lock is (322, hash),
+-- so the two never share a key). Every rebuild and popularity recount takes it
 -- before reading, so concurrent writers to one song wait for each other and the second
 -- recomputes from the first's committed data. Per-song locks are taken in a fixed order,
 -- under a shared lock on the whole index that a full rebuild takes exclusively.
@@ -99,7 +107,7 @@ begin
     perform pg_advisory_xact_lock(321, 0);
   else
     perform pg_advisory_xact_lock_shared(321, 0);
-    perform pg_advisory_xact_lock(321, k)
+    perform pg_advisory_xact_lock(322, k)
     from (select distinct hashtext(id::text) as k from unnest(p_song_ids) id where id is not null order by 1) x;
   end if;
 end;
@@ -220,8 +228,21 @@ $$;
 
 revoke execute on function public.refresh_song_search_index(uuid[]) from public, anon, authenticated;
 
+-- Records a change (null = every song) and drops entries older than 30 days. Internal.
+create or replace function public.log_catalogue_change(p_song_ids uuid[], p_source text)
+returns void
+language sql
+security definer
+set search_path to 'public'
+as $$
+  delete from public.catalogue_changes where changed_at < now() - interval '30 days';
+  insert into public.catalogue_changes (song_ids, source) values (p_song_ids, coalesce(p_source, 'manual'));
+$$;
+
+revoke execute on function public.log_catalogue_change(uuid[], text) from public, anon, authenticated;
+
 -- The catalogue changed: rebuild these songs' index rows (null = every song) and log it.
--- Ends every catalogue batch migration; service_role only.
+-- Ends every catalogue batch migration numbered 323 on; service_role only.
 create or replace function public.mark_catalogue_changed(p_song_ids uuid[] default null, p_source text default 'manual')
 returns integer
 language plpgsql
@@ -232,7 +253,7 @@ declare
   n integer;
 begin
   n := public.refresh_song_search_index(p_song_ids);
-  insert into public.catalogue_changes (song_ids, source) values (p_song_ids, coalesce(p_source, 'manual'));
+  perform public.log_catalogue_change(p_song_ids, p_source);
   return n;
 end;
 $$;
@@ -257,6 +278,25 @@ declare
 begin
   if coalesce(current_setting('singjam.catalogue_index_deferred', true), '') = 'on' then
     return null;
+  end if;
+
+  -- An update that changes nothing, or (on songs) only bookkeeping columns that neither
+  -- the index nor the pages use, needs no rebuild and no log entry.
+  if TG_OP = 'UPDATE' and TG_TABLE_NAME = 'songs' then
+    if not exists (
+      select 1 from new_rows n join old_rows o on o.id = n.id
+      where (to_jsonb(n) - array['updated_at', 'enrichment_started_at', 'enrichment_finished_at',
+                                 'enrichment_proposal', 'chord_chart_pending', 'first_line_searched_at'])
+            is distinct from
+            (to_jsonb(o) - array['updated_at', 'enrichment_started_at', 'enrichment_finished_at',
+                                 'enrichment_proposal', 'chord_chart_pending', 'first_line_searched_at'])
+    ) then
+      return null;
+    end if;
+  elsif TG_OP = 'UPDATE' then
+    if not exists (select to_jsonb(n) from new_rows n except all select to_jsonb(o) from old_rows o) then
+      return null;
+    end if;
   end if;
 
   if kind = 'tag' then
@@ -304,7 +344,7 @@ begin
 
   if cardinality(songs) > 0 then
     perform public.refresh_song_search_index(songs);
-    insert into public.catalogue_changes (song_ids, source) values (songs, TG_TABLE_NAME);
+    perform public.log_catalogue_change(songs, TG_TABLE_NAME);
   end if;
   return null;
 end;
