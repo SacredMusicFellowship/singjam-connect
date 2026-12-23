@@ -80,7 +80,7 @@ function CommunityJamCard({ jam }: { jam: CommunityJam }) {
         )}
         <p className="mt-1.5 text-xs font-medium text-zinc-500 group-hover:text-zinc-700">Details →</p>
       </div>
-      <Link href={`/jam/${jam.short_code ?? jam.id}`} className="absolute inset-0 z-0" aria-label={name} />
+      <Link prefetch={false} href={`/jam/${jam.short_code ?? jam.id}`} className="absolute inset-0 z-0" aria-label={name} />
     </div>
   );
 }
@@ -100,6 +100,7 @@ function CommunityJamCardSkeleton() {
 function PromptCard({ href, title, body, cta }: { href: string; title: string; body: string; cta: string }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       className="group flex items-center gap-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 transition-colors hover:border-amber-300 sm:p-5"
     >
@@ -195,7 +196,7 @@ export default function CommunityJams({ hasUpcoming }: { hasUpcoming: boolean })
         {jams.map((jam) => <CommunityJamCard key={jam.id} jam={jam} />)}
       </div>
       {total > jams.length && (
-        <Link href="/jams" className="inline-block text-xs font-medium text-amber-600 hover:text-amber-500">
+        <Link prefetch={false} href="/jams" className="inline-block text-xs font-medium text-amber-600 hover:text-amber-500">
           See all {total} community jams →
         </Link>
       )}
