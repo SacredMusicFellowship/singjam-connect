@@ -19,7 +19,14 @@ describe("Cache-Control header rules", () => {
     },
   );
 
-  it.each(["/auth", "/authors", "/privacy", "/search"])("lets the CDN store %s", async (path) => {
-    expect(await cacheControlFor(path)).toBeNull();
+  it.each(["/auth", "/auth?mode=signup", "/auth?next=%2Fjams", "/auth?invite=abc123", "/authors", "/privacy", "/search"])(
+    "lets the CDN store %s",
+    async (path) => {
+      expect(await cacheControlFor(path)).toBeNull();
+    },
+  );
+
+  it("keeps the home page's own short public cache", async () => {
+    expect(await cacheControlFor("/")).toBe("public, max-age=60, s-maxage=60, stale-while-revalidate=3600");
   });
 });
