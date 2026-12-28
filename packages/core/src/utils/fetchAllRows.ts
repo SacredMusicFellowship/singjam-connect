@@ -15,3 +15,10 @@ export async function fetchAllRows<T>(
     if (batch.length < pageSize) return rows;
   }
 }
+
+// One query's data, or its error thrown. Pages stay cached until their content changes, so a
+// failed read has to fail the render: ignoring the error would cache a page with a part missing.
+export function dataOrThrow<T>({ data, error }: { data: T | null; error?: any }): T | null {
+  if (error) throw error;
+  return data;
+}

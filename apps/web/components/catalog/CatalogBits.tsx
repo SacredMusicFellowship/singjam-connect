@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import TagCombobox from "@/components/TagCombobox";
+import { refreshAfterSave } from "@/lib/requestCatalogueRefresh";
 import { useUnsaved } from "@/components/catalog/CatalogEditorHeader";
 
 export type Person = { id: string; name: string };
@@ -90,8 +91,7 @@ export function useCatalogSave() {
     try {
       const res = await work();
       if (res && (res as any).error) throw (res as any).error;
-      // Browse pages keep their data for an hour; clear them so the change shows.
-      await fetch("/api/songs/revalidate", { method: "POST" }).catch(() => {});
+      await refreshAfterSave();
       setStatus(done);
       router.refresh();
     } catch (e: any) {

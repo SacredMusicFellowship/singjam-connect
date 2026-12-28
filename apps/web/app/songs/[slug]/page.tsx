@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { enrichmentInProgress, songJsonLd, type SongMelodies } from "@singjam/core";
+import { dataOrThrow, enrichmentInProgress, songJsonLd, type SongMelodies } from "@singjam/core";
 import { supabaseAnon } from "@/lib/supabase/anon";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { songTag, supabaseCatalogue, supabaseCatalogueAdmin } from "@/lib/supabase/catalogue";
 import { resolveSongId } from "@/lib/resolveSongId";
 import { SONG_SELECT } from "@/lib/songSelect";
 import SongPageContent, { type InitialSong } from "@/components/SongPageContent";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/stripe";
 
-export const revalidate = 86400;
+export const revalidate = false;
 
 // Pre-builds only the most recently touched songs — the ones a catalogue
 // batch or a crawl burst hits first and hardest (ENG-282) — rather than the
@@ -30,16 +30,18 @@ export async function generateStaticParams() {
 }
 
 // The public part of the page, in the served HTML for crawlers that don't run
-// JavaScript. A song still filling itself in is left to the browser, so a day
-// of cache never holds its half-finished state.
+// JavaScript. A song still filling itself in is left to the browser, so the
+// cache never holds its half-finished state; the page refreshes when it finishes.
+// A failed read throws, so it's never cached as a page without the song.
 const loadSong = cache(async (slug: string): Promise<InitialSong | null> => {
-  const supabase = supabaseAnon();
-  const songId = await resolveSongId(supabase, slug).catch(() => null);
+  const songId = await resolveSongId(supabaseCatalogue(), slug);
   if (!songId) return null;
-  const [{ data: song }, { count }, { data: melodies }] = await Promise.all([
-    supabase.from("songs").select(SONG_SELECT).eq("id", songId).maybeSingle(),
-    supabaseAdmin().from("user_songs").select("song_id", { count: "exact", head: true }).eq("song_id", songId),
-    supabase.rpc("song_melodies", { p_song_id: songId }),
+  const supabase = supabaseCatalogue(songTag(songId));
+  const [song, count, melodies] = await Promise.all([
+    supabase.from("songs").select(SONG_SELECT).eq("id", songId).maybeSingle().then(dataOrThrow),
+    supabaseCatalogueAdmin(songTag(songId)).from("user_songs").select("song_id", { count: "exact", head: true }).eq("song_id", songId)
+      .then(({ count, error }) => { if (error) throw error; return count; }),
+    supabase.rpc("song_melodies", { p_song_id: songId }).then(dataOrThrow),
   ]);
   if (!song || enrichmentInProgress(song as any)) return null;
   return { song, popularity: count ?? 0, melodies: (melodies as SongMelodies | null) ?? null };
@@ -51,11 +53,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = supabaseAnon();
-  const songId = await resolveSongId(supabase, slug).catch(() => null);
-  const { data } = songId
-    ? await supabase.from("songs").select("slug, title, display_artist, byline, first_line").eq("id", songId).single()
-    : { data: null };
+  const songId = await resolveSongId(supabaseCatalogue(), slug);
+  const data = songId
+    ? await supabaseCatalogue(songTag(songId)).from("songs").select("slug, title, display_artist, byline, first_line").eq("id", songId).maybeSingle().then(dataOrThrow)
+    : null;
   if (!data) return { title: "Song" };
   const title = data.title;
   // How the song is known: its recording artists, or its writers / tradition (byline, migration 204).
@@ -71,7 +72,11 @@ export async function generateMetadata({
     title: artist ? `${title} | ${artist}` : title,
     description,
     alternates: { canonical: `/songs/${(data as any).slug}` },
-    openGraph: { title: artist ? `${title} | ${artist}` : title, description },
+    openGraph: {
+      title: artist ? `${title} | ${artist}` : title,
+      description,
+      images: [{ url: "/og/song.png", width: 1200, height: 630, alt: "Song on SingJam" }],
+    },
   };
 }
 

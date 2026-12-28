@@ -1,6 +1,6 @@
 import BrowsePage, { browseMetadata } from "@/components/browse/BrowsePage";
 
-export const revalidate = 86400;
+export const revalidate = false;
 
 export function generateStaticParams() {
   return [];

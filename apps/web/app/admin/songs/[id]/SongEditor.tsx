@@ -8,6 +8,7 @@ import ScriptureSourceForm from "@/components/catalog/ScriptureSourceForm";
 import { createText, createTune } from "@/components/catalog/catalogWrites";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { refreshAfterSave } from "@/lib/requestCatalogueRefresh";
 import { initialLyricistIds, songSavePayload, type SongOrigin } from "@/lib/songSavePayload";
 import { closestArtist, isScoreUrl, MAX_RECORDINGS, samePeople, songCardCredits, songTagNames, songTraditionTag, type CardCredit, type CardLine, type EnrichmentReview, type SongTagRow, type SourceRef, type YearPrecision, formatSourceRef, formatYear, scriptureSearchText, songSourceRefs, sortSources } from "@singjam/core";
 import {
@@ -657,7 +658,7 @@ export default function SongEditor({
         ),
       });
       if (saveError) throw saveError;
-      await fetch("/api/songs/revalidate", { method: "POST" }).catch(() => {});
+      await refreshAfterSave();
 
       setSlug(newSlug ?? slug);
       setSavedSnapshot(formSnapshot);
@@ -680,11 +681,13 @@ export default function SongEditor({
     if (error) { setError(error.message); return; }
     setAltTitles((prev) => [...prev, data]);
     setNewAltTitle("");
+    await refreshAfterSave();
   }
 
   async function removeAltTitle(id: string) {
     await supabase.from("song_alternate_titles").delete().eq("id", id);
     setAltTitles((prev) => prev.filter((t) => t.id !== id));
+    await refreshAfterSave();
   }
 
   return (
@@ -1235,6 +1238,7 @@ export default function SongEditor({
               if (!confirm("Delete this song? This cannot be undone.")) return;
               const { error } = await supabase.from("songs").delete().eq("id", song!.id);
               if (error) { setError(error.message); return; }
+              await refreshAfterSave();
               router.push(basePath);
               router.refresh();
             }}

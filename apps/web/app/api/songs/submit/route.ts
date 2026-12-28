@@ -222,6 +222,8 @@ export async function POST(req: Request) {
   }
 
   await triggerSongEnrichment(song.id, releaseYear);
+  // The address may have been opened, and cached as "not found", before the song existed.
+  if (song.slug) revalidatePath(`/songs/${song.slug}`);
   if (setting) revalidatePath(`/texts/${setting.slug}`);
   if (onTune) revalidatePath(`/tunes/${onTune.slug}`);
   return NextResponse.json({ id: song.id, slug: song.slug });

@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import type { APIRequestContext } from "@playwright/test";
+import { authFile, expect, test } from "./fixtures";
+import { hydrated, openPage } from "./support/signIn";
+import { admin } from "./support/supabase";
+
+// Catalogue pages stay cached until their content changes (ENG-284 B4). next dev renders every
+// request, so only the production build CI runs can show a page staying cached.
+const cached = !!process.env.CI || process.env.E2E_PROD === "1";
+
+const html = async (request: APIRequestContext, path: string) => (await request.get(path)).text();
+
+async function seedSong() {
+  const s = randomUUID().slice(0, 8);
+  const { data: person } = await admin.from("people").insert({ name: `Orla Fenwick ${s}` }).select("id, slug").single();
+  const { data: song } = await admin.from("songs").insert({ title: `Tidewater ${s}`, slug: "x" }).select("id, slug").single();
+  await admin.from("song_composers").insert({ song_id: song!.id, person_id: person!.id });
+  return {
+    s, id: song!.id as string, page: `/songs/${song!.id}`, list: `/people/${person!.slug}`,
+    async remove() {
+      await admin.from("songs").delete().eq("id", song!.id);
+      await admin.from("people").delete().eq("id", person!.id);
+    },
+  };
+}
+
+test.describe("as an admin", () => {
+  test.use({ storageState: authFile("admin") });
+
+  test("a song editor's save shows on the song's page and on a list, straight away", async ({ page, request }) => {
+    const song = await seedSong();
+    try {
+      expect(await html(request, song.page)).toContain(`Tidewater ${song.s}`);
+      expect(await html(request, song.list)).toContain(`Tidewater ${song.s}`);
+
+      await openPage(page, `/admin/songs/${song.id}`);
+      await (await hydrated(page.getByPlaceholder("Song title"))).fill(`Undertow ${song.s}`);
+      const refreshed = page.waitForResponse((r) => r.url().endsWith("/api/songs/revalidate"));
+      await page.getByRole("button", { name: "Save", exact: true }).first().click();
+      expect((await refreshed).status()).toBe(200);
+
+      await expect.poll(() => html(request, song.page)).toContain(`Undertow ${song.s}`);
+      await expect.poll(() => html(request, song.list)).toContain(`Undertow ${song.s}`);
+    } finally {
+      await song.remove();
+    }
+  });
+
+  test("a change made outside the site shows after Refresh catalogue", async ({ page, request }) => {
+    const song = await seedSong();
+    try {
+      await html(request, song.page);
+      await admin.from("songs").update({ first_line: `Down where the tide runs ${song.s}` }).eq("id", song.id);
+
+      await openPage(page, "/admin/songs");
+      await (await hydrated(page.getByRole("button", { name: "Refresh catalogue" }))).click();
+      await expect(page.getByRole("status").filter({ hasText: /refreshed|up to date|latest/ })).toBeVisible();
+      await expect.poll(() => html(request, song.page)).toContain(`Down where the tide runs ${song.s}`);
+    } finally {
+      await song.remove();
+    }
+  });
+
+  test("a YouTube link check refreshes nothing, and a new link refreshes the song's page", async ({ page, request }) => {
+    test.skip(!cached, "next dev doesn't cache pages");
+    const song = await seedSong();
+    const { data: artist } = await admin.from("artists").insert({ name: `The Mooring ${song.s}` }).select("id").single();
+    await admin.from("song_recording_artists").insert({ song_id: song.id, artist_id: artist!.id, position: 0 });
+    const recording = (values: object) => admin.from("song_recording_artists").update(values).eq("song_id", song.id).eq("artist_id", artist!.id);
+    const refresh = async () => expect((await page.request.post("/api/songs/revalidate")).status()).toBe(200);
+    const cacheState = async () => (await request.get(song.page)).headers()["x-nextjs-cache"];
+    try {
+      await refresh();
+      await html(request, song.page);
+      await expect.poll(cacheState).toBe("HIT");
+
+      await recording({ youtube_checked_at: new Date().toISOString(), youtube_ok: false });
+      await refresh();
+      expect(await cacheState()).toBe("HIT");
+
+      await recording({ youtube_url: "https://www.youtube.com/watch?v=tidewater01", youtube_ok: true });
+      await refresh();
+      await expect.poll(() => html(request, song.page)).toContain("tidewater01");
+    } finally {
+      await song.remove();
+      await admin.from("artists").delete().eq("id", artist!.id);
+    }
+  });
+});
+
+test("a visitor can't refresh the catalogue", async ({ request }) => {
+  expect((await request.post("/api/songs/revalidate")).status()).toBe(401);
+});

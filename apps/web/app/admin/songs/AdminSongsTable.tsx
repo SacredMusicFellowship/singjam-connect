@@ -7,6 +7,7 @@ import { fetchAllRows, formatRecordingArtists, songMissingFields, songTagNames, 
 import { formatComposers } from "@/lib/formatComposers";
 import { matchesSearch } from "@/lib/normalizeSearch";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { refreshAfterSave } from "@/lib/requestCatalogueRefresh";
 import SearchInput from "@/components/SearchInput";
 import Select from "@/components/Select";
 
@@ -247,6 +248,7 @@ export default function AdminSongsTable({ basePath = "/admin/songs", isAdmin = t
     const { error } = await supabase.from("songs").delete().in("id", ids);
     setDeleting(false);
     if (error) { alert(error.message); return; }
+    void refreshAfterSave();
     removeSongs(ids);
   }
 
