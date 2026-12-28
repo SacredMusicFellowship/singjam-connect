@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, refs, test } from "./fixtures";
 import { admin } from "./support/supabase";
 
-// A seeded song: the sitemap is regenerated hourly, so a song added during the test isn't in it yet.
+// A seeded song: the sitemap is regenerated daily or when the catalogue refreshes, so a song added during the test isn't in it yet.
 test("the sitemap lists songs and browse pages, and robots.txt points to it", async ({ request }) => {
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toMatch(/Sitemap: https?:\/\/[^\s]+\/sitemap\.xml/);

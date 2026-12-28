@@ -31,6 +31,9 @@ const nextConfig = {
   // system serves the cached /modes/Hicaz (a redirect to /modes/hicaz) for /modes/hicaz, and the
   // router follows that redirect forever.
   experimental: {
+    // A failed database read fails the page rather than caching it half empty, so try again before
+    // failing the whole build.
+    staticGenerationRetryCount: 3,
     // Only fully prefetched pages use this. Links with prefetch={false} fall under staleTimes.dynamic (0).
     staleTimes: { static: 1800 },
     ...(process.env.E2E ? { isrFlushToDisk: false } : {}),

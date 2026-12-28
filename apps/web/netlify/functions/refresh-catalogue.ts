@@ -2,8 +2,8 @@ import { schedule } from "@netlify/functions";
 import { refreshIfChanged } from "../../lib/requestCatalogueRefresh";
 import { supabaseAdmin } from "../../lib/supabase/admin";
 
-// Hourly at :47, after the YouTube job (:17): refreshes the pages for catalogue changes that no
-// editor's save has refreshed yet. A failed run is retried by the next one.
+// Hourly at :47, after the YouTube job (:17): refreshes the pages for catalogue changes still to do.
+// A failed run is retried by the next one.
 export const handler = schedule("47 * * * *", async () => {
   try {
     const result = await refreshIfChanged(supabaseAdmin());

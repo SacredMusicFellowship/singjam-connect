@@ -5,10 +5,10 @@ vi.mock("next/cache", () => ({ revalidateTag, revalidatePath }));
 
 import { refreshCatalogue, refreshSongPages } from "./refreshCatalogue";
 
-type Change = { id: number; song_ids: string[] | null; song_pages_only: boolean; refreshed_at: string | null };
+type Change = { id: number; changed_at: string; song_ids: string[] | null; song_pages_only: boolean; refreshed_at: string | null };
 type Song = { id: string; slug: string | null; text_id: string | null; tune_id: string | null };
 
-const change = (id: number, song_ids: string[] | null, song_pages_only = false): Change => ({ id, song_ids, song_pages_only, refreshed_at: null });
+const change = (id: number, song_ids: string[] | null, song_pages_only = false): Change => ({ id, changed_at: new Date(Date.now() - 60 * 60_000).toISOString(), song_ids, song_pages_only, refreshed_at: null });
 const song = (id: string, text_id: string | null = null, tune_id: string | null = null): Song => ({ id, slug: `slug-${id}`, text_id, tune_id });
 
 // The two tables a refresh uses, held in memory. `failing` makes reads of songs fail.
@@ -95,6 +95,19 @@ describe("refreshCatalogue", () => {
     await refreshCatalogue(fakeDb(changes, [song("a")]));
     expect(changes[0].refreshed_at).not.toBeNull();
     expect(tags()).toEqual(["catalogue-lists", "song:a"]);
+  });
+
+  it("refreshes a change just made, and once more later, in case a page or a deploy was being built during it", async () => {
+    const changes = [{ ...change(1, ["a"]), changed_at: new Date().toISOString() }];
+    await refreshCatalogue(fakeDb(changes, [song("a")]));
+    expect(tags()).toEqual(["catalogue-lists", "song:a"]);
+    expect(changes[0].refreshed_at).toBeNull();
+
+    vi.clearAllMocks();
+    changes[0].changed_at = new Date(Date.now() - 21 * 60_000).toISOString();
+    await refreshCatalogue(fakeDb(changes, [song("a")]));
+    expect(tags()).toEqual(["catalogue-lists", "song:a"]);
+    expect(changes[0].refreshed_at).not.toBeNull();
   });
 
   it("handles more changes than fit in one request", async () => {

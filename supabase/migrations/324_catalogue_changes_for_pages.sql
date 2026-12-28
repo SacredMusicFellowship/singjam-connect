@@ -3,8 +3,8 @@
 -- Catalogue pages stay cached until catalogue_changes (migration 321) says their content
 -- changed, so the log has to hold every change a page shows and nothing else.
 --
--- 1. catalogue_changes.refreshed_at: when the pages were refreshed for this change. Null is
---    still to do. A failed refresh leaves it null, so the next run picks it up again. It is
+-- 1. catalogue_changes.refreshed_at: when the pages were last refreshed for this change. Null
+--    is still to do. A failed refresh leaves it null, so the next run picks it up again. It is
 --    kept per row, not as "the last id handled", because a slow transaction can commit a
 --    lower id after a higher one was read.
 -- 2. catalogue_changes.song_pages_only: only the songs' own pages show this change, so the
@@ -19,7 +19,8 @@
 --      song_ids: only the list pages show it
 -- 4. Triggers on the seven tables pages read but the log missed: text_versions, text_sources,
 --    text_credits, tune_credits, song_sources, artist_members and prayers. None of them feeds
---    song_search_index, so they log without rebuilding it.
+--    song_search_index, so they log without rebuilding it. The same for a new tag, person,
+--    artist, show, tune or text, and a deleted tag.
 --
 -- Safe with the code already live: nothing reads these columns until B4 deploys.
 --
@@ -101,7 +102,9 @@ begin
     end if;
   end if;
 
-  if kind = 'tag' then
+  if kind = 'tag' and TG_OP <> 'UPDATE' then
+    null;
+  elsif kind = 'tag' then
     -- Only a tag's name and type reach the index (the tag arrays), and only through songs
     -- that carry it directly. A deleted tag's links cascade and their own triggers run.
     keys := array(select n.id from new_rows n join old_rows o on o.id = n.id
@@ -195,5 +198,19 @@ begin
         t.col, t.kind, 'log_only');
     end loop;
   end loop;
+
+  -- Migration 321 skips these events because no song can use the row yet. An address opened
+  -- before the row existed, or a deleted tag's page, is still cached.
+  for t in
+    select * from (values
+      ('tags', 'tag'), ('people', 'person'), ('artists', 'artist'), ('productions', 'production'), ('tunes', 'tune'), ('texts', 'text')
+    ) v(tbl, kind)
+  loop
+    execute format(
+      'create trigger %I after insert on public.%I referencing new table as new_rows for each statement execute function public.catalogue_rows_changed(%L, %L, %L)',
+      t.tbl || '_catalogue_change_insert', t.tbl, 'id', t.kind, 'log_only');
+  end loop;
+  create trigger tags_catalogue_change_delete after delete on public.tags referencing old table as old_rows
+    for each statement execute function public.catalogue_rows_changed('id', 'tag', 'log_only');
 end;
 $$;

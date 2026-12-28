@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@singjam/core";
 import { CATALOGUE_LISTS_TAG, CATALOGUE_TAG, songTag } from "@/lib/supabase/catalogue";
 
-type Change = { id: number; song_ids: string[] | null; song_pages_only: boolean };
+type Change = { id: number; changed_at: string; song_ids: string[] | null; song_pages_only: boolean };
 type SongRow = { id: string; slug: string | null; text_id: string | null; tune_id: string | null };
 
 export type CatalogueRefresh = { changes: number; songs: number; lists: boolean; everything: boolean };
@@ -11,6 +11,10 @@ export type CatalogueRefresh = { changes: number; songs: number; lists: boolean;
 // Past this many songs, refreshing every page is less work than labelling each one. Pages only
 // render again when someone next visits them.
 const MAX_SONGS = 200;
+// A change this recent is refreshed now but stays to do, so a later run refreshes it once more.
+// Two things can still hold the old content: a page that was being rendered during the save, and
+// a deploy that was being built, whose ready-made pages go live afterwards.
+const SETTLED_AFTER_MS = 20 * 60 * 1000;
 // Ids and uuids go in the query's URL, which has a length limit.
 const CHUNK = 100;
 
@@ -37,12 +41,12 @@ export async function refreshSongPages(db: SupabaseClient, songIds: string[]) {
 }
 
 // Refreshes the pages for every logged change that hasn't been handled yet, then marks those
-// changes as handled. If anything fails first they stay unmarked, so the next run retries them;
+// changes as handled once they're old enough (SETTLED_AFTER_MS). If anything fails first they stay unmarked, so the next run retries them;
 // refreshing a page twice does no harm. `everything` refreshes the whole catalogue, whatever the
 // log says.
 export async function refreshCatalogue(db: SupabaseClient, { everything = false } = {}): Promise<CatalogueRefresh> {
   const changes = await fetchAllRows<Change>((f, t) =>
-    db.from("catalogue_changes").select("id, song_ids, song_pages_only").is("refreshed_at", null).order("id").range(f, t));
+    db.from("catalogue_changes").select("id, changed_at, song_ids, song_pages_only").is("refreshed_at", null).order("id").range(f, t));
 
   const lists = changes.some((c) => !c.song_pages_only);
   const changed = distinct(changes.flatMap((c) => c.song_ids ?? []));
@@ -68,7 +72,8 @@ export async function refreshCatalogue(db: SupabaseClient, { everything = false 
   if (all) revalidateTag(CATALOGUE_TAG);
   else if (lists) revalidateTag(CATALOGUE_LISTS_TAG);
 
-  for (const part of chunks(changes.map((c) => c.id))) {
+  const settled = changes.filter((c) => Date.now() - Date.parse(c.changed_at) >= SETTLED_AFTER_MS);
+  for (const part of chunks(settled.map((c) => c.id))) {
     const { error } = await db.from("catalogue_changes").update({ refreshed_at: new Date().toISOString() }).in("id", part);
     if (error) throw error;
   }

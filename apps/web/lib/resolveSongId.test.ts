@@ -18,6 +18,7 @@ describe("resolveSongId", () => {
 
   it("returns null for a slug no song has had", async () => {
     expect(await resolveSongId(db(null), "no-such-song")).toBeNull();
+    expect(await resolveSongId(db(null, new Error("invalid byte sequence")), "x%00")).toBeNull();
   });
 
   it("throws instead of reporting a missing song when the lookup fails", async () => {

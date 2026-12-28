@@ -91,6 +91,8 @@ async function bySlugOrName(db: any, table: "people" | "artists", columns: strin
 // reads it without a session, native with the app's client. `traditional`
 // keeps only songs credited to "Traditional".
 export async function loadBrowseEntity(db: any, kind: BrowseKind, slug: string, opts: { traditional?: boolean } = {}): Promise<BrowseEntity | null> {
+  // Postgres refuses these (only scanners send them), so there is no such page.
+  if (/[\u0000-\u001f]/.test(slug)) return null;
   const entity = await loadEntity(db, kind, slug);
   if (!entity || !opts.traditional) return entity;
   const trad = dataOrThrow<any>(await db.from("people").select("id").eq("name", "Traditional").maybeSingle());

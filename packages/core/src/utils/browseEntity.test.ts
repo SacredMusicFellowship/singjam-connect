@@ -300,6 +300,10 @@ describe("a failed read", () => {
     await expect(loadBrowseEntity(failing(), kind, kind === "scripture" ? "psalms" : "x")).rejects.toBe(error);
   });
 
+  it("finds nothing at an address the database would refuse", async () => {
+    expect(await loadBrowseEntity(failing(), "person", "x\u0000")).toBeNull();
+  });
+
   it("throws instead of leaving out the related links", async () => {
     await expect(loadBrowseRelated(failing(), ["s1"], { kind: "genre", slug: "x" })).rejects.toBe(error);
   });

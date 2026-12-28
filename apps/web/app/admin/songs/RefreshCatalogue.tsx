@@ -17,8 +17,8 @@ export default function RefreshCatalogue() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ everything }),
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error);
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result) throw new Error(result?.error);
       setStatus(
         result.everything ? "Every catalogue page will show the latest."
           : result.changes === 0 ? "Already up to date."
@@ -26,7 +26,7 @@ export default function RefreshCatalogue() {
           : `${result.songs} song page${result.songs === 1 ? "" : "s"}${result.lists ? " and the list pages" : ""} refreshed.`,
       );
     } catch (e: any) {
-      setStatus(e?.message ?? "Couldn't refresh the catalogue pages.");
+      setStatus(e?.message || "Couldn't refresh the catalogue pages.");
     } finally {
       setBusy(false);
     }

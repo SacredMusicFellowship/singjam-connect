@@ -158,6 +158,14 @@ describe("changes that reach no song", () => {
     }
   });
 
+  it("logs a new entry, and a deleted tag, that no song uses", async () => {
+    const reachesNone = (c: Change) => c.song_ids?.length === 0 && !c.song_pages_only;
+    expect((await changesFrom(() => db.from("people").insert({ name: `Refresh Newcomer ${run}` }), "people")).some(reachesNone)).toBe(true);
+    const slug = `refresh-unused-${run}`;
+    expect((await changesFrom(() => db.from("tags").insert({ name: `Refresh Unused ${run}`, slug, type: "theme" }), "tags")).some(reachesNone)).toBe(true);
+    expect((await changesFrom(() => db.from("tags").delete().eq("slug", slug), "tags")).some(reachesNone)).toBe(true);
+  });
+
   it("logs nothing when a statement touches no row", async () => {
     // No other file writes song_productions for a song that doesn't exist, but others may write the
     // table, so only entries without songs count.
