@@ -19,10 +19,15 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
   : "*.supabase.co";
 
+// Next loads this file more than once in a build; the first load sets the time for all of them.
+process.env.BUILD_STARTED_AT ??= new Date().toISOString();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The e2e server builds into its own folder so it never disturbs a running `npm run dev`.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Built into the code, so a running deploy knows when its own build began (lib/refreshCatalogue.ts).
+  env: { BUILD_STARTED_AT: process.env.BUILD_STARTED_AT },
   // next dev drops a page no open tab has pinged for a minute and builds it
   // again on the next visit. The e2e browsers' hot-reload sockets are silenced
   // (e2e/fixtures.ts), so they never ping; keep every page built instead.

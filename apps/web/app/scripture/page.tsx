@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadScriptureIndex } from "@singjam/core";
 import { CATALOGUE_LISTS_TAG, supabaseCatalogueAdmin } from "@/lib/supabase/catalogue";
 
-export const revalidate = false;
+export const revalidate = 604800;
 
 export const metadata = { title: "Scripture", description: "Every book and chapter of the Bible that SingJam's songs set.", alternates: { canonical: "/scripture" } };
 

@@ -2,7 +2,7 @@ import { loadBrowseHub } from "@singjam/core";
 import { CATALOGUE_LISTS_TAG, supabaseCatalogueAdmin } from "@/lib/supabase/catalogue";
 import BrowseHubSections from "@/components/browse/BrowseHubSections";
 
-export const revalidate = false;
+export const revalidate = 604800;
 
 export const metadata = {
   title: "Browse songs",

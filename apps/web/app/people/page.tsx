@@ -1,6 +1,6 @@
 import IndexPage from "@/components/browse/IndexPage";
 
-export const revalidate = false;
+export const revalidate = 604800;
 
 export const metadata = { title: "Songwriters", description: "Every one of SingJam's songwriters with songs, A–Z.", alternates: { canonical: "/people" } };
 

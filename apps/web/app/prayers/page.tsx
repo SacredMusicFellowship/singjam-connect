@@ -3,7 +3,7 @@ import EditCatalogLink from "@/components/browse/EditCatalogLink";
 import { loadPrayerIndex } from "@singjam/core";
 import { CATALOGUE_LISTS_TAG, supabaseCatalogueAdmin } from "@/lib/supabase/catalogue";
 
-export const revalidate = false;
+export const revalidate = 604800;
 
 export const metadata = { title: "Prayers", description: "Prayers and parts of Jewish and Christian services that SingJam's songs sing.", alternates: { canonical: "/prayers" } };
 

@@ -1,12 +1,14 @@
 -- What the page refresh needs from the change log (ENG-284, B4).
 --
 -- Catalogue pages stay cached until catalogue_changes (migration 321) says their content
--- changed, so the log has to hold every change a page shows and nothing else.
+-- changed, or for a week, so the log has to hold every change a page shows and nothing else.
 --
 -- 1. catalogue_changes.refreshed_at: when the pages were last refreshed for this change. Null
 --    is still to do. A failed refresh leaves it null, so the next run picks it up again. It is
 --    kept per row, not as "the last id handled", because a slow transaction can commit a
---    lower id after a higher one was read.
+--    lower id after a higher one was read. refreshed_build: which deploy refreshed them, as the
+--    time its build began. A deploy whose build began before a change refreshes it again, because
+--    its ready-made pages may hold the old content.
 -- 2. catalogue_changes.song_pages_only: only the songs' own pages show this change, so the
 --    list pages keep their cached copy.
 -- 3. catalogue_rows_changed:
@@ -24,11 +26,12 @@
 --
 -- Safe with the code already live: nothing reads these columns until B4 deploys.
 --
--- Undo: a migration that drops the triggers in 4 and the two columns, and puts back
+-- Undo: a migration that drops the triggers in 4 and the three columns, and puts back
 -- log_catalogue_change and catalogue_rows_changed as in migration 321.
 
 alter table public.catalogue_changes
   add column refreshed_at timestamptz,
+  add column refreshed_build text,
   add column song_pages_only boolean not null default false;
 
 -- The deploy that starts reading the log also starts with no cached pages.

@@ -9,7 +9,7 @@ import SongPageContent, { type InitialSong } from "@/components/SongPageContent"
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/stripe";
 
-export const revalidate = false;
+export const revalidate = 604800;
 
 // Pre-builds only the most recently touched songs — the ones a catalogue
 // batch or a crawl burst hits first and hardest (ENG-282) — rather than the

@@ -1,14 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { revalidateTag, revalidatePath } = vi.hoisted(() => ({ revalidateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidateTag, revalidatePath }));
 
 import { refreshCatalogue, refreshSongPages } from "./refreshCatalogue";
 
-type Change = { id: number; changed_at: string; song_ids: string[] | null; song_pages_only: boolean; refreshed_at: string | null };
+type Change = { id: number; changed_at: string; song_ids: string[] | null; song_pages_only: boolean; refreshed_at: string | null; refreshed_build: string | null };
 type Song = { id: string; slug: string | null; text_id: string | null; tune_id: string | null };
 
-const change = (id: number, song_ids: string[] | null, song_pages_only = false): Change => ({ id, changed_at: new Date(Date.now() - 60 * 60_000).toISOString(), song_ids, song_pages_only, refreshed_at: null });
+const change = (id: number, song_ids: string[] | null, song_pages_only = false): Change => ({ id, changed_at: new Date(Date.now() - 60 * 60_000).toISOString(), song_ids, song_pages_only, refreshed_at: null, refreshed_build: null });
 const song = (id: string, text_id: string | null = null, tune_id: string | null = null): Song => ({ id, slug: `slug-${id}`, text_id, tune_id });
 
 // The two tables a refresh uses, held in memory. `failing` makes reads of songs fail.
@@ -23,6 +23,11 @@ function fakeDb(changes: Change[], songs: Song[], { failing = false } = {}) {
         order: () => q,
         update: (v: object) => { values = v; return q; },
         is: (col: string, v: unknown) => { rows = rows.filter((r) => r[col] === v); return q; },
+        or: (filter: string) => {
+          const [, since, build] = filter.match(/^refreshed_at\.is\.null,and\(changed_at\.gte\."(.+)",refreshed_build\.neq\."(.+)"\)$/)!;
+          rows = rows.filter((r) => r.refreshed_at === null || (r.changed_at >= since && r.refreshed_build !== null && r.refreshed_build !== build));
+          return q;
+        },
         in: (col: string, list: unknown[]) => { rows = rows.filter((r) => list.includes(r[col])); return q; },
         range: async (from: number, to: number) =>
           table === "songs" && failing ? { data: null, error: new Error("timeout") } : { data: rows.slice(from, to + 1), error: null },
@@ -36,7 +41,10 @@ function fakeDb(changes: Change[], songs: Song[], { failing = false } = {}) {
 const tags = () => revalidateTag.mock.calls.map(([t]) => t).sort();
 const paths = () => revalidatePath.mock.calls.map(([p]) => p).sort();
 
-beforeEach(() => vi.clearAllMocks());
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("BUILD_STARTED_AT", ago(24 * 60)); });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("refreshCatalogue", () => {
   it("does nothing when nothing changed", async () => {
@@ -97,17 +105,28 @@ describe("refreshCatalogue", () => {
     expect(tags()).toEqual(["catalogue-lists", "song:a"]);
   });
 
-  it("refreshes a change just made, and once more later, in case a page or a deploy was being built during it", async () => {
-    const changes = [{ ...change(1, ["a"]), changed_at: new Date().toISOString() }];
+  it("refreshes a change once, however recent", async () => {
+    const changes = [{ ...change(1, ["a"]), changed_at: ago(0) }];
     await refreshCatalogue(fakeDb(changes, [song("a")]));
     expect(tags()).toEqual(["catalogue-lists", "song:a"]);
-    expect(changes[0].refreshed_at).toBeNull();
 
     vi.clearAllMocks();
-    changes[0].changed_at = new Date(Date.now() - 21 * 60_000).toISOString();
-    await refreshCatalogue(fakeDb(changes, [song("a")]));
+    expect(await refreshCatalogue(fakeDb(changes, [song("a")]))).toMatchObject({ changes: 0 });
+    expect(tags()).toEqual([]);
+  });
+
+  it("refreshes a change made during a deploy's build once more when that deploy is live", async () => {
+    const changes = [change(1, ["a"]), { ...change(2, ["b"]), changed_at: ago(180) }];
+    const db = () => fakeDb(changes, [song("a"), song("b")]);
+    await refreshCatalogue(db());
+
+    vi.clearAllMocks();
+    vi.stubEnv("BUILD_STARTED_AT", ago(70));
+    expect(await refreshCatalogue(db())).toMatchObject({ changes: 1 });
     expect(tags()).toEqual(["catalogue-lists", "song:a"]);
-    expect(changes[0].refreshed_at).not.toBeNull();
+
+    vi.clearAllMocks();
+    expect(await refreshCatalogue(db())).toMatchObject({ changes: 0 });
   });
 
   it("handles more changes than fit in one request", async () => {

@@ -4,7 +4,7 @@ import { authFile, expect, test } from "./fixtures";
 import { hydrated, openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
-// Catalogue pages stay cached until their content changes (ENG-284 B4). next dev renders every
+// Catalogue pages stay cached until their content changes, or for a week (ENG-284 B4). next dev renders every
 // request, so only the production build CI runs can show a page staying cached.
 const cached = !!process.env.CI || process.env.E2E_PROD === "1";
 
@@ -67,12 +67,7 @@ test.describe("as an admin", () => {
     const { data: artist } = await admin.from("artists").insert({ name: `The Mooring ${song.s}` }).select("id").single();
     await admin.from("song_recording_artists").insert({ song_id: song.id, artist_id: artist!.id, position: 0 });
     const recording = (values: object) => admin.from("song_recording_artists").update(values).eq("song_id", song.id).eq("artist_id", artist!.id);
-    // A change made in the last 20 minutes is refreshed again by the next run. Age them all, other
-    // specs' too: together they can pass the number of songs that refreshes every page.
-    const refresh = async () => {
-      await admin.from("catalogue_changes").update({ changed_at: new Date(Date.now() - 60 * 60_000).toISOString() }).is("refreshed_at", null);
-      expect((await page.request.post("/api/songs/revalidate")).status()).toBe(200);
-    };
+    const refresh = async () => expect((await page.request.post("/api/songs/revalidate")).status()).toBe(200);
     const cacheState = async () => (await request.get(song.page)).headers()["x-nextjs-cache"];
     try {
       await refresh();

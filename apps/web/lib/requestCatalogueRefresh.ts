@@ -18,13 +18,6 @@ export async function requestRefreshFromServer(body: { songIds?: string[] } = {}
   return res.json();
 }
 
-// The hourly job: asks for a refresh only when something is waiting, so a quiet hour runs nothing else.
-export async function refreshIfChanged(admin: SupabaseClient) {
-  const { data, error } = await admin.from("catalogue_changes").select("id").is("refreshed_at", null).limit(1);
-  if (error) throw error;
-  return data.length ? requestRefreshFromServer() : null;
-}
-
 // The weekly job: list pages show how many members know each song, which the log doesn't cover.
 // An entry with no songs refreshes only the lists, at the next hourly run.
 export async function queueListRefresh(admin: SupabaseClient) {
