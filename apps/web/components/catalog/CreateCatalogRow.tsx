@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { refreshAfterSave } from "@/lib/requestCatalogueRefresh";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 // "New text" / "New tune": creates the row and opens its edit page.
@@ -25,6 +26,7 @@ export default function CreateCatalogRow({ table, label, placeholder }: { table:
     const { data, error } = await insert.select("slug").single();
     setBusy(false);
     if (error || !data) { setError(error?.message ?? "Couldn't create it."); return; }
+    void refreshAfterSave();
     router.push(`/song-editor/${table}/${data.slug}`);
   }
 

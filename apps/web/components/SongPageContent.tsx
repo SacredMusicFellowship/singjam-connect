@@ -65,13 +65,14 @@ type SongData = {
   isLoggedIn: boolean;
   singingVoice: string | null;
   userSongConfidence: string | null;
-  popularity: number;
+  // Null until the browser has counted: the cached page leaves it out, since it would go stale.
+  popularity: number | null;
   // False while the page shows the server's copy and the viewer's own
   // repertoire, role and sign-in state are still loading.
   viewerLoaded: boolean;
 };
 
-export type InitialSong = { song: any; popularity: number; melodies: Melodies | null };
+export type InitialSong = { song: any; melodies: Melodies | null };
 
 type JammerEntry = { name: string; username: string };
 type SongUsers = {
@@ -126,7 +127,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
   const pathname = usePathname();
   const [data, setData] = useState<SongData | null>(() =>
     initial
-      ? { song: initial.song, isAdmin: false, isSongEditor: false, isLoggedIn: false, singingVoice: null, userSongConfidence: null, popularity: initial.popularity, viewerLoaded: false }
+      ? { song: initial.song, isAdmin: false, isSongEditor: false, isLoggedIn: false, singingVoice: null, userSongConfidence: null, popularity: null, viewerLoaded: false }
       : null
   );
   const [notFound, setNotFound] = useState(false);
@@ -401,7 +402,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
               )}
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              {popularity > 0 && (
+              {!!popularity && (
                 <span className="text-sm text-slate-400">{formatJammers(popularity)}</span>
               )}
               {earliestYear && (
@@ -666,12 +667,12 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
       ) : (
         <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
           <p className="text-base font-semibold text-zinc-900">
-            {popularity > 0
+            {popularity
               ? `${popularity} ${popularity === 1 ? "jammer knows" : "jammers know"} this song`
               : "Find jammers who know this song"}
           </p>
           <p className="mt-2 text-sm text-zinc-500">
-            {popularity > 0 ? "Sign up to see who — and find your next jam." : "Sign up and be the first to add it."}
+            {popularity !== 0 ? "Sign up to see who — and find your next jam." : "Sign up and be the first to add it."}
           </p>
           <Link
             href={`/auth?next=${encodeURIComponent(pathname)}`}

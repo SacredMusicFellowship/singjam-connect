@@ -5,7 +5,7 @@ import { buildScenario } from "../scenario";
 import { serviceClient, signedInClient } from "./localSupabase";
 
 // What the change log records for the page refresh (migration 324, ENG-284 B4). Other test
-// files write the catalogue at the same time, so every check looks only at this file's rows.
+// files write the catalogue at the same time, so every check looks only at this file's rows, or repeats where a row can't be told apart.
 
 const { refs } = buildScenario();
 const run = randomUUID().slice(0, 8);
@@ -134,6 +134,20 @@ describe("changes only the song's own page shows", () => {
     }
   });
 
+  it("logs a renamed or readdressed tag for the songs on the tags below it", async () => {
+    const tag = (name: string) => one<{ id: string }>(db.from("tags").insert({ name: `${name} ${run}`, slug: `${name.toLowerCase()}-${run}`, type: "mode" }).select("id").single());
+    const [parent, child] = [await tag("Family"), await tag("Member")];
+    try {
+      await one(db.from("tag_relations").insert({ tag_id: child.id, related_tag_id: parent.id, kind: "parent" }));
+      await one(db.from("tune_tags").insert({ tune_id: tuneId, tag_id: child.id }));
+      expect(forSong(await changesFrom(() => db.from("tags").update({ name: `Clan ${run}` }).eq("id", parent.id), "tags"))).toHaveLength(1);
+      expect(forSong(await changesFrom(() => db.from("tags").update({ slug: `moved-${run}` }).eq("id", child.id), "tags"))).toHaveLength(1);
+      expect(forSong(await changesFrom(() => db.from("tags").update({ description: "A scale" }).eq("id", child.id), "tags"))).toEqual([]);
+    } finally {
+      await db.from("tags").delete().in("id", [parent.id, child.id]);
+    }
+  });
+
   it.each([
     ["moved to another text", (id: string) => db.from("songs").update({ text_id: null }).eq("id", id)],
     ["deleted", (id: string) => db.from("songs").delete().eq("id", id)],
@@ -147,23 +161,43 @@ describe("changes only the song's own page shows", () => {
   });
 });
 
+// These entries hold no song, so nothing in them says whose they are. A new row's created_at is its
+// transaction's time, and so is its entry's changed_at. An edit or a delete has no such stamp: those
+// repeat, so another file's write in the same moment can't stand in for all of them.
 describe("changes that reach no song", () => {
+  const reachesNone = (c: Change) => c.song_ids?.length === 0 && !c.song_pages_only;
+  const names = Array.from({ length: 5 }, (_, i) => `Refresh Unused ${i} ${run}`);
+
   it("logs an edited text nothing sets with no songs, so the lists refresh", async () => {
     const lone = await one<{ id: string }>(db.from("texts").insert({ title: `Refresh Lone Text ${run}`, slug: "x" }).select("id").single());
     try {
-      const changes = await changesFrom(() => db.from("texts").update({ notes: "Nobody sings it yet" }).eq("id", lone.id), "texts");
-      expect(changes.some((c) => c.song_ids?.length === 0 && !c.song_pages_only)).toBe(true);
+      let logged = 0;
+      for (const name of names)
+        logged += Number((await changesFrom(() => db.from("texts").update({ notes: name }).eq("id", lone.id), "texts")).some(reachesNone));
+      expect(logged).toBe(names.length);
     } finally {
       await db.from("texts").delete().eq("id", lone.id);
     }
   });
 
-  it("logs a new entry, and a deleted tag, that no song uses", async () => {
-    const reachesNone = (c: Change) => c.song_ids?.length === 0 && !c.song_pages_only;
-    expect((await changesFrom(() => db.from("people").insert({ name: `Refresh Newcomer ${run}` }), "people")).some(reachesNone)).toBe(true);
-    const slug = `refresh-unused-${run}`;
-    expect((await changesFrom(() => db.from("tags").insert({ name: `Refresh Unused ${run}`, slug, type: "theme" }), "tags")).some(reachesNone)).toBe(true);
-    expect((await changesFrom(() => db.from("tags").delete().eq("slug", slug), "tags")).some(reachesNone)).toBe(true);
+  it.each([
+    ["people", { name: `Refresh Newcomer ${run}` }],
+    ["tags", { name: names[0], slug: `refresh-unused-${run}`, type: "theme" }],
+  ])("logs a new entry in %s that no song uses", async (table, row) => {
+    const { created_at } = await one<{ created_at: string }>(db.from(table).insert(row).select("created_at").single());
+    try {
+      const changes = await one<Change[]>(db.from("catalogue_changes").select("id, song_ids, source, song_pages_only, refreshed_at").eq("source", table).eq("changed_at", created_at));
+      expect(changes.filter(reachesNone)).toHaveLength(1);
+    } finally {
+      await db.from(table).delete().eq("name", row.name);
+    }
+  });
+
+  it("logs a deleted tag that no song uses", async () => {
+    await one(db.from("tags").insert(names.map((name, i) => ({ name, slug: `refresh-gone-${i}-${run}`, type: "theme" }))));
+    let logged = 0;
+    for (const name of names) logged += Number((await changesFrom(() => db.from("tags").delete().eq("name", name), "tags")).some(reachesNone));
+    expect(logged).toBe(names.length);
   });
 
   it("logs nothing when a statement touches no row", async () => {

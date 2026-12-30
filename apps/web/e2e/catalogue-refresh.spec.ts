@@ -61,6 +61,13 @@ test.describe("as an admin", () => {
     }
   });
 
+  test("Refresh catalogue says so plainly when the connection drops", async ({ page }) => {
+    await page.route("**/api/songs/revalidate", (route) => route.abort());
+    await openPage(page, "/admin/songs");
+    await (await hydrated(page.getByRole("button", { name: "Refresh catalogue" }))).click();
+    await expect(page.getByText("Couldn't refresh the catalogue pages.")).toBeVisible();
+  });
+
   test("a YouTube link check refreshes nothing, and a new link refreshes the song's page", async ({ page, request }) => {
     test.skip(!cached, "next dev doesn't cache pages");
     const song = await seedSong();
@@ -90,4 +97,14 @@ test.describe("as an admin", () => {
 
 test("a visitor can't refresh the catalogue", async ({ request }) => {
   expect((await request.post("/api/songs/revalidate")).status()).toBe(401);
+});
+
+test("a song address nobody has used is a 404", async ({ request }) => {
+  expect((await request.get(`/songs/no-such-song-${randomUUID().slice(0, 8)}`)).status()).toBe(404);
+});
+
+test("a page that fails to load offers another try", async ({ page }) => {
+  await page.goto("/500");
+  await expect(page.getByRole("heading", { name: "This page couldn't load" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });

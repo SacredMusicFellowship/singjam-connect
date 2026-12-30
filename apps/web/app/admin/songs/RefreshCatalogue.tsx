@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+const FAILED = "Couldn't refresh the catalogue pages.";
+
 // Catalogue pages refresh by themselves within an hour of a change; this does it now.
 export default function RefreshCatalogue() {
   const [busy, setBusy] = useState(false);
@@ -18,15 +20,15 @@ export default function RefreshCatalogue() {
         body: JSON.stringify({ everything }),
       });
       const result = await res.json().catch(() => null);
-      if (!res.ok || !result) throw new Error(result?.error);
+      if (!res.ok || !result) return setStatus(result?.error ?? FAILED);
       setStatus(
         result.everything ? "Every catalogue page will show the latest."
           : result.changes === 0 ? "Already up to date."
           : result.songs === 0 ? "List pages refreshed."
           : `${result.songs} song page${result.songs === 1 ? "" : "s"}${result.lists ? " and the list pages" : ""} refreshed.`,
       );
-    } catch (e: any) {
-      setStatus(e?.message || "Couldn't refresh the catalogue pages.");
+    } catch {
+      setStatus(FAILED);
     } finally {
       setBusy(false);
     }

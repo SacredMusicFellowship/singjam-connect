@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { dataOrThrow, enrichmentInProgress, songJsonLd, type SongMelodies } from "@singjam/core";
 import { supabaseAnon } from "@/lib/supabase/anon";
-import { songTag, supabaseCatalogue, supabaseCatalogueAdmin } from "@/lib/supabase/catalogue";
+import { songTag, supabaseCatalogue } from "@/lib/supabase/catalogue";
 import { resolveSongId } from "@/lib/resolveSongId";
 import { SONG_SELECT } from "@/lib/songSelect";
 import SongPageContent, { type InitialSong } from "@/components/SongPageContent";
@@ -20,31 +21,35 @@ const PREBUILT_SONGS = 300;
 
 export async function generateStaticParams() {
   const db = supabaseAnon();
-  const { data } = await db
-    .from("songs")
-    .select("slug")
-    .not("slug", "is", null)
-    .order("updated_at", { ascending: false })
-    .limit(PREBUILT_SONGS);
-  return (data ?? []).map((r) => ({ slug: r.slug as string }));
+  // Next.js doesn't retry this step. If every try fails the build does too, rather than going live
+  // with no song pages ready.
+  for (let attempt = 1; ; attempt++) {
+    const { data, error } = await db
+      .from("songs")
+      .select("slug")
+      .not("slug", "is", null)
+      .order("updated_at", { ascending: false })
+      .limit(PREBUILT_SONGS);
+    if (!error) return data.map((r) => ({ slug: r.slug as string }));
+    if (attempt === 3) throw error;
+  }
 }
 
 // The public part of the page, in the served HTML for crawlers that don't run
 // JavaScript. A song still filling itself in is left to the browser, so the
 // cache never holds its half-finished state; the page refreshes when it finishes.
-// A failed read throws, so it's never cached as a page without the song.
-const loadSong = cache(async (slug: string): Promise<InitialSong | null> => {
+// A failed read throws, so it's never cached as a page without the song. Null: no such song.
+const loadSong = cache(async (slug: string): Promise<InitialSong | "filling in" | null> => {
   const songId = await resolveSongId(supabaseCatalogue(), slug);
   if (!songId) return null;
   const supabase = supabaseCatalogue(songTag(songId));
-  const [song, count, melodies] = await Promise.all([
+  const [song, melodies] = await Promise.all([
     supabase.from("songs").select(SONG_SELECT).eq("id", songId).maybeSingle().then(dataOrThrow),
-    supabaseCatalogueAdmin(songTag(songId)).from("user_songs").select("song_id", { count: "exact", head: true }).eq("song_id", songId)
-      .then(({ count, error }) => { if (error) throw error; return count; }),
     supabase.rpc("song_melodies", { p_song_id: songId }).then(dataOrThrow),
   ]);
-  if (!song || enrichmentInProgress(song as any)) return null;
-  return { song, popularity: count ?? 0, melodies: (melodies as SongMelodies | null) ?? null };
+  if (!song) return null;
+  if (enrichmentInProgress(song as any)) return "filling in";
+  return { song, melodies: (melodies as SongMelodies | null) ?? null };
 });
 
 export async function generateMetadata({
@@ -82,7 +87,9 @@ export async function generateMetadata({
 
 export default async function SongPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const initial = await loadSong(slug);
+  const loaded = await loadSong(slug);
+  if (!loaded) notFound();
+  const initial = loaded === "filling in" ? null : loaded;
   return (
     <>
       <SongPageContent key={slug} initial={initial} />

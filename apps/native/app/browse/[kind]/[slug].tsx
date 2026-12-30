@@ -55,25 +55,28 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
   const [related, setRelated] = useState<BrowseRelatedGroup[]>([]);
   const [filters, setFilters] = useState<SongFilterState>(emptyFilterDimensions());
   const [sortBy, setSortBy] = useState<SortBy>('popularity');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!kind || !slug) { setEntity(null); return; }
     let live = true;
+    setFailed(false);
     (async () => {
-      const e = await loadBrowseEntity(supabase, kind, slug, { traditional }).catch(() => null);
+      const e = await loadBrowseEntity(supabase, kind, slug, { traditional });
       if (!live) return;
       setEntity(e);
       if (e) {
         const [r, rel] = await Promise.all([
-          loadBrowseSongs(supabase, e.songIds).catch(() => ({ songs: [] as BrowseSongRow[], members: 0 })),
+          loadBrowseSongs(supabase, e.songIds, { countOptional: true }),
           loadBrowseRelated(supabase, e.songIds, { kind: kind!, slug: slug! }).catch(() => [] as BrowseRelatedGroup[]),
         ]);
         if (live) { setSongs(r.songs); setMembers(r.members); setRelated(rel); }
       }
-    })();
+    })().catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [kind, slug, traditional]);
+  }, [kind, slug, traditional, attempt]);
 
   const openTag = useCallback((t: LinkedTag) => router.push(nativeBrowseHref(browsePath(t.type, t.slug)) as any), [router]);
   const openBrowse = useCallback((webPath: string) => router.push(nativeBrowseHref(webPath) as any), [router]);
@@ -117,6 +120,19 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     );
   }, [myConfidence, roles, addSong, viewSong, openBrowse, tools]);
 
+  if (failed) {
+    return (
+      <>
+        <Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} />
+        <View className="mt-16 items-center px-6">
+          <Text className="text-sm text-slate-500 text-center">Couldn’t load this page.</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => { setEntity(undefined); setAttempt(a => a + 1); }} className="mt-3 px-4 py-2 rounded-full bg-amber-500">
+            <Text className="text-sm font-semibold text-white">Try again</Text>
+          </TouchableOpacity>
+        </View>
+      </>
+    );
+  }
   if (entity === undefined) {
     return (<><Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} /><ActivityIndicator className="mt-16" color="#d97706" /></>);
   }

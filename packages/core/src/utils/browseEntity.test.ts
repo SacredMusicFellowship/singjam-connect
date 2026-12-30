@@ -304,6 +304,12 @@ describe("a failed read", () => {
     expect(await loadBrowseEntity(failing(), "person", "x\u0000")).toBeNull();
   });
 
+  it("keeps the songs when only the member count fails, if asked to", async () => {
+    const db = { rpc: async (name: string) => (name === "browse_songs" ? { data: [{ song_id: "s1" }], error: null } : { data: null, error }) };
+    expect(await loadBrowseSongs(db, ["s1"], { countOptional: true })).toEqual({ songs: [{ song_id: "s1" }], members: 0 });
+    await expect(loadBrowseSongs(db, ["s1"])).rejects.toBe(error);
+  });
+
   it("throws instead of leaving out the related links", async () => {
     await expect(loadBrowseRelated(failing(), ["s1"], { kind: "genre", slug: "x" })).rejects.toBe(error);
   });

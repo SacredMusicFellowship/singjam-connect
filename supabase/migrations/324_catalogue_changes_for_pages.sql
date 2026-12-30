@@ -16,7 +16,8 @@
 --      youtube_ok); a new link is logged for the song's page only
 --    - logs a song that has finished filling itself in, for its own page only
 --    - also logs songs whose own page shows the change though their search index row doesn't:
---      a tune's composer or tag renamed, and the songs that linked a deleted or moved song
+--      a tune's composer renamed, a tag (or one above it, which a page names too) renamed or
+--      readdressed, and the songs that linked a deleted or moved song
 --    - logs a change that reaches no song (a text, a tag's description) with an empty
 --      song_ids: only the list pages show it
 -- 4. Triggers on the seven tables pages read but the log missed: text_versions, text_sources,
@@ -155,7 +156,20 @@ begin
   if kind = 'person' then
     also := array(select s.id from public.tune_credits c join public.songs s on s.tune_id = c.tune_id where c.person_id = any(keys));
   elsif kind = 'tag' then
-    also := array(select s.id from public.tune_tags tt join public.songs s on s.tune_id = tt.tune_id where tt.tag_id = any(keys));
+    -- A page links a tag by its slug, and names the tags above its own ("Maqam: Hicaz").
+    if TG_OP = 'UPDATE' then
+      with recursive below(tag_id) as (
+        select n.id from new_rows n join old_rows o on o.id = n.id
+        where (n.name, n.type, n.slug) is distinct from (o.name, o.type, o.slug)
+        union
+        select r.tag_id from public.tag_relations r join below b on r.related_tag_id = b.tag_id and r.kind = 'parent'
+      )
+      select array_agg(x.song_id) into also from (
+        select st.song_id from public.song_tags st join below b on b.tag_id = st.tag_id
+        union
+        select s.id from public.tune_tags tt join below b on b.tag_id = tt.tag_id join public.songs s on s.tune_id = tt.tune_id
+      ) x;
+    end if;
   elsif TG_TABLE_NAME = 'songs' and TG_OP = 'DELETE' then
     -- Songs sharing a text or tune link each other. These still link the deleted song.
     also := array(select s.id from public.songs s join old_rows o on s.text_id = o.text_id
