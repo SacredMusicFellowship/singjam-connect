@@ -121,10 +121,10 @@ function usePinToTopOnLoad(loaded: boolean) {
 }
 
 export default function SongPageContent({ initial }: { initial: InitialSong | null }) {
-  const params = useParams();
+  const params = useParams()!;
   const slug = params.slug as string;
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname()!;
   const [data, setData] = useState<SongData | null>(() =>
     initial
       ? { song: initial.song, isAdmin: false, isSongEditor: false, isLoggedIn: false, singingVoice: null, userSongConfidence: null, popularity: null, viewerLoaded: false }

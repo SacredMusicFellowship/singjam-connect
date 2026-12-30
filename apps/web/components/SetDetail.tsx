@@ -83,7 +83,7 @@ export default function SetDetail({
   renderId?: string;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams()!;
   const supabase = supabaseBrowser();
   // Order, key, played and leader saves go out one at a time per song (the order
   // per set), latest tap winning. While one is settling, live updates for that

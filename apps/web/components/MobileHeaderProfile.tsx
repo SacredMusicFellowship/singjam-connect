@@ -7,7 +7,7 @@ import NotificationBell from "./NotificationBell";
 
 export default function MobileHeaderProfile() {
   const { signedIn, profile } = useProfile();
-  const pathname = usePathname();
+  const pathname = usePathname()!;
 
   if (signedIn) {
     return (

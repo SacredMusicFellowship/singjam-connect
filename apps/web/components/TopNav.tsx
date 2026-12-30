@@ -6,7 +6,7 @@ import { useProfile } from "@/components/ProfileProvider";
 import NavMenu from "./NavMenu";
 
 export default function TopNav() {
-  const pathname = usePathname();
+  const pathname = usePathname()!;
   const { signedIn, profile } = useProfile();
 
   if (pathname === "/auth/reset-password") return null;
