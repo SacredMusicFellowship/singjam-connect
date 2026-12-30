@@ -125,7 +125,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
       <>
         <Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} />
         <View className="mt-16 items-center px-6">
-          <Text className="text-sm text-slate-500 text-center">Couldn’t load this page.</Text>
+          <Text className="text-sm text-slate-500 text-center">Couldn't load this page.</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => { setEntity(undefined); setAttempt(a => a + 1); }} className="mt-3 px-4 py-2 rounded-full bg-amber-500">
             <Text className="text-sm font-semibold text-white">Try again</Text>
           </TouchableOpacity>

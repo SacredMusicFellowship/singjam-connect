@@ -99,8 +99,13 @@ test("a visitor can't refresh the catalogue", async ({ request }) => {
   expect((await request.post("/api/songs/revalidate")).status()).toBe(401);
 });
 
-test("a song address nobody has used is a 404", async ({ request }) => {
-  expect((await request.get(`/songs/no-such-song-${randomUUID().slice(0, 8)}`)).status()).toBe(404);
+// The loading skeleton is sent before the song is looked up, so the status is 200 and only noindex
+// keeps the address out of search results.
+test("a song address nobody has used shows the not-found page and stays out of search results", async ({ page, request }) => {
+  const address = `/songs/no-such-song-${randomUUID().slice(0, 8)}`;
+  expect(await html(request, address)).toContain('<meta name="robots" content="noindex"/>');
+  await page.goto(address);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
 });
 
 test("a page that fails to load offers another try", async ({ page }) => {

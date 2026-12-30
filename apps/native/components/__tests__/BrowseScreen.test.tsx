@@ -25,7 +25,7 @@ jest.mock('@singjam/core', () => ({
 const genre = { kind: 'genre', slug: 'folk', name: 'Folk', subtitle: null, facts: [], notes: null, parents: [], children: [], related: [], songIds: [], roles: new Map() };
 
 describe('a browse page', () => {
-  it('offers another try when it fails to load, instead of saying it doesn’t exist', async () => {
+  it("offers another try when it fails to load, instead of saying it doesn't exist", async () => {
     mockEntity.mockRejectedValueOnce(new Error('timeout')).mockResolvedValue(genre);
     mockSongs.mockResolvedValue({ songs: [], members: 0 });
     await render(<BrowseScreen kind="genre" slug="folk" />);
@@ -38,10 +38,10 @@ describe('a browse page', () => {
     mockEntity.mockResolvedValue(genre);
     mockSongs.mockRejectedValue(new Error('timeout'));
     await render(<BrowseScreen kind="genre" slug="folk" />);
-    expect(await screen.findByText('Couldn’t load this page.')).toBeTruthy();
+    expect(await screen.findByText("Couldn't load this page.")).toBeTruthy();
   });
 
-  it('says a page that isn’t there doesn’t exist', async () => {
+  it("says a page that isn't there doesn't exist", async () => {
     mockEntity.mockResolvedValue(null);
     await render(<BrowseScreen kind="genre" slug="nope" />);
     expect(await screen.findByText('This page doesn’t exist.')).toBeTruthy();
