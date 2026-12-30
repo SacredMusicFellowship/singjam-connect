@@ -1,0 +1,90 @@
+import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildScenario } from "../scenario";
+import { anonClient, serviceClient, signedInClient } from "./localSupabase";
+
+// song_cards reuses one query plan for lists of up to 30 songs and plans longer ones for
+// their own ids (migration 323, ENG-303). Which one ran must never show in the cards.
+// The songs here are this file's own: other test files run at the same time.
+
+const { refs } = buildScenario();
+const run = randomUUID().slice(0, 8);
+const tuneId = randomUUID();
+const textId = randomUUID();
+const songs = Array.from({ length: 31 }, (_, i) => ({
+  id: randomUUID(),
+  title: `Card Plan ${run} ${String(i).padStart(2, "0")}`,
+  slug: `card-plan-${run}-${i}`,
+  first_line: `First line ${i}`,
+  // The first two share a tune with different words, so each is the other's same-tune song.
+  tune_id: i < 2 ? tuneId : null,
+  text_id: i === 1 ? textId : null,
+}));
+const ids = songs.map((s) => s.id);
+
+type Card = { song_id: string; card: { card_identity: { tune: string | null; first_line: string | null } } };
+
+let db: SupabaseClient;
+
+async function cards(client: SupabaseClient, songIds: string[]): Promise<Card[]> {
+  const { data, error } = await client.rpc("song_cards", { p_song_ids: songIds });
+  expect(error).toBeNull();
+  return (data as Card[]).sort((a, b) => a.song_id.localeCompare(b.song_id));
+}
+
+async function melodies(songId: string) {
+  const { data, error } = await anonClient().rpc("song_melodies", { p_song_id: songId });
+  expect(error).toBeNull();
+  return data as { other_melodies: unknown[]; same_tune: { song_id: string; card: Card["card"] }[]; known_tune: unknown };
+}
+
+beforeAll(async () => {
+  db = serviceClient();
+  const tune = await db.from("tunes").insert({ id: tuneId, name: `Card Plan Tune ${run}`, slug: `card-plan-tune-${run}` });
+  if (tune.error) throw tune.error;
+  const text = await db.from("texts").insert({ id: textId, title: `Card Plan Text ${run}`, slug: `card-plan-text-${run}` });
+  if (text.error) throw text.error;
+  const added = await db.from("songs").insert(songs);
+  if (added.error) throw added.error;
+});
+
+afterAll(async () => {
+  await db.from("songs").delete().in("id", ids);
+  await db.from("tunes").delete().eq("id", tuneId);
+  await db.from("texts").delete().eq("id", textId);
+});
+
+describe("song_cards", () => {
+  it("gives the same cards for a list of 31 songs as for 30 and 1", async () => {
+    const all = await cards(anonClient(), ids);
+    expect(all).toHaveLength(31);
+    expect([...(await cards(anonClient(), ids.slice(0, 30))), ...(await cards(anonClient(), ids.slice(30)))].sort((a, b) => a.song_id.localeCompare(b.song_id))).toEqual(all);
+    expect(all.find((c) => c.song_id === ids[0])!.card.card_identity).toMatchObject({ tune: `Card Plan Tune ${run}`, first_line: "First line 0" });
+  });
+
+  it("gives visitors, members and the server the same cards", async () => {
+    const visitor = await cards(anonClient(), ids.slice(0, 3));
+    expect(visitor).toHaveLength(3);
+    expect(await cards(await signedInClient(refs.members.member.auth.email), ids.slice(0, 3))).toEqual(visitor);
+    expect(await cards(db, ids.slice(0, 3))).toEqual(visitor);
+  });
+
+  it("returns nothing for an empty list or an unknown song", async () => {
+    expect(await cards(anonClient(), [])).toEqual([]);
+    expect(await cards(anonClient(), [randomUUID()])).toEqual([]);
+  });
+});
+
+describe("song_melodies", () => {
+  it("lists a song sharing the tune, with its card", async () => {
+    const found = await melodies(ids[0]);
+    expect(found.other_melodies).toEqual([]);
+    expect(found.same_tune.map((s) => s.song_id)).toEqual([ids[1]]);
+    expect(found.same_tune[0].card).toEqual((await cards(anonClient(), [ids[1]]))[0].card);
+  });
+
+  it("returns empty lists for a song with no other melody and no shared tune", async () => {
+    expect(await melodies(ids[5])).toEqual({ other_melodies: [], same_tune: [], known_tune: null });
+  });
+});
