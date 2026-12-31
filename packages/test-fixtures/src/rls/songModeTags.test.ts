@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { serviceClient } from "./localSupabase";
+import { deleteRows, serviceClient } from "./localSupabase";
 
 let db: SupabaseClient;
 let songId: string;
@@ -19,7 +19,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await db.from("songs").delete().eq("id", songId);
+  await deleteRows(db, "songs", [songId]);
 });
 
 describe("song_tags: one maqam and one usul per song (migration 272)", () => {

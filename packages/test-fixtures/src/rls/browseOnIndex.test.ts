@@ -3,12 +3,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { E2E_PASSWORD } from "../constants";
 import { buildScenario } from "../scenario";
-import { anonClient, serviceClient, signedInClient } from "./localSupabase";
+import { anonClient, deleteNamed, deleteRows, serviceClient, signedInClient } from "./localSupabase";
 
 // browse_songs and suggest_songs_for_user read song_search_index (migration 322, ENG-284 D3).
 
-const { refs } = buildScenario();
+const { refs, scenario } = buildScenario();
 const { admin, member } = refs.members;
+// Comparisons cover only these: other files add and delete their own songs while this runs.
+const songIds = scenario.songs.map((s) => s.id);
 const run = randomUUID().slice(0, 8);
 
 let db: SupabaseClient;
@@ -50,8 +52,8 @@ async function throwawayMember() {
 
 afterAll(async () => {
   if (throwawayId) await db.auth.admin.deleteUser(throwawayId);
-  if (added.length) await db.from("songs").delete().in("id", added);
-  await db.from("people").delete().like("name", `%${run}%`);
+  if (added.length) await deleteRows(db, "songs", added);
+  await deleteNamed(db, "people", `%${run}%`);
 });
 
 describe("browse_songs gives what the migration 280 body gave", () => {
@@ -69,8 +71,9 @@ describe("browse_songs gives what the migration 280 body gave", () => {
     ["one key", { p_vibe: "Ballad", p_tonality: "Major", p_meter: "4/4", p_limit: 200 }],
   ];
 
-  for (const [label, args] of calls) {
+  for (const [label, filters] of calls) {
     it(label, async () => {
+      const args = { p_song_ids: songIds, ...filters };
       await eventually(async () => {
         const [old, now] = await Promise.all([rpc("browse_songs_v280", args), rpc("browse_songs", args)]);
         expect(now).toEqual(old);
@@ -79,8 +82,7 @@ describe("browse_songs gives what the migration 280 body gave", () => {
   }
 
   it("for a list of song ids", async () => {
-    const { data } = await db.from("songs").select("id").order("id").limit(30);
-    const args = { p_song_ids: data!.map((s) => s.id), p_limit: 200 };
+    const args = { p_song_ids: songIds.slice(0, 30), p_limit: 200 };
     await eventually(async () => {
       const [old, now] = await Promise.all([rpc("browse_songs_v280", args), rpc("browse_songs", args)]);
       expect(now.length).toBe(30);
@@ -128,7 +130,7 @@ describe("suggest_songs_for_user ranks by shared tags, then popularity", () => {
         db.from("user_songs").select("song_id").eq("user_id", member.profile.id),
         db.from("user_songs").select("song_id"),
         db.from("song_tags").select("song_id, tags!inner(type, name)").in("tags.type", ["genre", "culture", "community"]),
-        db.from("songs").select("id").order("title").order("id"),
+        db.from("songs").select("id").in("id", songIds).order("title").order("id"),
         rpc("suggest_songs_for_user", { p_user_id: member.profile.id, p_limit: 200 }, asMember),
       ]);
       const own = new Set(mine.data!.map((r) => r.song_id));
@@ -151,7 +153,7 @@ describe("suggest_songs_for_user ranks by shared tags, then popularity", () => {
         .sort((a, b) => b.total - a.total || a.rank - b.rank)
         .slice(0, 200);
       expect(got.length).toBeGreaterThan(0);
-      expect(got.map((r) => r.song_id)).toEqual(expected.map((s) => s.id));
+      expect(got.map((r) => r.song_id as string).filter((id) => songIds.includes(id))).toEqual(expected.map((s) => s.id));
     });
   });
 });
