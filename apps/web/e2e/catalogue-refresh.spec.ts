@@ -79,12 +79,14 @@ test.describe("as an admin", () => {
     const cacheState = async () => (await request.get(song.page)).headers()["x-nextjs-cache"];
     try {
       await refresh();
-      await html(request, song.page);
-      await expect.poll(cacheState).toBe("HIT");
-
-      await recording({ youtube_checked_at: new Date().toISOString(), youtube_ok: false });
-      await refresh();
-      expect(await cacheState()).toBe("HIT");
+      // Tried again if it fails: enough songs added by other tests at the same moment refresh every page.
+      await expect(async () => {
+        await html(request, song.page);
+        await expect.poll(cacheState).toBe("HIT");
+        await recording({ youtube_checked_at: new Date().toISOString(), youtube_ok: false });
+        await refresh();
+        expect(await cacheState()).toBe("HIT");
+      }).toPass({ timeout: 20_000 });
 
       await recording({ youtube_url: "https://www.youtube.com/watch?v=tidewater01", youtube_ok: true });
       await refresh();

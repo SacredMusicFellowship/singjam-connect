@@ -2,7 +2,8 @@ import { useCallback, useSyncExternalStore } from "react";
 
 const CHANGE = "urlparamchange";
 
-function subscribe(onChange: () => void) {
+// For anything else that reads the address (useSongListQuery).
+export function subscribeToUrl(onChange: () => void) {
   window.addEventListener(CHANGE, onChange);
   window.addEventListener("popstate", onChange);
   return () => {
@@ -11,11 +12,13 @@ function subscribe(onChange: () => void) {
   };
 }
 
+export const announceUrlChange = () => window.dispatchEvent(new Event(CHANGE));
+
 // A bit of page state kept in the address, so Back from a song brings it back.
 // The server and hydration render null; a client-side Back reads the address at once.
 export function useUrlParam(key: string): [string | null, (value: string | null) => void] {
   const value = useSyncExternalStore(
-    subscribe,
+    subscribeToUrl,
     () => new URLSearchParams(window.location.search).get(key),
     () => null
   );
@@ -25,7 +28,7 @@ export function useUrlParam(key: string): [string | null, (value: string | null)
     else params.set(key, next);
     const qs = params.toString();
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-    window.dispatchEvent(new Event(CHANGE));
+    announceUrlChange();
   }, [key]);
   return [value, setValue];
 }

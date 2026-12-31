@@ -255,6 +255,12 @@ describe("loadBrowseSongs", () => {
     expect(members).toBe(7);
     expect(db.calls.filter((c) => c.fn === "browse_songs").map((c) => c.args.p_offset)).toEqual([0, 200, 400]);
   });
+
+  it("asks for only the first songs when given a limit", async () => {
+    const db = rpcDb({ browse_songs: () => [], members_knowing: () => 0 as any });
+    await loadBrowseSongs(db, Array.from({ length: 450 }, (_, i) => `s${i}`), { limit: 20 });
+    expect(db.calls.filter((c) => c.fn === "browse_songs").map((c) => [c.args.p_offset, c.args.p_limit])).toEqual([[0, 20]]);
+  });
 });
 
 describe("loadBrowseEntity tags", () => {

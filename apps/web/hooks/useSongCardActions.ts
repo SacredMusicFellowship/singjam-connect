@@ -65,6 +65,7 @@ export function useSongCardActions({ onAdded }: { onAdded?: (songId: string, lev
 
   const addSong = useCallback(async (songId: string, level: string) => {
     setPendingAddId(null);
+    setStatus(null);
     const { data } = await supabase.auth.getSession();
     const session = data.session;
     if (!session) { router.push(`/auth?next=${encodeURIComponent(window.location.pathname)}`); return; }

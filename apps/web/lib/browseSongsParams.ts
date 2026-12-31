@@ -1,3 +1,4 @@
+import { yearRange } from "@singjam/core";
 import type { SortBy } from "@/hooks/useSongFilters";
 
 export type BrowseFilters = {
@@ -18,6 +19,7 @@ export type BrowseFilters = {
 };
 
 export function browseRpcParams(f: BrowseFilters, offset: number, limit: number) {
+  const years = yearRange(f);
   return {
     p_genres: f.genres.length > 0 ? f.genres : null,
     p_languages: f.languages.length > 0 ? f.languages : null,
@@ -29,8 +31,8 @@ export function browseRpcParams(f: BrowseFilters, offset: number, limit: number)
     p_vibe: f.vibe || null,
     p_tonality: f.tonality || null,
     p_meter: f.meter || null,
-    p_year_min: f.yearMin ? parseInt(f.yearMin, 10) : null,
-    p_year_max: f.yearMax ? parseInt(f.yearMax, 10) : null,
+    p_year_min: years.from,
+    p_year_max: years.to,
     p_exclude_mine: f.excludeMine,
     p_sort: f.sort,
     p_offset: offset,

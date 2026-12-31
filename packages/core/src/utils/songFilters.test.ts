@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   songMatchesFilters,
+  yearRange,
   orderFacets,
   deriveFilterOptions,
   countActiveFilters,
@@ -79,6 +80,14 @@ describe("songMatchesFilters", () => {
     expect(songMatchesFilters(song({ vibe: "Calm" }), emptyState({ vibe: "Calm" }))).toBe(true);
     expect(songMatchesFilters(song({ vibe: "Calm" }), emptyState({ vibe: "Upbeat" }))).toBe(false);
     expect(songMatchesFilters(song({ meter: "4/4" }), emptyState({ meter: "3/4" }))).toBe(false);
+  });
+
+  it("reads years typed the wrong way round as the same range", () => {
+    expect(yearRange({ yearMin: "1990", yearMax: "1950" })).toEqual({ from: 1950, to: 1990 });
+    expect(yearRange({ yearMin: "1990", yearMax: "" })).toEqual({ from: 1990, to: null });
+    expect(yearRange({ yearMin: "", yearMax: "0" })).toEqual({ from: null, to: 0 });
+    expect(songMatchesFilters(song({ year: 1970 }), emptyState({ yearMin: "1990", yearMax: "1950" }))).toBe(true);
+    expect(songMatchesFilters(song({ year: 1940 }), emptyState({ yearMin: "1990", yearMax: "1950" }))).toBe(false);
   });
 
   it("applies year bounds and rejects songs with no year when a bound is set", () => {

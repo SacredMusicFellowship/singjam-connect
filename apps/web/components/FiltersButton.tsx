@@ -1,10 +1,11 @@
 // The "Filters" button above every filterable song list (Song Library, My
 // songs, browse pages, a set's Add songs), with the active-filter count.
-export default function FiltersButton({ count, onClick }: { count: number; onClick: () => void }) {
+export default function FiltersButton({ count, onClick, expanded }: { count: number; onClick: () => void; expanded?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-expanded={expanded}
       className={`h-7 flex items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
         count > 0 ? "border-amber-400 bg-amber-50 text-amber-700" : "border-zinc-200 text-zinc-500 hover:bg-zinc-50"
       }`}

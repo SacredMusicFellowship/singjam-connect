@@ -343,17 +343,18 @@ export async function loadSongFilterMeta(db: any, songIds?: string[]): Promise<S
   );
 }
 
-// All of the page's songs, most-known first, as the Song Library orders them
+// The page's songs, most-known first, as the Song Library orders them: all of
+// them, or the first `limit` for a page that shows them a page at a time
 // (browse_songs returns at most 200 rows a call, so the pages load together).
 // `countOptional` keeps the songs when only the member count fails. Web leaves it off, because it
 // would cache the page without the count.
-export async function loadBrowseSongs(db: any, songIds: string[], { countOptional = false } = {}): Promise<{ songs: BrowseSongRow[]; members: number }> {
+export async function loadBrowseSongs(db: any, songIds: string[], { limit = songIds.length, countOptional = false }: { limit?: number; countOptional?: boolean } = {}): Promise<{ songs: BrowseSongRow[]; members: number }> {
   if (songIds.length === 0) return { songs: [], members: 0 };
   const offsets: number[] = [];
-  for (let offset = 0; offset < songIds.length; offset += BROWSE_LIMIT) offsets.push(offset);
+  for (let offset = 0; offset < limit; offset += BROWSE_LIMIT) offsets.push(offset);
   const [pages, members] = await Promise.all([
     Promise.all(offsets.map(async (offset) => {
-      const { data, error } = await db.rpc("browse_songs", { p_song_ids: songIds, p_limit: BROWSE_LIMIT, p_offset: offset, p_sort: "popularity" });
+      const { data, error } = await db.rpc("browse_songs", { p_song_ids: songIds, p_limit: Math.min(BROWSE_LIMIT, limit - offset), p_offset: offset, p_sort: "popularity" });
       if (error) throw error;
       return (data ?? []) as BrowseSongRow[];
     })),

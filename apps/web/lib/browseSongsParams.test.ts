@@ -19,6 +19,10 @@ const emptyFilters: BrowseFilters = {
 };
 
 describe("browseRpcParams", () => {
+  it("puts years typed the wrong way round in order, which the database insists on", () => {
+    expect(browseRpcParams({ ...emptyFilters, yearMin: "1990", yearMax: "1950" }, 0, 20)).toMatchObject({ p_year_min: 1950, p_year_max: 1990 });
+  });
+
   it("maps empty filters to nulls so the RPC skips each dimension", () => {
     const params = browseRpcParams(emptyFilters, 0, 20);
     expect(params).toEqual({
