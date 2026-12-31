@@ -188,6 +188,29 @@ describe("loadBrowseEntity scripture", () => {
     expect(e?.roles.has("s4")).toBe(false);
     expect(await loadBrowseEntity(db, "scripture", "masnavi")).toBeNull();
   });
+  it("finds no chapter a book doesn't have, in either numbering", async () => {
+    for (const slug of ["psalms/151", "psalms/0", "psalms/-1", "psalms/1.5", "psalms/x", "psalms/1e2", "psalms/0x10", "psalms/90/extra", "malachi/5"])
+      expect(await loadBrowseEntity(db, "scripture", slug)).toBeNull();
+    for (const slug of ["psalms/150", "joel/4"])
+      expect((await loadBrowseEntity(db, "scripture", slug))?.slug).toBe(slug);
+  });
+  it("gives one address to each book and chapter, however it was typed", async () => {
+    expect((await loadBrowseEntity(db, "scripture", "PSALMS/090"))?.slug).toBe("psalms/90");
+    expect((await loadBrowseEntity(db, "scripture", "Psalms"))?.slug).toBe("psalms");
+  });
+  it("opens Malachi 4, which only English Bibles have, at the Hebrew chapter its songs are listed under", async () => {
+    const e = await loadBrowseEntity(db, "scripture", "malachi/4");
+    expect(e).toMatchObject({ slug: "malachi/3", name: "Malachi 3 (English 3–4)" });
+    expect(e?.readUrl?.href).toBe("https://www.sefaria.org/Malachi.3?lang=bi");
+  });
+  it("lists every chapter a passage covers on its book's page, up to the book's last", async () => {
+    const sources = [
+      { id: "1", text_id: "sea", corpus: "tanakh", book: "Exodus", chapter_start: 3, chapter_end: 5, relation: "quoted" },
+      { id: "2", text_id: "sea", corpus: "tanakh", book: "Exodus", chapter_start: 40, chapter_end: 41, relation: "quoted" },
+    ];
+    const e = await loadBrowseEntity(fakeDb({ text_sources: sources }), "scripture", "exodus");
+    expect(e?.children.map((c) => c.slug)).toEqual(["exodus/3", "exodus/4", "exodus/5", "exodus/40"]);
+  });
   it("gives a chapter's English numbers in its title where they differ", async () => {
     expect((await loadBrowseEntity(db, "scripture", "joel/3"))?.name).toBe("Joel 3 (English 2:28–32)");
     expect((await loadBrowseEntity(db, "scripture", "malachi/3"))?.name).toBe("Malachi 3 (English 3–4)");

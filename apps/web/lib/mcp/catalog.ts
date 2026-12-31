@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchAllRows } from "@singjam/core";
+import { fetchAllRows, tagSongCounts } from "@singjam/core";
 
 // The connector's catalog search. Tag filters go through tag_song_pairs, as the browse
 // pages and tag_song_counts do, so "Folk" also finds songs tagged with a kind of folk, and
@@ -201,13 +201,12 @@ function countBy(values: (string | null)[]) {
 export async function songFilterOptions(db: Db) {
   const [tags, counts, songs] = await Promise.all([
     fetchAllRows<{ id: string; name: string; type: string }>((from, to) => db.from("tags").select("id, name, type").order("id").range(from, to)),
-    db.rpc("tag_song_counts"),
+    tagSongCounts(db),
     fetchAllRows<{ vibe: string | null; tonality: string | null; meter: string | null }>((from, to) =>
       db.from("songs").select("vibe, tonality, meter").order("id").range(from, to),
     ),
   ]);
-  if (counts.error) fail("tag counts", counts.error);
-  const songsByTag = new Map(((counts.data ?? []) as { tag_id: string; songs: number }[]).map((c) => [c.tag_id, c.songs]));
+  const songsByTag = new Map(counts.map((c) => [c.tag_id, c.songs]));
 
   const byType = Object.fromEntries(
     (Object.entries(TAG_FILTERS) as [TagFilter, string][]).map(([key, type]) => [

@@ -44,6 +44,8 @@ describe("scripture pages", () => {
     expect(scriptureKey({ book: "Psalms", chapter_start: 90 })).toBe("psalms/90");
     expect(scriptureKey({ book: "Song of Songs", chapter_start: null })).toBe("song-of-songs");
     expect(scriptureKey({ book: "Masnavi", chapter_start: 1 })).toBeNull();
+    // A chapter stored by mistake has no page, so its link opens the book.
+    expect(scriptureKey({ book: "Psalms", chapter_start: 151 })).toBe("psalms");
     expect(scriptureBookFromSlug("1-samuel")).toBe("1 Samuel");
   });
   it("reads the Hebrew Bible on Sefaria and the New Testament on Bible Gateway", () => {

@@ -6,9 +6,9 @@ import {
 import { loadPrayerPage, TRADITION_LABEL } from "./prayers";
 import { usesTuneNames } from "./songVocabulary";
 import { TEXT_VERSION_COLUMNS, type TextVersion } from "./textVersions";
-import { englishEquivalent } from "./versification";
+import { chapterCount, englishEquivalent, englishToHebrew } from "./versification";
 import type { BrowseChip } from "./browseHub";
-import { dataOrThrow, fetchAllRows } from "./fetchAllRows";
+import { dataOrThrow, fetchAllRows, fetchAllRowsFor } from "./fetchAllRows";
 import { browsePath, KIND_LABEL, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { formatYear } from "./yearDisplay";
@@ -244,10 +244,13 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     };
   }
   if (kind === "scripture") {
-    const [bookSlug, chapterPart] = slug.split("/");
+    const [bookSlug, chapterPart, extra] = slug.split("/");
     const book = scriptureBookFromSlug(bookSlug ?? "");
-    const chapter = chapterPart ? Number(chapterPart) : null;
-    if (!book || (chapterPart && !Number.isInteger(chapter))) return null;
+    if (!book || extra != null || (chapterPart && !/^\d+$/.test(chapterPart))) return null;
+    let chapter = chapterPart ? Number(chapterPart) : null;
+    // Passages are stored in Hebrew numbering, so a chapter only English Bibles have (Malachi 4) opens the one it's part of.
+    if (chapter && chapter > chapterCount(book) && chapter <= chapterCount(book, "english")) chapter = englishToHebrew(book, chapter, 1)?.chapter ?? null;
+    if (chapterPart && (!chapter || chapter > chapterCount(book))) return null;
     const columns = "corpus, book, chapter_start, verse_start, chapter_end, verse_end, relation";
     const [textRefs, ownRefs] = await Promise.all([
       fetchAllRows<SourceRef & { text_id: string }>((f: number, t: number) =>
@@ -262,12 +265,8 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     const textIds = [...new Set(textHere.map((r) => r.text_id))];
     const ownSongIds = [...new Set(ownHere.map((r) => r.song_id))];
     const [byText, byOwn] = await Promise.all([
-      textIds.length
-        ? fetchAllRows<{ id: string; text_id: string | null; tune_id: string | null }>((f: number, t: number) => db.from("songs").select("id, text_id, tune_id").in("text_id", textIds).order("id").range(f, t))
-        : [],
-      ownSongIds.length
-        ? fetchAllRows<{ id: string; text_id: string | null; tune_id: string | null }>((f: number, t: number) => db.from("songs").select("id, text_id, tune_id").in("id", ownSongIds).order("id").range(f, t))
-        : [],
+      fetchAllRowsFor<{ id: string; text_id: string | null; tune_id: string | null }>(textIds, (ids, f, t) => db.from("songs").select("id, text_id, tune_id").in("text_id", ids).order("id").range(f, t)),
+      fetchAllRowsFor<{ id: string; text_id: string | null; tune_id: string | null }>(ownSongIds, (ids, f, t) => db.from("songs").select("id, text_id, tune_id").in("id", ids).order("id").range(f, t)),
     ]);
     const songs = [...new Map([...byText, ...byOwn].map((s) => [s.id, s])).values()].sort((a, b) => (a.id < b.id ? -1 : 1));
     // The passage each song sets here: its own, or its text's.
@@ -278,16 +277,18 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     // A song with no tune already shows its passage on its card (songCardIdentity).
     const roles = new Map(songs.filter((s) => s.tune_id || refBySong.get(s.id)!.relation === "inspired")
       .map((s) => [s.id, capitalizeFirst(formatSourceRef(refBySong.get(s.id)!))]));
-    const chapters = [...new Set(refs.map((r) => r.chapter_start).filter((c): c is number => c != null))].sort((a, b) => a - b);
+    // Every chapter a passage covers, so Exodus 3–15 lists all thirteen, as the scripture index does.
+    const chapters = Array.from({ length: chapterCount(book) }, (_, i) => i + 1)
+      .filter((c) => refs.some((r) => r.chapter_start != null && r.chapter_start <= c && c <= (r.chapter_end ?? r.chapter_start)));
     const bookChip: LinkedTag = { name: book, slug: scriptureBookSlug(book), type: "scripture" };
     return {
-      kind, slug, label: "Scripture",
+      kind, slug: chapter ? `${bookChip.slug}/${chapter}` : bookChip.slug, label: "Scripture",
       name: chapter ? chapterName(book, chapter) : book,
       subtitle: TANAKH_BOOKS.includes(book) ? "Hebrew Bible" : NEW_TESTAMENT_BOOKS.includes(book) ? "New Testament" : APOCRYPHA_BOOKS.includes(book) ? "Apocrypha" : null,
       readUrl: chapter ? scriptureReadUrl({ book, chapter_start: chapter, verse_start: null }) : null,
       notes: null,
       parents: chapter ? [bookChip] : [],
-      children: chapter ? [] : chapters.map((c) => ({ name: formatScriptureRef({ book, chapter_start: c, verse_start: null }), slug: `${scriptureBookSlug(book)}/${c}`, type: "scripture" as const })),
+      children: chapter ? [] : chapters.map((c) => ({ name: formatScriptureRef({ book, chapter_start: c, verse_start: null }), slug: `${bookChip.slug}/${c}`, type: "scripture" as const })),
       related: [], songIds: songs.map((s) => s.id), roles,
     };
   }

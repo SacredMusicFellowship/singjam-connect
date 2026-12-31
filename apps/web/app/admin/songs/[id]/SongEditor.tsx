@@ -263,6 +263,8 @@ export default function SongEditor({
   // UI state
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [altTitleError, setAltTitleError] = useState<string | null>(null);
+  const [addingAltTitle, setAddingAltTitle] = useState(false);
 
   // Suggestions from the multi-source enrichment, reviewed before applying
   type AISuggestions = EnrichmentReview["suggestions"];
@@ -595,6 +597,7 @@ export default function SongEditor({
     }
     if (accept("alternate_titles") && aiSuggestions.alternate_titles.length && song?.id) {
       const existingTitles = new Set(altTitles.map((t) => t.title.toLowerCase()));
+      const failed: string[] = [];
       for (const title of aiSuggestions.alternate_titles) {
         if (!existingTitles.has(title.toLowerCase())) {
           const { data, error } = await supabase
@@ -602,9 +605,11 @@ export default function SongEditor({
             .insert({ song_id: song.id, title })
             .select("id, title")
             .single();
-          if (!error && data) setAltTitles((prev) => [...prev, data]);
+          if (error) failed.push(`“${title}”`);
+          else setAltTitles((prev) => [...prev, data]);
         }
       }
+      if (failed.length) setError(`Couldn't add the alternate title${failed.length > 1 ? "s" : ""} ${failed.join(", ")}. Try again below.`);
     }
     closeReview();
     setAcceptedFields(new Set());
@@ -672,20 +677,30 @@ export default function SongEditor({
   }
 
   async function addAltTitle() {
-    if (!newAltTitle.trim() || !song?.id) return;
+    const title = newAltTitle.trim();
+    if (!title || !song?.id || addingAltTitle) return;
+    const taken = "This song already has that title.";
+    if (altTitles.some((t) => t.title.toLowerCase() === title.toLowerCase())) { setAltTitleError(taken); return; }
+    setAddingAltTitle(true);
     const { data, error } = await supabase
       .from("song_alternate_titles")
-      .insert({ song_id: song.id, title: newAltTitle.trim() })
+      .insert({ song_id: song.id, title })
       .select("id, title")
       .single();
-    if (error) { setError(error.message); return; }
+    setAddingAltTitle(false);
+    setAltTitleError(error?.code === "23505" ? taken : error?.message ?? null);
+    if (error) return;
     setAltTitles((prev) => [...prev, data]);
     setNewAltTitle("");
     await refreshAfterSave();
   }
 
   async function removeAltTitle(id: string) {
-    await supabase.from("song_alternate_titles").delete().eq("id", id);
+    const { data: removed, error } = await supabase.from("song_alternate_titles").delete().eq("id", id).select("id");
+    // A delete the database refuses reports no error, only no rows. So does a title that's already gone.
+    const refused = !error && !removed.length && !!(await supabase.from("song_alternate_titles").select("id").eq("id", id).maybeSingle()).data;
+    setAltTitleError(refused ? "Couldn't remove this title. Check you're still signed in, then try again." : error?.message ?? null);
+    if (error || refused) return;
     setAltTitles((prev) => prev.filter((t) => t.id !== id));
     await refreshAfterSave();
   }
@@ -1179,17 +1194,18 @@ export default function SongEditor({
             placeholder="Add alternate title…"
             className="input flex-1"
           />
-          <button onClick={addAltTitle}
-            className="rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700">
+          <button onClick={addAltTitle} disabled={addingAltTitle}
+            className="rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40">
             Add
           </button>
         </div>
+        {altTitleError && <p role="alert" className="text-sm text-red-600">{altTitleError}</p>}
         <div className="flex flex-wrap gap-2">
           {altTitles.map((t) => (
             <span key={t.id}
               className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm">
               {t.title}
-              <button onClick={() => removeAltTitle(t.id)}
+              <button onClick={() => removeAltTitle(t.id)} aria-label={`Remove ${t.title}`}
                 className="text-slate-400 hover:text-red-500">×</button>
             </span>
           ))}

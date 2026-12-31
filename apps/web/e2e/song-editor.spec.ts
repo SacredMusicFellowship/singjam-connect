@@ -64,6 +64,31 @@ test("a review's text, tune and notes are applied, and the notes keep their sour
   }
 });
 
+test("suggested alternate titles that can't be saved are named", async ({ page }) => {
+  const now = new Date().toISOString();
+  const suggestions = { year_written: null, first_line: null, hook: null, composers: [], lyricists: [], primary_recording_year: null, tonality: null, meter: null,
+    vibe: null, genres: [], themes: [], cultures: [], forms: [], occasions: [], communities: [], music_culture: null, lyric_culture: null, languages: [],
+    productions: [], alternate_titles: ["Ebb and Flow", "The Tide"], additional_recordings: [], genius_url: null };
+  const { data: song, error } = await admin
+    .from("songs")
+    .insert({
+      title: `Suggested Title Check ${randomUUID().slice(0, 8)}`,
+      enrichment_proposal: { requested_at: now, finished_at: now, agreed: ["alternate_titles"], fromWikipedia: [], wikipedia: null, checks: [], suggestions },
+    })
+    .select("id")
+    .single();
+  if (error || !song) throw error;
+  try {
+    await page.route("**/rest/v1/song_alternate_titles*", (route) =>
+      route.request().method() === "POST" ? route.fulfill({ status: 500, json: { message: "The database is busy" } }) : route.continue());
+    await openPage(page, `/song-editor/songs/${song.id}`);
+    await page.getByRole("button", { name: "Apply 1 suggestion" }).click();
+    await expect(page.getByText("Couldn't add the alternate titles “Ebb and Flow”, “The Tide”. Try again below.")).toBeInViewport();
+  } finally {
+    await admin.from("songs").delete().eq("id", song.id);
+  }
+});
+
 test("the song editor shows where a song's melody and words come from, culture or community, and keeps them on save", async ({ page }) => {
   const { data: song, error } = await admin.from("songs").insert({ title: `Origin Check ${randomUUID().slice(0, 8)}` }).select("id").single();
   if (error || !song) throw error;

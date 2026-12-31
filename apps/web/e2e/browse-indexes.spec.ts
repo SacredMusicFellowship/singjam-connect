@@ -31,6 +31,15 @@ test("a visitor opens a chapter of scripture and sees the song that sets it", as
   await expect(page.getByText(refs.hymnSettings[0].title).first()).toBeVisible();
 });
 
+test("a chapter that doesn't exist shows the not-found page, and Malachi 4 opens the chapter that holds it", async ({ page }) => {
+  await page.goto("/scripture/psalms/151");
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
+  await page.goto("/scripture/malachi/4");
+  await expect(page).toHaveURL(/\/scripture\/malachi\/3$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Malachi 3 (English 3–4)" })).toBeVisible();
+});
+
 // A recording artist linked to themselves as a songwriter (migration 299): each page links to the other.
 test("a visitor goes from a recording artist's page to their songwriter page and back", async ({ page }) => {
   const singer = scenario.artists.find((a) => a.person_id)!;

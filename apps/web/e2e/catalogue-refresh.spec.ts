@@ -62,6 +62,61 @@ test.describe("as an admin", () => {
     }
   });
 
+  test("an alternate title stays, with the error, when removing it fails", async ({ page }) => {
+    const song = await seedSong();
+    const title = `Ebbtide ${song.s}`;
+    try {
+      await admin.from("song_alternate_titles").insert({ song_id: song.id, title });
+      await page.route("**/rest/v1/song_alternate_titles*", (route) =>
+        route.request().method() === "DELETE" ? route.fulfill({ status: 500, json: { message: "The database is busy" } }) : route.continue());
+      await openPage(page, `/admin/songs/${song.id}`);
+      const remove = page.getByRole("button", { name: `Remove ${title}` });
+      await (await hydrated(remove)).click();
+      await expect(page.getByText("The database is busy")).toBeInViewport();
+      await expect(remove).toBeVisible();
+
+      // A removal the database refuses, such as after signing out in another tab, comes back with no error and no rows.
+      await page.unroute("**/rest/v1/song_alternate_titles*");
+      await page.route("**/rest/v1/song_alternate_titles*", (route) =>
+        route.request().method() === "DELETE" ? route.fulfill({ status: 200, json: [] }) : route.continue());
+      await remove.click();
+      await expect(page.getByText("Couldn't remove this title.")).toBeInViewport();
+      await expect(remove).toBeVisible();
+    } finally {
+      await song.remove();
+    }
+  });
+
+  test("adding an alternate title shows a failure beside the titles, and never adds one twice", async ({ page }) => {
+    const song = await seedSong();
+    const title = `Neaptide ${song.s}`;
+    try {
+      await openPage(page, `/admin/songs/${song.id}`);
+      const input = await hydrated(page.getByPlaceholder("Add alternate title…"));
+      await page.route("**/rest/v1/song_alternate_titles*", (route) =>
+        route.request().method() === "POST" ? route.fulfill({ status: 500, json: { message: "The database is busy" } }) : route.continue());
+      const error = page.locator("section", { has: input }).getByRole("alert");
+      await input.fill(title);
+      await input.press("Enter");
+      await expect(error).toHaveText("The database is busy");
+      await expect(input).toHaveValue(title);
+
+      await page.unroute("**/rest/v1/song_alternate_titles*");
+      await input.press("Enter");
+      await input.press("Enter");
+      await expect(page.getByRole("button", { name: `Remove ${title}` })).toHaveCount(1);
+      await expect(error).toBeHidden();
+      await expect(input).toHaveValue("");
+
+      await input.fill(title.toUpperCase());
+      await input.press("Enter");
+      await expect(error).toHaveText("This song already has that title.");
+      expect((await admin.from("song_alternate_titles").select("title").eq("song_id", song.id)).data).toEqual([{ title }]);
+    } finally {
+      await song.remove();
+    }
+  });
+
   test("Refresh catalogue says so plainly when the connection drops", async ({ page }) => {
     await page.route("**/api/songs/revalidate", (route) => route.abort());
     await openPage(page, "/admin/songs");
