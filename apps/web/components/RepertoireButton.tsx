@@ -71,7 +71,6 @@ export default function RepertoireButton({
       setConfidence(level);
       onConfidenceChange?.(level);
       setPicking(false);
-      router.refresh();
     }
   }
 
