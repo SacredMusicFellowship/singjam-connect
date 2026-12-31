@@ -62,6 +62,14 @@ export type SongFilterOptions = {
   meters: string[];
 };
 
+// The years asked for, earliest first however they were typed: Postgres refuses a range that
+// runs backwards. Null is an open end.
+export function yearRange(f: Pick<SongFilterState, "yearMin" | "yearMax">): { from: number | null; to: number | null } {
+  const from = f.yearMin ? parseInt(f.yearMin, 10) : null;
+  const to = f.yearMax ? parseInt(f.yearMax, 10) : null;
+  return from !== null && to !== null && from > to ? { from: to, to: from } : { from, to };
+}
+
 // Returns true if `song` passes every active filter. Pass `exclude` to ignore one
 // dimension — used when deriving that dimension's option list so the facets cascade
 // (each dimension's options come from songs passing the OTHER active filters).
@@ -80,8 +88,9 @@ export function songMatchesFilters(
     // A song matches when its span overlaps the range asked for.
     if (song.year === null) return false;
     const last = song.year_max ?? song.year;
-    if (f.yearMin && last < parseInt(f.yearMin, 10)) return false;
-    if (f.yearMax && song.year > parseInt(f.yearMax, 10)) return false;
+    const { from, to } = yearRange(f);
+    if (from !== null && last < from) return false;
+    if (to !== null && song.year > to) return false;
   }
   return true;
 }
@@ -185,6 +194,21 @@ export function rootFacets(options: FacetOption[], dim: MultiFilterDim, h: TagHi
   const offered = new Set(options.map((o) => o.value));
   const entry = h?.[dim];
   return options.filter((o) => entry?.topLevel.has(o.value) || !(entry?.parents.get(o.value) ?? []).some((p) => offered.has(p)));
+}
+
+// The part of the hierarchy a list needs: the tags on offer in it and the links
+// between them. The whole tree is every tag there is.
+export function tagHierarchyFor(facets: Partial<SongFilterFacets>, h: TagHierarchy): TagHierarchy {
+  const out: TagHierarchy = {};
+  for (const dim of MULTI_FILTER_DIMS) {
+    const entry = h[dim];
+    if (!entry) continue;
+    const offered = new Set((facets[dim] ?? []).map((o) => o.value));
+    const keep = (links: Map<string, string[]>) =>
+      new Map([...links].filter(([name]) => offered.has(name)).map(([name, to]) => [name, to.filter((t) => offered.has(t))] as const).filter(([, to]) => to.length > 0));
+    out[dim] = { children: keep(entry.children), parents: keep(entry.parents), topLevel: new Set([...entry.topLevel].filter((t) => offered.has(t))) };
+  }
+  return out;
 }
 
 // A tag and everything below it.

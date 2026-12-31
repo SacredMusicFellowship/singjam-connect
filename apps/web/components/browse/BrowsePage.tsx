@@ -1,8 +1,13 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { browsePath, groupWordsOnlyTexts, KIND_LABEL, traditionalCultureChips, wordsTabs, type BrowseKind } from "@singjam/core";
-import { loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, type LinkedTag } from "@/lib/browse";
+import {
+  browsePath, DEFAULT_PAGE_SIZE, deriveSongFacets, groupWordsOnlyTexts, KIND_LABEL, tagHierarchyFor, traditionalCultureChips, wordsTabs, type BrowseKind,
+} from "@singjam/core";
+import {
+  loadBrowseEntity, loadBrowseRelated, loadBrowseSongs, loadSongFacets, loadSongFilterMeta, loadTagHierarchy, type LinkedTag,
+} from "@/lib/browse";
+import { noFilters } from "@/lib/songListQuery";
 import BrowseSongList from "@/components/browse/BrowseSongList";
 import CreditLinks from "@/components/CreditLinks";
 import EditCatalogLink from "@/components/browse/EditCatalogLink";
@@ -29,18 +34,27 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
   const entity = await loadBrowseEntity(kind, decoded, traditional);
   if (!entity) notFound();
   if (entity.slug && entity.slug !== decoded) redirect(browsePath(kind, entity.slug, { traditional }));
-  const [{ songs, members }, related] = await Promise.all([
-    loadBrowseSongs(entity.songIds),
+  // The cached page holds the first songs and every filter's counts; the browser asks the
+  // database for the rest (useSongList). Reading searchParams here would end the caching.
+  const paged = entity.songIds.length > DEFAULT_PAGE_SIZE;
+  const allTraditional = kind === "person" && entity.slug === "traditional";
+  const [{ songs, members }, related, hierarchy, counts, cultures] = await Promise.all([
+    loadBrowseSongs(entity.songIds, DEFAULT_PAGE_SIZE),
     loadBrowseRelated(entity.songIds, { kind, slug: decoded }),
+    loadTagHierarchy(),
+    paged ? loadSongFacets(entity.songIds) : null,
+    allTraditional ? loadSongFilterMeta(entity.songIds) : [],
   ]);
+  const facets = counts ?? deriveSongFacets(songs, noFilters(), hierarchy);
   // A songwriter's text sung to several melodies counts once, as it shows (groupWordsOnlyTexts).
-  const merged = songs.length - groupWordsOnlyTexts(songs, entity.wordsOnly).length;
+  // Longer lists group within each page of songs, so there every melody counts.
+  const merged = paged ? 0 : songs.length - groupWordsOnlyTexts(songs, entity.wordsOnly).length;
   const total = entity.songIds.length - merged;
   const sameTypeRelated = entity.related.filter((t) => t.type === kind);
   const otherRelated = entity.related.filter((t) => t.type !== kind);
   const text = entity.text;
   const unit = text ? "setting" : "song";
-  const byCulture = kind === "person" && entity.slug === "traditional" ? traditionalCultureChips(songs) : [];
+  const byCulture = traditionalCultureChips(cultures);
 
   return (
     <div className="space-y-6 pb-16">
@@ -85,7 +99,7 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
         </a>
       )}
 
-      {kind === "person" && entity.slug === "traditional" && byCulture.length > 0 && (
+      {byCulture.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">By culture</h2>
           <div className="flex flex-wrap gap-1.5">
@@ -128,14 +142,21 @@ export default async function BrowsePage({ kind, slug, traditional = false }: { 
           <Link prefetch={false} href="/search" className="font-medium text-amber-600 hover:underline">Browse the Song Library</Link>
         </div>
       ) : (
-        <BrowseSongList songs={songs} roles={Object.fromEntries(entity.roles)} wordsOnly={entity.wordsOnly && [...entity.wordsOnly]} settings={!!text} />
+        <BrowseSongList
+          source={{
+            kind, slug: decoded, traditional, songs, total: entity.songIds.length, facets: counts, hierarchy: tagHierarchyFor(facets.options, hierarchy),
+            roles: Object.fromEntries(songs.flatMap((s) => { const role = entity.roles.get(s.song_id); return role ? [[s.song_id, role]] : []; })),
+            wordsOnly: songs.map((s) => s.song_id).filter((id) => entity.wordsOnly?.has(id)),
+          }}
+          settings={!!text}
+        />
       )}
 
       {text && <AddSetting textId={text.id} title={entity.name} path={browsePath(kind, entity.slug ?? decoded)} tuneNames={text.tuneNames} />}
       {entity.tune && <AddWords tuneId={entity.tune.id} tune={entity.name} path={browsePath(kind, entity.slug ?? decoded)} />}
 
       {related.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-3 pt-6">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Explore from here</h2>
           {related.map((g) => (
             <div key={g.key} className="flex flex-wrap items-baseline gap-1.5">
