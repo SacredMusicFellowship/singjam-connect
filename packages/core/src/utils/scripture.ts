@@ -122,10 +122,11 @@ export function formatSourceRef(r: SourceRef): string {
 
 export const capitalizeFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-// The browse key of a passage's page: "psalms/90", or the book ("psalms").
+// The browse key of a passage's page: "psalms/90", or the book ("psalms"), also for a
+// chapter the book doesn't have, which has no page.
 export function scriptureKey(r: { book: string | null; chapter_start?: number | null }): string | null {
   if (!r.book || !scriptureBookFromSlug(scriptureBookSlug(r.book))) return null;
-  return r.chapter_start ? `${scriptureBookSlug(r.book)}/${r.chapter_start}` : scriptureBookSlug(r.book);
+  return r.chapter_start && r.chapter_start <= chapterCount(r.book) ? `${scriptureBookSlug(r.book)}/${r.chapter_start}` : scriptureBookSlug(r.book);
 }
 
 // Where to read a passage: Sefaria for the Hebrew Bible (Hebrew and English),

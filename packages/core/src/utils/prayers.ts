@@ -1,4 +1,4 @@
-import { fetchAllRows } from "./fetchAllRows";
+import { fetchAllRows, fetchAllRowsFor } from "./fetchAllRows";
 import { browsePath } from "./browsePaths";
 import { capitalizeFirst, formatSourceRef, type SourceRef } from "./scripture";
 
@@ -49,15 +49,12 @@ export function prayerTree(prayers: Prayer[], tradition: Prayer["tradition"]): {
 // Each song that sets a prayer, with the prayer and how its words use it: the
 // song's own sources, or the sources of the text it sets.
 async function prayerSongs(db: any, prayerIds: string[]): Promise<{ song_id: string; prayer_id: string; relation: string | null }[]> {
-  if (!prayerIds.length) return [];
   const [own, fromTexts] = await Promise.all([
-    fetchAllRows<SongSource>((f: number, t: number) => db.from("song_sources").select("id, song_id, prayer_id, relation").in("prayer_id", prayerIds).order("id").range(f, t)),
-    fetchAllRows<TextSource>((f: number, t: number) => db.from("text_sources").select("id, text_id, prayer_id, relation").in("prayer_id", prayerIds).order("id").range(f, t)),
+    fetchAllRowsFor<SongSource>(prayerIds, (ids, f, t) => db.from("song_sources").select("id, song_id, prayer_id, relation").in("prayer_id", ids).order("id").range(f, t)),
+    fetchAllRowsFor<TextSource>(prayerIds, (ids, f, t) => db.from("text_sources").select("id, text_id, prayer_id, relation").in("prayer_id", ids).order("id").range(f, t)),
   ]);
   const textIds = [...new Set(fromTexts.map((r) => r.text_id))];
-  const songs = textIds.length
-    ? await fetchAllRows<{ id: string; text_id: string }>((f: number, t: number) => db.from("songs").select("id, text_id").in("text_id", textIds).order("id").range(f, t))
-    : [];
+  const songs = await fetchAllRowsFor<{ id: string; text_id: string }>(textIds, (ids, f, t) => db.from("songs").select("id, text_id").in("text_id", ids).order("id").range(f, t));
   return [
     ...own.map((r) => ({ song_id: r.song_id, prayer_id: r.prayer_id, relation: r.relation })),
     ...fromTexts.flatMap((r) => songs.filter((s) => s.text_id === r.text_id).map((s) => ({ song_id: s.id, prayer_id: r.prayer_id, relation: r.relation }))),

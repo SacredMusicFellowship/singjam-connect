@@ -35,15 +35,16 @@ export default async function SongEditorPage({ id, basePath, isAdmin }: { id: st
   if (id === "new") redirect(basePath);
   const supabase = await getServerSupabase();
 
-  const [song, tags, peopleRes, artistsRes, productionsRes, texts, tunes] =
+  const [song, tags, people, artists, productions, texts, tunes] =
     await Promise.all([
       getSong(id),
       fetchAllRows<{ id: string; name: string; type: string; is_top_level: boolean }>((from, to) =>
         supabase.from("tags").select("id, name, type, is_top_level").order("name").order("id").range(from, to)
       ),
-      supabase.from("people").select("id, name").order("name").limit(10000),
-      supabase.from("artists").select("id, name").order("name").limit(10000),
-      supabase.from("productions").select("id, name, year").order("name").order("year"),
+      // A failed read has to stop the page: saving with these lists empty would clear the song's artist.
+      fetchAllRows<{ id: string; name: string }>((from, to) => supabase.from("people").select("id, name").order("name").order("id").range(from, to)),
+      fetchAllRows<{ id: string; name: string }>((from, to) => supabase.from("artists").select("id, name").order("name").order("id").range(from, to)),
+      fetchAllRows<{ id: string; name: string; year: number | null }>((from, to) => supabase.from("productions").select("id, name, year").order("name").order("year").order("id").range(from, to)),
       fetchAllRows<{ id: string; title: string; slug: string; text_sources: SourceRef[] }>((from, to) => supabase.from("texts").select("id, title, slug, text_sources(corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug))").order("title").order("id").range(from, to) as any),
       fetchAllRows<{ id: string; slug: string; tune_label: string }>((from, to) => supabase.from("tunes").select("id, slug, tune_label").order("id").range(from, to)),
     ]);
@@ -66,9 +67,9 @@ export default async function SongEditorPage({ id, basePath, isAdmin }: { id: st
       allRhythms={ofType("rhythm").filter((t) => !t.is_top_level)}
       allTexts={texts}
       allTunes={tunes.sort((a, b) => a.tune_label.localeCompare(b.tune_label))}
-      allPeople={peopleRes.data ?? []}
-      allArtists={artistsRes.data ?? []}
-      allProductions={productionsRes.data ?? []}
+      allPeople={people}
+      allArtists={artists}
+      allProductions={productions}
       basePath={basePath}
       isAdmin={isAdmin}
     />

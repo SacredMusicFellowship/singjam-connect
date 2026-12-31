@@ -16,6 +16,17 @@ export async function fetchAllRows<T>(
   }
 }
 
+// Rows for a list of ids of any length. The ids travel in the request's address, and a few hundred
+// make it too long, so they're asked for in batches.
+export async function fetchAllRowsFor<T>(
+  ids: string[],
+  page: (batch: string[], from: number, to: number) => PromiseLike<{ data: T[] | null; error?: any }>,
+  batchSize = 100,
+): Promise<T[]> {
+  const batches = Array.from({ length: Math.ceil(ids.length / batchSize) }, (_, i) => ids.slice(i * batchSize, (i + 1) * batchSize));
+  return (await Promise.all(batches.map((batch) => fetchAllRows<T>((from, to) => page(batch, from, to))))).flat();
+}
+
 // One query's data, or its error thrown. Pages stay cached until their content changes, so a
 // failed read has to fail the render: ignoring the error would cache a page with a part missing.
 export function dataOrThrow<T>({ data, error }: { data: T | null; error?: any }): T | null {

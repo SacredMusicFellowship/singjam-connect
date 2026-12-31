@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fetchAllRows } from "./fetchAllRows";
+import { fetchAllRows, fetchAllRowsFor } from "./fetchAllRows";
 
 const table = (count: number) => Array.from({ length: count }, (_, i) => ({ id: i }));
 
@@ -42,5 +42,20 @@ describe("fetchAllRows", () => {
         : { data: null, error: new Error("range not satisfiable") }
     );
     await expect(fetchAllRows(page, 1000)).rejects.toThrow("range not satisfiable");
+  });
+});
+
+describe("fetchAllRowsFor", () => {
+  it("asks for a long list of ids 100 at a time and returns every row", async () => {
+    const ids = Array.from({ length: 250 }, (_, i) => `t${i}`);
+    const page = vi.fn(async (batch: string[], from: number, to: number) => ({ data: batch.map((id) => ({ id })).slice(from, to + 1), error: null }));
+    expect((await fetchAllRowsFor(ids, page)).map((r) => r.id)).toEqual(ids);
+    expect(page.mock.calls.map(([batch]) => batch.length)).toEqual([100, 100, 50]);
+  });
+
+  it("asks for nothing when there are no ids", async () => {
+    const page = vi.fn();
+    expect(await fetchAllRowsFor([], page)).toEqual([]);
+    expect(page).not.toHaveBeenCalled();
   });
 });

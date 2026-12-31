@@ -1,8 +1,9 @@
-import { dataOrThrow, fetchAllRows } from "./fetchAllRows";
+import { dataOrThrow, fetchAllRows, fetchAllRowsFor } from "./fetchAllRows";
 import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, scriptureBookSlug } from "./scripture";
 import { loadPrayerIndex } from "./prayers";
+import { chapterCount } from "./versification";
 
 export type BrowseChip = { href: string; label: string; count: number };
 export type BrowseHub = {
@@ -40,9 +41,14 @@ const SECTIONS: { type: TagType; title: string; topLevelOnly: boolean; family?: 
 const TOP_PEOPLE = 30;
 const byCount = (a: BrowseChip, b: BrowseChip) => b.count - a.count || (a.label < b.label ? -1 : 1);
 
+type TagSongCount = { tag_id: string; songs: number };
+
+export const tagSongCounts = (db: any) =>
+  fetchAllRows<TagSongCount>((f, t) => db.rpc("tag_song_counts").order("tag_id").range(f, t));
+
 // Everything the /browse hub lists, with song counts (a tag counts what's below
 // it too, via tag_song_counts in migration 206). Only entries with songs appear.
-export async function loadBrowseHub(db: any): Promise<BrowseHub> {
+export async function loadBrowseHub(db: any, tagCounts: Promise<TagSongCount[]> = tagSongCounts(db)): Promise<BrowseHub> {
   const [tags, parentLinks, counts, people, artists, shows, tradCounts, books, allTexts, allTunes] = await Promise.all([
     fetchAllRows<{ id: string; name: string; slug: string; type: TagType; is_top_level: boolean }>((f, t) =>
       db.from("tags").select("id, name, slug, type, is_top_level").order("id").range(f, t)
@@ -50,21 +56,23 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
     fetchAllRows<{ tag_id: string; related_tag_id: string }>((f, t) =>
       db.from("tag_relations").select("tag_id, related_tag_id").eq("kind", "parent").order("tag_id").order("related_tag_id").range(f, t)
     ),
-    db.rpc("tag_song_counts").then(dataOrThrow),
+    tagCounts,
     fetchAllRows<{ name: string; slug: string; song_composers: { count: number }[]; song_lyricists: { count: number }[] }>((f, t) =>
       db.from("people").select("name, slug, song_composers(count), song_lyricists(count)").order("id").range(f, t)
     ),
     fetchAllRows<{ name: string; slug: string; song_recording_artists: { count: number }[] }>((f, t) =>
       db.from("artists").select(ARTIST_COLUMNS).order("id").range(f, t)
     ),
-    db.from("productions").select("name, slug, year, medium, song_productions(count)").order("name").order("id").then(dataOrThrow),
+    fetchAllRows<any>((f, t) =>
+      db.from("productions").select("name, slug, year, medium, song_productions(count)").order("name").order("id").range(f, t)
+    ),
     db.rpc("traditional_culture_counts").then(dataOrThrow),
     scriptureBooks(db),
     textChips(db),
     tuneChips(db),
   ]);
   const prayerIndex = await loadPrayerIndex(db);
-  const songCount = new Map(((counts ?? []) as { tag_id: string; songs: number }[]).map((c) => [c.tag_id, c.songs]));
+  const songCount = new Map(counts.map((c) => [c.tag_id, c.songs]));
 
   const sections = SECTIONS.map((s) => {
     const family = s.family && tags.find((t) => t.type === s.type && t.name === s.family)?.id;
@@ -83,7 +91,7 @@ export async function loadBrowseHub(db: any): Promise<BrowseHub> {
   const allArtists = artistChips(artists);
   const top = (chips: BrowseChip[]) => chips.filter((c) => c.count > 1).sort(byCount).slice(0, TOP_PEOPLE);
   const byMedium = new Map<string, BrowseChip[]>();
-  for (const s of (shows ?? []) as any[]) {
+  for (const s of shows) {
     const count = s.song_productions?.[0]?.count ?? 0;
     if (!count) continue;
     const key = s.medium ?? "other";
@@ -124,10 +132,8 @@ async function scriptureBooks(db: any): Promise<ScriptureBook[]> {
       db.from("song_sources").select("song_id, book, chapter_start, chapter_end").not("book", "is", null).order("id").range(f, t)),
   ]);
   const textIds = [...new Set(sources.map((s) => s.text_id))];
-  const songs = textIds.length
-    ? await fetchAllRows<{ id: string; text_id: string }>((f, t) =>
-      db.from("songs").select("id, text_id").in("text_id", textIds).order("id").range(f, t))
-    : [];
+  const songs = await fetchAllRowsFor<{ id: string; text_id: string }>(textIds, (ids, f, t) =>
+    db.from("songs").select("id, text_id").in("text_id", ids).order("id").range(f, t));
   const songsByText = new Map<string, string[]>();
   for (const s of songs) songsByText.set(s.text_id, [...(songsByText.get(s.text_id) ?? []), s.id]);
   const byBook = new Map<string, { songs: Set<string>; chapters: Map<number, Set<string>> }>();
@@ -137,7 +143,7 @@ async function scriptureBooks(db: any): Promise<ScriptureBook[]> {
     byBook.set(book, entry);
     for (const id of ids) entry.songs.add(id);
     if (first == null) return;
-    for (let c = first; c <= (last ?? first); c++) {
+    for (let c = first; c <= Math.min(last ?? first, chapterCount(book)); c++) {
       entry.chapters.set(c, new Set([...(entry.chapters.get(c) ?? []), ...ids]));
     }
   };
@@ -251,16 +257,17 @@ export async function loadBrowsePaths(db: any): Promise<string[]> {
   const withSongs = (table: "tunes" | "texts") =>
     fetchAllRows<{ slug: string | null; songs: { count: number }[] }>((f, t) =>
       db.from(table).select("slug, songs(count)").order("id").range(f, t));
+  const tagCounts = tagSongCounts(db);
   const [hub, writers, artists, tags, counts, tunes, texts] = await Promise.all([
-    loadBrowseHub(db),
+    loadBrowseHub(db, tagCounts),
     loadBrowseIndex(db, "person"),
     loadBrowseIndex(db, "artist"),
     fetchAllRows<{ id: string; slug: string; type: TagType }>((f, t) => db.from("tags").select("id, slug, type").order("id").range(f, t)),
-    db.rpc("tag_song_counts").then(dataOrThrow),
+    tagCounts,
     withSongs("tunes"),
     withSongs("texts"),
   ]);
-  const tagged = new Set(((counts ?? []) as { tag_id: string; songs: number }[]).filter((c) => c.songs > 0).map((c) => c.tag_id));
+  const tagged = new Set(counts.filter((c) => c.songs > 0).map((c) => c.tag_id));
   const linked = (rows: { slug: string | null; songs: { count: number }[] }[], kind: "tune" | "text") =>
     rows.filter((r) => r.slug && (r.songs[0]?.count ?? 0) > 0).map((r) => browsePath(kind, r.slug!));
   return [...new Set([

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadBrowseHub, loadBrowseIndex, loadBrowsePaths, loadScriptureIndex, sortBrowseHub } from "./browseHub";
 
 // A minimal stand-in for the Supabase client: each table returns fixed rows.
@@ -8,14 +8,67 @@ function fakeDb(tables: Record<string, unknown[]>, rpc: Record<string, unknown>)
       const rows = tables[table] ?? [];
       const q: any = {
         select: () => q, order: () => q, eq: () => q, not: () => q, in: () => q,
-        range: async () => ({ data: rows, error: null }),
+        range: async (from: number, to: number) => ({ data: rows.slice(from, to + 1), error: null }),
         then: (resolve: (v: unknown) => void) => resolve({ data: rows, error: null }),
       };
       return q;
     },
-    rpc: async (name: string) => ({ data: rpc[name] ?? null, error: null }),
+    rpc: (name: string) => {
+      const rows = (rpc[name] ?? null) as unknown[] | null;
+      const q: any = {
+        order: () => q,
+        range: async (from: number, to: number) => ({ data: rows?.slice(from, to + 1) ?? null, error: null }),
+        then: (resolve: (v: unknown) => void) => resolve({ data: rows, error: null }),
+      };
+      return q;
+    },
   };
 }
+
+// The database returns a limited number of rows a request: 1,000 locally, about 10,000 on the live site.
+describe("lists longer than one request returns", () => {
+  it("keeps every show and every tag, on Browse and in the sitemap", async () => {
+    const n = 1001;
+    const each = <T,>(row: (i: number) => T) => Array.from({ length: n }, (_, i) => row(i));
+    const db = fakeDb(
+      {
+        productions: each((i) => ({ name: `Show ${i}`, slug: `show-${i}`, year: null, medium: "stage", song_productions: [{ count: 1 }] })),
+        tags: each((i) => ({ id: `t${i}`, name: `Theme ${i}`, slug: `theme-${i}`, type: "theme", is_top_level: true })),
+      },
+      { tag_song_counts: each((i) => ({ tag_id: `t${i}`, songs: 1 })) },
+    );
+    expect((await loadBrowseHub(db)).shows.flatMap((g) => g.chips)).toHaveLength(n);
+    const paths = await loadBrowsePaths(db);
+    expect(paths).toContain("/shows/show-1000");
+    expect(paths).toContain("/themes/theme-1000");
+  });
+
+  it("counts the tags once for the sitemap", async () => {
+    const db = fakeDb({}, { tag_song_counts: [] });
+    const rpc = vi.spyOn(db, "rpc");
+    await loadBrowsePaths(db);
+    expect(rpc.mock.calls.filter(([name]) => name === "tag_song_counts")).toHaveLength(1);
+  });
+
+  it("asks for the songs of hundreds of texts in batches, so the address isn't too long", async () => {
+    const texts = Array.from({ length: 450 }, (_, i) => ({ text_id: `t${i}`, book: "Psalms", chapter_start: 23 }));
+    const asked: number[] = [];
+    const db = {
+      from(table: string) {
+        let rows: any[] = table === "text_sources" ? texts : table === "songs" ? texts.map((t, i) => ({ id: `s${i}`, text_id: t.text_id })) : [];
+        const q: any = {
+          select: () => q, order: () => q, not: () => q,
+          in: (col: string, ids: string[]) => { asked.push(ids.length); rows = rows.filter((r) => ids.includes(r[col])); return q; },
+          range: async (from: number, to: number) => ({ data: rows.slice(from, to + 1), error: null }),
+        };
+        return q;
+      },
+    };
+    const [{ books }] = await loadScriptureIndex(db);
+    expect(books[0].chip.count).toBe(450);
+    expect(Math.max(...asked)).toBe(100);
+  });
+});
 
 describe("loadBrowseHub", () => {
   const db = fakeDb(
