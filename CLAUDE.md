@@ -11,6 +11,7 @@ These rules are the one development process for everyone working in this repo, p
 - Show a short plan for anything bigger than a fast-lane change (see Merging), and wait for an OK before starting
 - **Stay in scope.** Don't make changes the task didn't ask for. If you notice something else that needs fixing, say so and suggest a follow-up task
 - **Never merge a PR.** Open it, keep it green and leave the merge to a person
+- **Every PR gets a deep code review before it merges. No exceptions**: this includes docs, fast-lane and stacked PRs, and dependency updates. Run `/code-review xhigh <PR number> --include-nits --include-pre-existing`. Code changed after the review, fixes included, gets reviewed too
 - **A code review lists every finding**, minor and pre-existing ones included, each with its severity, not only the important ones
 - Every piece of work has a task in the SMF Engineering project in Asana. Read [docs/ASANA.md](docs/ASANA.md) before creating or changing a task
 - **Think about security at every step.** Nothing internal goes in anything public (commits, PRs, issues, code, screenshots): no Asana links or long ids (refer to a task by its Task ID, such as `ENG-107`; the engineering lead gives out access), and roles rather than people's names. The Security check enforces what it can (see Automated checks)
@@ -151,7 +152,7 @@ Which PRs skip Playwright:
 
 ### Fast lane
 
-A trivial change that doesn't change how the app works skips the plan and the long PR description. It qualifies only when all of these are true:
+A trivial change that doesn't change how the app works skips the plan and the long PR description, but never the deep review. It qualifies only when all of these are true:
 - It's copy, spelling or Tailwind class names, and nothing else
 - It's **Trivial** as defined under Testing
 - It touches `apps/web` or `packages/core` only, with no migration, data change or new dependency
@@ -162,8 +163,8 @@ Anything else, including a small bug fix, follows the full process. If a fast-la
 2. Branch (`fix/` or `chore/`) off the top of the open fast-lane stack, or off `main` if there's no stack yet
 3. Run the unit tests for what you touched and confirm `npm run build` passes
 4. Open the PR against the branch below it, add the `no-e2e` label, assign the person who asked for the change and request their review. Move the task to In Review
-5. Description: **What changed** (with the Asana Task ID, never a link), **Why**, **Verification steps**, **Build check**, and **Screenshots** for visible changes
-6. To ship the batch, a person merges the stack from the top down with "Create a merge commit", then merges the bottom PR into `main` with "Squash and merge" once its required checks pass. That last merge is the batch's one production deploy
+5. Description: **What changed** (with the Asana Task ID, never a link), **Why**, **Verification steps**, **Build check**, **Deep review**, and **Screenshots** for visible changes
+6. To ship the batch, once every PR in it has had its deep review, a person merges the stack from the top down with "Create a merge commit", then merges the bottom PR into `main` with "Squash and merge" once its required checks pass. That last merge is the batch's one production deploy
 7. After the deploy, check that it succeeded and each fix is live, then comment on and close each Asana task
 
 ## Pull Requests
@@ -177,6 +178,7 @@ Every PR must include (fast-lane PRs use the shorter list under Merging):
 - **Tests** — what was added and how to run it
 - **Verification steps** — numbered steps a reviewer can follow to test the change locally
 - **Build check** — confirm `npm run build` passes locally before opening the PR
+- **Deep review** — the commit that was reviewed, and that every finding is fixed or has a task. This applies to fast-lane PRs too. The repo is public, so never describe a security problem that isn't fixed yet
 - **Privacy policy** — if the change sends member data to a new outside service, adds a connector or integration, collects new data, shows data more publicly, keeps it longer or uses it for a new purpose, update `apps/web/app/privacy/page.tsx` (and its "Last updated" date) in the same PR and say so in the description
 
 Keep the description current: when the PR changes (a rebase, a fix, new results), update it and the verification steps to match. Assign the PR to the person who asked for the work and request their review.
