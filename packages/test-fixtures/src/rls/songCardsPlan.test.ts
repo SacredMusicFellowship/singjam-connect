@@ -12,6 +12,7 @@ const { refs } = buildScenario();
 const run = randomUUID().slice(0, 8);
 const tuneId = randomUUID();
 const textId = randomUUID();
+const productionId = randomUUID();
 const songs = Array.from({ length: 31 }, (_, i) => ({
   id: randomUUID(),
   title: `Card Plan ${run} ${String(i).padStart(2, "0")}`,
@@ -47,10 +48,20 @@ beforeAll(async () => {
   if (text.error) throw text.error;
   const added = await db.from("songs").insert(songs);
   if (added.error) throw added.error;
+  // The seeded data has no show or tagged tune, and the checks below need a row in every table.
+  const show = await db.from("productions").insert({ id: productionId, name: `Card Plan Show ${run}` });
+  if (show.error) throw show.error;
+  const onShow = await db.from("song_productions").insert({ song_id: ids[0], production_id: productionId });
+  if (onShow.error) throw onShow.error;
+  const tag = await db.from("tags").select("id").eq("type", "culture").order("name").limit(1).single();
+  if (tag.error) throw tag.error;
+  const tagged = await db.from("tune_tags").insert({ tune_id: tuneId, tag_id: tag.data.id });
+  if (tagged.error) throw tagged.error;
 });
 
 afterAll(async () => {
   await deleteRows(db, "songs", ids);
+  await deleteRows(db, "productions", [productionId]);
   await deleteRows(db, "tunes", [tuneId]);
   await deleteRows(db, "texts", [textId]);
 });
@@ -77,6 +88,11 @@ describe("song_cards", () => {
     expect(none.error).toBeNull();
     expect(none.data).toEqual([]);
   });
+
+  it("reads at most 500 songs when called directly", async () => {
+    const strangers = Array.from({ length: 499 }, () => randomUUID());
+    expect((await cards(anonClient(), [...strangers, ids[0], ids[1]])).map((c) => c.song_id)).toEqual([ids[0]]);
+  });
 });
 
 describe("song_melodies", () => {
@@ -94,6 +110,7 @@ describe("song_melodies", () => {
 
 // song_cards skips row-level security, so a table that starts hiding rows would still show
 // them on cards. If this fails, make song_cards filter that table's rows itself.
+// scripts/check-repo-rules.mjs catches a new policy that hides rows no test has.
 describe("every table song_cards reads is public", () => {
   const tables = [
     "songs", "people", "artists", "productions", "song_composers", "song_lyricists", "song_productions",
@@ -103,6 +120,7 @@ describe("every table song_cards reads is public", () => {
   const count = async (client: SupabaseClient, table: string) => {
     const { count: n, error } = await client.from(table).select("*", { count: "exact", head: true });
     expect(error, table).toBeNull();
+    expect(n, table).toBeGreaterThan(0);
     return n;
   };
 
