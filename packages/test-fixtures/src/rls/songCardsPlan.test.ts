@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildScenario } from "../scenario";
-import { anonClient, serviceClient, signedInClient } from "./localSupabase";
+import { anonClient, deleteRows, serviceClient, signedInClient } from "./localSupabase";
 
 // song_cards reuses one query plan for lists of up to 30 songs and plans longer ones for
 // their own ids (migration 323, ENG-303). Which one ran must never show in the cards.
@@ -50,9 +50,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await db.from("songs").delete().in("id", ids);
-  await db.from("tunes").delete().eq("id", tuneId);
-  await db.from("texts").delete().eq("id", textId);
+  await deleteRows(db, "songs", ids);
+  await deleteRows(db, "tunes", [tuneId]);
+  await deleteRows(db, "texts", [textId]);
 });
 
 describe("song_cards", () => {
@@ -73,6 +73,9 @@ describe("song_cards", () => {
   it("returns nothing for an empty list or an unknown song", async () => {
     expect(await cards(anonClient(), [])).toEqual([]);
     expect(await cards(anonClient(), [randomUUID()])).toEqual([]);
+    const none = await anonClient().rpc("song_cards", { p_song_ids: null });
+    expect(none.error).toBeNull();
+    expect(none.data).toEqual([]);
   });
 });
 
@@ -86,5 +89,30 @@ describe("song_melodies", () => {
 
   it("returns empty lists for a song with no other melody and no shared tune", async () => {
     expect(await melodies(ids[5])).toEqual({ other_melodies: [], same_tune: [], known_tune: null });
+  });
+});
+
+// song_cards skips row-level security, so a table that starts hiding rows would still show
+// them on cards. If this fails, make song_cards filter that table's rows itself.
+describe("every table song_cards reads is public", () => {
+  const tables = [
+    "songs", "people", "artists", "productions", "song_composers", "song_lyricists", "song_productions",
+    "song_recording_artists", "song_sources", "texts", "text_sources", "prayers", "tunes", "tags", "song_tags",
+    "tag_relations", "tune_credits", "tune_tags",
+  ];
+  const count = async (client: SupabaseClient, table: string) => {
+    const { count: n, error } = await client.from(table).select("*", { count: "exact", head: true });
+    expect(error, table).toBeNull();
+    return n;
+  };
+
+  it.each(tables)("%s", async (table) => {
+    // Other files write these tables meanwhile, so count again before failing.
+    await expect
+      .poll(async () => {
+        const [visitor, server] = await Promise.all([count(anonClient(), table), count(db, table)]);
+        return visitor === server;
+      }, { timeout: 4000 })
+      .toBe(true);
   });
 });

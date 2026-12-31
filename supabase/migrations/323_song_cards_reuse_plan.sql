@@ -10,7 +10,8 @@
 --    changes role, and pooled connections switch between visitors, members and browse_songs'
 --    owner on almost every call. Every table it reads is public to everyone (its select
 --    policies are all "true"), so callers see exactly what they saw before, and it only
---    reads. If one of those tables ever hides rows, song_cards must filter them itself.
+--    reads. If one of those tables ever hides rows, song_cards must filter them itself
+--    (songCardsPlan.test.ts fails when one does).
 -- 3. song_melodies doesn't call song_cards for a song with no other melody and no song
 --    sharing its tune.
 --
@@ -32,7 +33,8 @@ as $$
 #variable_conflict use_column
 begin
   -- Short lists reuse one plan; long lists are planned for their own ids (see above).
-  if cardinality(p_song_ids) <= 30 then
+  -- A search with no results passes null.
+  if coalesce(cardinality(p_song_ids), 0) <= 30 then
     perform set_config('plan_cache_mode', 'force_generic_plan', true);
   end if;
   return query

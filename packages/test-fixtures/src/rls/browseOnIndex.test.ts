@@ -7,7 +7,7 @@ import { anonClient, serviceClient, signedInClient } from "./localSupabase";
 
 // browse_songs and suggest_songs_for_user read song_search_index (migration 322, ENG-284 D3).
 
-const { refs } = buildScenario();
+const { refs, scenario } = buildScenario();
 const { admin, member } = refs.members;
 const run = randomUUID().slice(0, 8);
 
@@ -79,8 +79,8 @@ describe("browse_songs gives what the migration 280 body gave", () => {
   }
 
   it("for a list of song ids", async () => {
-    const { data } = await db.from("songs").select("id").order("id").limit(30);
-    const args = { p_song_ids: data!.map((s) => s.id), p_limit: 200 };
+    // The scenario's own songs: other files add and delete theirs while this runs.
+    const args = { p_song_ids: scenario.songs.slice(0, 30).map((s) => s.id), p_limit: 200 };
     await eventually(async () => {
       const [old, now] = await Promise.all([rpc("browse_songs_v280", args), rpc("browse_songs", args)]);
       expect(now.length).toBe(30);

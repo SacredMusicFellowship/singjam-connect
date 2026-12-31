@@ -2,7 +2,12 @@
 -- before applying 323 and again just after: every fingerprint must be the same both times
 -- (if someone edits the catalogue in between, run both again). The times should drop for 0,
 -- 1 and 20 songs, and stay about the same for 200. Its only output is labels, counts,
--- fingerprints and times. It takes about 30 s on the production catalogue.
+-- fingerprints and times.
+--
+-- Every song's card is compared in one call. The one-at-a-time calls use a fixed sample of
+-- 300 songs, half of them linked to a tune or text: before 323, calling them for every song
+-- would take several minutes on production. Expect about a minute before 323 and less after.
+-- Run it at a quiet time.
 
 set statement_timeout = '5min';
 
@@ -21,17 +26,23 @@ begin
 end $$;
 
 with
+sample as materialized (
+  select id from (
+    select id, row_number() over (partition by tune_id is null and text_id is null order by md5(id::text)) as n
+    from public.songs
+  ) s where n <= 150
+),
 one_by_one as (
   select 'cards, one song at a time' as label, count(*) as n, md5(string_agg(c::text, '|' order by c.song_id)) as fingerprint
-  from public.songs s cross join lateral public.song_cards(array[s.id]) c
+  from sample s cross join lateral public.song_cards(array[s.id]) c
 ),
 all_at_once as (
   select 'cards, all songs at once', count(*), md5(string_agg(c::text, '|' order by c.song_id))
   from public.song_cards(array(select id from public.songs)) c
 ),
 melodies as (
-  select 'melodies, every song', count(*), md5(string_agg(public.song_melodies(s.id)::text, '|' order by s.id))
-  from public.songs s
+  select 'melodies, one song at a time', count(*), md5(string_agg(public.song_melodies(s.id)::text, '|' order by s.id))
+  from sample s
 ),
 times as (
   select format('average ms for %s songs', k) as label, k as n,

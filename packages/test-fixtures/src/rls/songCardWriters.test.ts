@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { buildScenario } from "../scenario";
-import { serviceClient } from "./localSupabase";
+import { deleteRows, serviceClient } from "./localSupabase";
 
 let db: SupabaseClient;
 const seeded = buildScenario().scenario.songs.find((s) => s.tune_id)!;
@@ -26,7 +26,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await db.from("songs").delete().eq("id", songId);
+  await deleteRows(db, "songs", [songId]);
 });
 
 it("song_cards sends the words' and the music's writers apart for a song of a shared text with no tune (migration 291)", async () => {

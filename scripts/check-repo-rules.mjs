@@ -175,8 +175,22 @@ for (const file of walk(join(root, "apps/web"))) {
   }
 }
 
+// 9. song_cards reuses its query plan, which only helps when it also runs as its owner
+//    (migration 323). Each new version is copied from an older one, so a copy made from
+//    before 323 would bring the slow planning back with every test green.
+{
+  const defines = (file) => readFileSync(join(migrationsDir, file), "utf8").replace(/--.*$/gm, "")
+    .match(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?song_cards\s*\([\s\S]*?\bas\s+(\$\w*\$)[\s\S]*?\1/gi)?.at(-1);
+  const newest = [...migrations].sort((a, b) => parseInt(b, 10) - parseInt(a, 10)).find(defines);
+  const definition = newest && defines(newest);
+  if (!definition) failures.push("supabase/migrations: could not find song_cards");
+  else if (!/security\s+definer/i.test(definition) || !/force_generic_plan/i.test(definition)) {
+    fail(join(migrationsDir, newest), "song_cards must stay security definer and reuse its plan for short lists (copy it from migration 323 or later)");
+  }
+}
+
 if (failures.length) {
   console.error(`Repo rule check failed:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, server session reads inside the middleware matcher, connected apps read-only on new tables, workflows use only GITHUB_TOKEN).`);
+console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, server session reads inside the middleware matcher, connected apps read-only on new tables, song_cards reuses its plan, workflows use only GITHUB_TOKEN).`);
