@@ -178,7 +178,7 @@ export async function mySets(db: Db, userId: string, siteUrl: string) {
   const sets = [
     ...owned.map((s) => shape(s, "owner")),
     ...shared.filter((r) => r.sets && r.sets.owner_user_id !== userId && !ownedIds.has(r.sets.id)).map((r) => shape(r.sets, r.role)),
-  ].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.set_id.localeCompare(a.set_id));
+  ].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? "") || b.set_id.localeCompare(a.set_id));
   return { count: sets.length, sets };
 }
 

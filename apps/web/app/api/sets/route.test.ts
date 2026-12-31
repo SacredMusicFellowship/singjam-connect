@@ -25,7 +25,7 @@ import { GET, POST } from "./route";
 // `.from().select().eq().order()` in the route.
 function queryChain(result: any) {
   const c: any = {};
-  for (const m of ["select", "eq", "neq", "order", "limit", "range"]) c[m] = vi.fn(() => c);
+  for (const m of ["select", "eq", "neq", "lt", "or", "order", "limit", "range"]) c[m] = vi.fn(() => c);
   c.then = (resolve: any, reject: any) => Promise.resolve(result).then(resolve, reject);
   return c;
 }
@@ -102,6 +102,46 @@ describe("GET /api/sets", () => {
     expect(json.owned).toBeUndefined();
   });
 
+  it("continues after the last set loaded, so a set deleted in between can't hide another", async () => {
+    const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const createdAt = "2026-05-01T10:00:00.123456+00:00";
+    const first = queryChain({ data: Array.from({ length: 21 }, (_, i) => ({ ...publicRow(i), id: id(50 - i), created_at: createdAt })) });
+    const second = queryChain({ data: [{ ...publicRow(20), id: id(30), created_at: createdAt }] });
+    const queue = [first, second];
+    mockCookieClient.from.mockImplementation(() => queue.shift());
+
+    const { publicNextCursor } = await (await GET(getReq())).json();
+    expect(publicNextCursor).toBe(`${createdAt}_${id(31)}`);
+    expect(first.or).not.toHaveBeenCalled();
+
+    const json = await (await GET(new Request(`http://localhost/api/sets?public=more&after=${encodeURIComponent(publicNextCursor)}`))).json();
+
+    expect(second.or).toHaveBeenCalledWith(`created_at.lt."${createdAt}",and(created_at.eq."${createdAt}",id.lt.${id(31)})`);
+    expect(second.range).toHaveBeenCalledWith(0, 20);
+    expect(json.public.map((s: any) => s.id)).toEqual([id(30)]);
+    expect(json.publicHasMore).toBe(false);
+    expect(json).not.toHaveProperty("publicNextOffset");
+  });
+
+  it("leaves out sets with a date no cursor can hold, so they can't stop Load more for everyone", async () => {
+    const chain = queryChain({ data: [] });
+    mockCookieClient.from.mockImplementationOnce(() => chain);
+    await GET(getReq());
+    expect(chain.lt).toHaveBeenCalledWith("created_at", "9999-01-01");
+  });
+
+  it.each([
+    "2026-05-01T10:00:00Z_x),link_sharing.eq.private",
+    "2026-13-45T10:00:00Z_00000000-0000-4000-8000-000000000001",
+    "2026-05-01T::::Z_00000000-0000-4000-8000-000000000001",
+    `2026-05-01T10:00:00Z_${"-".repeat(36)}`,
+    "infinity_00000000-0000-4000-8000-000000000001",
+  ])("rejects a cursor it didn't issue: %s", async (after) => {
+    const res = await GET(new Request(`http://localhost/api/sets?public=more&after=${encodeURIComponent(after)}`));
+    expect(res.status).toBe(400);
+    expect(mockCookieClient.from).not.toHaveBeenCalled();
+  });
+
   it("returns every public set for ?public=all", async () => {
     mockCookieClient.from.mockImplementationOnce(() => queryChain({ data: Array.from({ length: 30 }, (_, i) => publicRow(i)) }));
 
@@ -163,6 +203,21 @@ describe("GET /api/sets", () => {
         ownerUsername: "ada",
       }),
     ]);
+  });
+
+  it("still lists shared sets when an owner has emptied one's date", async () => {
+    mockCookieClient.auth.getUser.mockResolvedValue({ data: { user: { id: OWNER } } });
+    const shared = (id: string, created_at: string | null) =>
+      ({ set_id: id, sets: { id, name: id, description: null, created_at, owner_user_id: "other", link_sharing: "link", profiles: PROFILE } });
+    const queue = [
+      { data: [] },
+      { data: [shared("s-undated", null), shared("s-old", "2026-01-01"), shared("s-new", "2026-01-02")] },
+      { data: [] },
+    ];
+    mockCookieClient.from.mockImplementation(() => queryChain(queue.shift()));
+
+    const json = await (await GET(getReq())).json();
+    expect(json.collaborating.map((s: any) => s.id)).toEqual(["s-new", "s-old", "s-undated"]);
   });
 
   it("never lists the same set twice across sections", async () => {

@@ -1,6 +1,7 @@
 import { expect, scenario, test } from "./fixtures";
 import { openPage } from "./support/signIn";
 import { randomUUID } from "node:crypto";
+import type { Page, Route } from "@playwright/test";
 import { admin, createFreshMember, deleteMember } from "./support/supabase";
 
 test("a member creates a set, adds a song and deletes the set", async ({ page, freshMember }) => {
@@ -107,7 +108,9 @@ test("more than 20 public sets: Load more pages through them, and search finds t
   try {
     const { error } = await admin.from("sets").insert(
       Array.from({ length: 22 }, (_, i) => ({
-        name: `${tag} set ${String(i + 1).padStart(2, "0")}`,
+        // Search matches words anywhere in a name or its owner's name, and the random tags are hex, so
+        // the set searched for below has a word they can't contain.
+        name: i === 0 ? `${tag} oldest` : `${tag} set ${String(i + 1).padStart(2, "0")}`,
         owner_user_id: owner.id,
         link_sharing: "public",
         created_at: new Date(Date.UTC(2099, 0, 1, 0, i)).toISOString(),
@@ -120,6 +123,11 @@ test("more than 20 public sets: Load more pages through them, and search finds t
     const mine = publicSets.locator("p.font-semibold", { hasText: tag });
     const loadMore = publicSets.getByRole("button", { name: "Load more" });
     await expect(loadMore).toBeVisible();
+    // Sets deleted after the first page loads move the rest up; the next page mustn't skip any. All of
+    // this test's sets on the page go, so the gap would reach past the copies in other browsers.
+    await expect(mine.first()).toHaveText(`${tag} set 22`);
+    const { error: deleteError } = await admin.from("sets").delete().in("name", await mine.allTextContents());
+    if (deleteError) throw deleteError;
     // Other browsers run this test at the same time with their own 22 sets, so keep paging.
     while (await loadMore.isVisible()) {
       await loadMore.click();
@@ -128,9 +136,123 @@ test("more than 20 public sets: Load more pages through them, and search finds t
     await expect(mine).toHaveCount(22);
 
     await openPage(page, "/sets");
-    await page.getByRole("textbox", { name: "Search sets" }).fill(`${tag} set 01`);
-    await expect(mine).toHaveText([`${tag} set 01`]);
+    await page.getByRole("textbox", { name: "Search sets" }).fill(`${tag} oldest`);
+    await expect(mine).toHaveText([`${tag} oldest`]);
   } finally {
     await deleteMember(owner.id);
   }
+});
+
+test.describe("Load more, with the replies held or failed", () => {
+  const PAGE = 20;
+  const names = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, i) => `Harbor set ${String(from - i).padStart(2, "0")}`);
+
+  // Answers /api/sets with `api.newest` made-up public sets, newest first. `api.intercept` can hold or
+  // fail a reply; it's called with "first", "more" or "all".
+  async function fakeSets(page: Page, newest: number) {
+    const api = { newest, hideFirstPage: false, intercept: async (_kind: string): Promise<"fail" | void> => {} };
+    await page.route(/\/api\/sets(\?|$)/, async (route: Route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const kind = params.get("public") ?? "first";
+      const all = names(api.newest, 1).map((name) => ({ id: name, name, description: null, ownerName: "Orla Fenwick", ownerUsername: "orla" }));
+      const start = params.get("after") ? all.findIndex((s) => s.id === params.get("after")) + 1 : 0;
+      const rows = kind === "all" ? all : all.slice(start, start + PAGE);
+      const hasMore = kind !== "all" && all.length > start + PAGE;
+      if ((await api.intercept(kind)) === "fail") return route.fulfill({ status: 500, body: "" });
+      await route.fulfill({
+        json: {
+          owned: [], collaborating: [], authenticated: false,
+          public: kind === "first" && api.hideFirstPage ? [] : rows,
+          publicHasMore: hasMore,
+          publicNextCursor: kind === "all" ? null : rows.at(-1)?.id ?? null,
+        },
+      });
+    });
+    return api;
+  }
+  function hold() {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    return { held, release };
+  }
+  const shown = (page: Page) => page.locator("section p.font-semibold");
+  const loadMore = (page: Page) => page.getByRole("button", { name: "Load more" });
+
+  test("a refresh while the next page loads leaves no gap", async ({ page }) => {
+    const api = await fakeSets(page, 40);
+    await openPage(page, "/sets");
+    await expect(shown(page)).toHaveText(names(40, 21));
+
+    // Coming back shows the saved list while a refresh runs. Five sets have been added since.
+    api.newest = 45;
+    const refresh = hold();
+    const more = hold();
+    api.intercept = async (kind) => { await (kind === "first" ? refresh : more).held; };
+    await page.reload();
+    await expect(shown(page)).toHaveText(names(40, 21));
+    await loadMore(page).click();
+    refresh.release();
+    await expect(shown(page)).toHaveText(names(45, 26));
+    more.release();
+    await loadMore(page).click();
+    await expect(shown(page)).toHaveText(names(45, 6));
+  });
+
+  test("a search typed while the next page loads still covers every set", async ({ page }) => {
+    const api = await fakeSets(page, 60);
+    await openPage(page, "/sets");
+    const more = hold();
+    api.intercept = async (kind) => { if (kind === "more") await more.held; };
+    await loadMore(page).click();
+    await page.getByRole("textbox", { name: "Search sets" }).fill("Harbor set 01");
+    more.release();
+    await expect(shown(page)).toHaveText(["Harbor set 01"]);
+  });
+
+  test("a failed page or search says so and can be tried again", async ({ page }) => {
+    const api = await fakeSets(page, 60);
+    await openPage(page, "/sets");
+    const failed = page.getByRole("alert").filter({ hasText: "Couldn't load more sets." });
+    let calls = 0;
+    const failAll = async () => { calls++; return "fail" as const; };
+
+    api.intercept = failAll;
+    await loadMore(page).click();
+    await expect(failed).toBeVisible();
+    await expect(shown(page)).toHaveText(names(60, 41));
+    api.intercept = async () => {};
+    await failed.getByRole("button", { name: "Try again" }).click();
+    await expect(shown(page)).toHaveText(names(60, 21));
+    await expect(failed).toBeHidden();
+
+    calls = 0;
+    api.intercept = failAll;
+    await page.getByRole("textbox", { name: "Search sets" }).fill("Harbor set 01");
+    await expect(failed).toBeVisible();
+    // It waits to be asked, rather than retrying in a loop.
+    await page.waitForTimeout(500);
+    expect(calls).toBe(1);
+    api.intercept = async () => {};
+    await failed.getByRole("button", { name: "Try again" }).click();
+    await expect(shown(page)).toHaveText(["Harbor set 01"]);
+  });
+
+  test("a page that can't load says so and can be tried again", async ({ page }) => {
+    const api = await fakeSets(page, 3);
+    api.intercept = async () => "fail";
+    await openPage(page, "/sets");
+    await expect(page.getByText("Couldn't load this page.")).toBeVisible();
+    api.intercept = async () => {};
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(shown(page)).toHaveText(names(3, 1));
+  });
+
+  test("Load more shows even when the first page has nothing new to the member", async ({ page }) => {
+    const api = await fakeSets(page, 25);
+    api.hideFirstPage = true;
+    await openPage(page, "/sets");
+    await loadMore(page).click();
+    await expect(shown(page)).toHaveText(names(5, 1));
+  });
 });
