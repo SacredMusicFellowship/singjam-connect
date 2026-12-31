@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { E2E_PASSWORD } from "../constants";
 import { buildScenario } from "../scenario";
-import { anonClient, serviceClient, signedInClient } from "./localSupabase";
+import { anonClient, deleteRows, serviceClient, signedInClient } from "./localSupabase";
 
 const { scenario, refs } = buildScenario();
 const { host, member, newcomer } = refs.members;
@@ -43,7 +43,7 @@ async function throwawayMember() {
 
 afterAll(async () => {
   for (const id of throwaways) await asService.auth.admin.deleteUser(id);
-  if (throwawaySongs.length) await asService.from("songs").delete().in("id", throwawaySongs);
+  if (throwawaySongs.length) await deleteRows(asService, "songs", throwawaySongs);
 });
 
 async function jamName(id: string) {

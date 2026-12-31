@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { E2E_PASSWORD } from "../constants";
 import { buildScenario } from "../scenario";
-import { anonClient, serviceClient, signedInClient } from "./localSupabase";
+import { anonClient, deleteNamed, deleteRows, serviceClient, signedInClient } from "./localSupabase";
 
 // Song search index and change log (migration 321, ENG-284 D2).
 
@@ -97,9 +97,9 @@ async function throwawayMember(name: string) {
 
 afterAll(async () => {
   for (const id of throwaways) await db.auth.admin.deleteUser(id);
-  if (added.length) await db.from("songs").delete().in("id", added);
-  await db.from("artists").delete().like("name", `%${run}%`);
-  await db.from("people").delete().like("name", `%${run}%`);
+  if (added.length) await deleteRows(db, "songs", added);
+  await deleteNamed(db, "artists", `%${run}%`);
+  await deleteNamed(db, "people", `%${run}%`);
 });
 
 describe("song_search_index (migration 321)", () => {
