@@ -5,6 +5,7 @@ import { BROWSE_INDEX, loadBrowseIndex, type BrowseChip, type BrowseIndexKind } 
 import { supabase } from '@/lib/supabase';
 import ContentContainer from '@/components/ContentContainer';
 import EditCatalogButton from '@/components/EditCatalogButton';
+import LoadFailed from '@/components/LoadFailed';
 import { nativeBrowseHref } from '@/lib/browseLinks';
 
 const KINDS: Record<string, BrowseIndexKind> = { people: 'person', artists: 'artist', texts: 'text', tunes: 'tune' };
@@ -17,11 +18,16 @@ export default function BrowseIndexScreen() {
   const kind = KINDS[segment ?? ''] ?? null;
   const [chips, setChips] = useState<BrowseChip[] | null>(null);
   const [query, setQuery] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!kind) return;
-    loadBrowseIndex(supabase, kind).then(setChips, () => setChips([]));
-  }, [kind]);
+    let live = true;
+    setFailed(false);
+    loadBrowseIndex(supabase, kind).then(c => { if (live) setChips(c); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [kind, attempt]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -29,7 +35,7 @@ export default function BrowseIndexScreen() {
   }, [chips, query]);
 
   if (!kind) {
-    return (<><Stack.Screen options={{ title: 'Not found', headerTintColor: '#d97706' }} /><Text className="text-sm text-slate-500 mt-16 text-center">This page doesn’t exist.</Text></>);
+    return (<><Stack.Screen options={{ title: 'Not found', headerTintColor: '#d97706' }} /><Text className="text-sm text-slate-500 mt-16 text-center">This page doesn't exist.</Text></>);
   }
   const { title, one, about } = BROWSE_INDEX[kind];
   return (
@@ -50,7 +56,9 @@ export default function BrowseIndexScreen() {
             autoCorrect={false}
             clearButtonMode="while-editing"
           />
-          {chips === null ? (
+          {failed ? (
+            <LoadFailed onRetry={() => setAttempt(a => a + 1)} />
+          ) : chips === null ? (
             <ActivityIndicator className="mt-10" color="#d97706" />
           ) : (
             <FlatList

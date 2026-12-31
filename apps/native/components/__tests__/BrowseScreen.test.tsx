@@ -44,6 +44,6 @@ describe('a browse page', () => {
   it("says a page that isn't there doesn't exist", async () => {
     mockEntity.mockResolvedValue(null);
     await render(<BrowseScreen kind="genre" slug="nope" />);
-    expect(await screen.findByText('This page doesn’t exist.')).toBeTruthy();
+    expect(await screen.findByText("This page doesn't exist.")).toBeTruthy();
   });
 });

@@ -65,7 +65,8 @@ type SongData = {
   isLoggedIn: boolean;
   singingVoice: string | null;
   userSongConfidence: string | null;
-  // Null until the browser has counted: the cached page leaves it out, since it would go stale.
+  // Null until the browser has counted, or if it couldn't: the cached page leaves it out, since it
+  // would go stale.
   popularity: number | null;
   // False while the page shows the server's copy and the viewer's own
   // repertoire, role and sign-in state are still loading.
@@ -169,14 +170,14 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
         if (melodiesFor.current === song.id) setMelodies((m as Melodies | null) ?? NO_MELODIES);
       });
 
-      const [profileRes, userSongRes, popularityJson] = await Promise.all([
+      const [profileRes, userSongRes, popularity] = await Promise.all([
         user
           ? supabase.from("profiles").select("role, singing_voice, display_name, last_name, username").eq("id", user.id).single()
           : Promise.resolve({ data: null }),
         user
           ? supabase.from("user_songs").select("confidence, key_note").eq("user_id", user.id).eq("song_id", song.id).maybeSingle()
           : Promise.resolve({ data: null }),
-        fetch(`/api/songs/${song.id}/count`).then((r) => r.json()),
+        fetch(`/api/songs/${song.id}/count`).then(async (r) => (r.ok ? ((await r.json()).count as number) : null)).catch(() => null),
       ]);
 
       const loadedConfidence = (userSongRes.data as any)?.confidence ?? null;
@@ -200,7 +201,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
         isLoggedIn,
         singingVoice: (profileRes.data as any)?.singing_voice ?? null,
         userSongConfidence: loadedConfidence,
-        popularity: popularityJson.count ?? 0,
+        popularity,
         viewerLoaded: true,
       });
 

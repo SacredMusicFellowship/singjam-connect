@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { queueListRefresh, requestRefreshFromServer } from "./requestCatalogueRefresh";
+import { refreshAfterSave, requestRefreshFromServer } from "./requestCatalogueRefresh";
 
 const fetchMock = vi.fn();
 
@@ -26,10 +26,10 @@ describe("the hourly refresh", () => {
   });
 });
 
-describe("the weekly list refresh", () => {
-  it("queues a change that reaches no song", async () => {
-    const insert = vi.fn().mockResolvedValue({ error: null });
-    await queueListRefresh({ from: () => ({ insert }) } as any);
-    expect(insert).toHaveBeenCalledWith({ song_ids: [], source: "weekly" });
+describe("the refresh after an editor's save", () => {
+  it("asks the site, and leaves a failure to the hourly job", async () => {
+    fetchMock.mockRejectedValue(new Error("offline"));
+    await expect(refreshAfterSave()).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith("/api/songs/revalidate", { method: "POST" });
   });
 });

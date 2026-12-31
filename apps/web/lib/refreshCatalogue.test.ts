@@ -129,6 +129,13 @@ describe("refreshCatalogue", () => {
     expect(await refreshCatalogue(db())).toMatchObject({ changes: 0 });
   });
 
+  it("counts a load that began 10 minutes before the build as made during it", async () => {
+    const changes = [{ ...change(1, ["a"]), changed_at: ago(80) }];
+    await refreshCatalogue(fakeDb(changes, [song("a")]));
+    vi.stubEnv("BUILD_STARTED_AT", ago(70));
+    expect(await refreshCatalogue(fakeDb(changes, [song("a")]))).toMatchObject({ changes: 1 });
+  });
+
   it("handles more changes than fit in one request", async () => {
     const changes = Array.from({ length: 1201 }, (_, i) => change(i + 1, ["a"]));
     expect(await refreshCatalogue(fakeDb(changes, [song("a")]))).toMatchObject({ changes: 1201, songs: 1 });

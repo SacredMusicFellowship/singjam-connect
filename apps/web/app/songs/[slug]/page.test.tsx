@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { answers, limit } = vi.hoisted(() => ({ answers: { song: null as any, id: null as string | null }, limit: vi.fn() }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
@@ -35,15 +35,23 @@ describe("a song's page", () => {
 
 describe("the song pages built ahead", () => {
   const failed = { data: null, error: new Error("timeout") };
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
 
-  it("tries again after a failed read", async () => {
+  it("waits a moment and tries again after a failed read", async () => {
     limit.mockResolvedValueOnce(failed).mockResolvedValueOnce({ data: [{ slug: "jolene" }], error: null });
-    expect(await generateStaticParams()).toEqual([{ slug: "jolene" }]);
+    const built = generateStaticParams();
+    await vi.advanceTimersByTimeAsync(2900);
+    expect(limit).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await built).toEqual([{ slug: "jolene" }]);
   });
 
   it("fails the build when every try fails", async () => {
     limit.mockResolvedValue(failed);
-    await expect(generateStaticParams()).rejects.toThrow("timeout");
+    const built = expect(generateStaticParams()).rejects.toThrow("timeout");
+    await vi.runAllTimersAsync();
+    await built;
     expect(limit).toHaveBeenCalledTimes(3);
   });
 });

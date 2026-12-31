@@ -1,7 +1,7 @@
 import Head from "next/head";
 
-// Shown when a cached page can't be built, such as when the database is briefly slow. Next.js skips
-// app/error.tsx for those and would send a bare "Internal Server Error".
+// Shown when a cached page can't be built, such as when the database is briefly slow. Without this
+// file Next.js would send a bare "Internal Server Error"; an error page in app/ isn't used for those.
 export default function ServerError() {
   return (
     <>

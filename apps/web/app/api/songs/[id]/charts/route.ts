@@ -11,12 +11,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const { url } = await req.json().catch(() => ({}));
   try {
-    const result = await submitChart(supabaseAdmin(), id, String(url ?? ""), user.id);
-    await refreshSongPages(supabaseAdmin(), [id]).catch(() => {});
-    return NextResponse.json(result);
+    return NextResponse.json(await submitChart(supabaseAdmin(), id, String(url ?? ""), user.id));
   } catch (e) {
     if (e instanceof ChartError) return NextResponse.json({ error: e.message }, { status: e.status });
     throw e;
+  } finally {
+    // After an error too: the chart goes on the song before the last step.
+    await refreshSongPages(supabaseAdmin(), [id]).catch(() => {});
   }
 }
 

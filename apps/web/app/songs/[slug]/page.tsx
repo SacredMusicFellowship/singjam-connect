@@ -21,8 +21,8 @@ const PREBUILT_SONGS = 300;
 
 export async function generateStaticParams() {
   const db = supabaseAnon();
-  // Next.js doesn't retry this step. If every try fails the build does too, rather than going live
-  // with no song pages ready.
+  // Next.js doesn't retry this step. Three tries, 3 and then 6 seconds apart, outlast a short database
+  // hiccup. If they all fail the build does too, rather than going live with no song pages ready.
   for (let attempt = 1; ; attempt++) {
     const { data, error } = await db
       .from("songs")
@@ -32,6 +32,7 @@ export async function generateStaticParams() {
       .limit(PREBUILT_SONGS);
     if (!error) return data.map((r) => ({ slug: r.slug as string }));
     if (attempt === 3) throw error;
+    await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
   }
 }
 

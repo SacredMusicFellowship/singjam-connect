@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext } from "@playwright/test";
 import { authFile, expect, test } from "./fixtures";
 import { hydrated, openPage } from "./support/signIn";
@@ -93,6 +94,41 @@ test.describe("as an admin", () => {
       await admin.from("artists").delete().eq("id", artist!.id);
     }
   });
+
+  test("a merged song's old address opens the song that replaced it", async ({ page, request }) => {
+    test.skip(!cached, "next dev doesn't cache pages");
+    const [merged, kept] = [await seedSong(), await seedSong()];
+    const { data: old } = await admin.from("songs").select("slug").eq("id", merged.id).single();
+    const address = `/songs/${old!.slug}`;
+    try {
+      expect(await html(request, address)).toContain(`Tidewater ${merged.s}`);
+      await admin.from("songs").delete().eq("id", merged.id);
+      expect((await admin.from("song_slug_history").upsert({ slug: old!.slug, song_id: kept.id })).error).toBeNull();
+      expect((await page.request.post("/api/songs/revalidate")).status()).toBe(200);
+      await expect.poll(() => html(request, address)).toContain(`Tidewater ${kept.s}`);
+    } finally {
+      await merged.remove();
+      await kept.remove();
+    }
+  });
+});
+
+test.describe("as a song editor", () => {
+  test.use({ storageState: authFile("editor") });
+
+  test("adding a text refreshes the catalogue's pages", async ({ page }) => {
+    const title = `Wherry Song ${randomUUID().slice(0, 8)}`;
+    try {
+      await openPage(page, "/song-editor/texts");
+      await (await hydrated(page.getByPlaceholder("Title, e.g. Lecha Dodi"))).fill(title);
+      const refreshed = page.waitForResponse((r) => r.url().endsWith("/api/songs/revalidate"));
+      await page.getByRole("button", { name: "New text" }).click();
+      expect((await refreshed).status()).toBe(200);
+      await expect(page).toHaveURL(/\/song-editor\/texts\/wherry-song-/);
+    } finally {
+      await admin.from("texts").delete().eq("title", title);
+    }
+  });
 });
 
 test("a visitor can't refresh the catalogue", async ({ request }) => {
@@ -112,4 +148,7 @@ test("a page that fails to load offers another try", async ({ page }) => {
   await page.goto("/500");
   await expect(page.getByRole("heading", { name: "This page couldn't load" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).disableRules("color-contrast").analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
 });

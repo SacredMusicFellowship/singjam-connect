@@ -22,6 +22,7 @@ import TextWords from '@/components/TextWords';
 import AddSetting from '@/components/AddSetting';
 import AddWords from '@/components/AddWords';
 import EditCatalogButton from '@/components/EditCatalogButton';
+import LoadFailed from '@/components/LoadFailed';
 
 type SortBy = SongSortBy;
 const SORT_OPTIONS = songSortOptions(['popularity', 'title_asc', 'title_desc']).map(({ value, label }) => ({ key: value, label }));
@@ -124,12 +125,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     return (
       <>
         <Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} />
-        <View className="mt-16 items-center px-6">
-          <Text className="text-sm text-slate-500 text-center">Couldn't load this page.</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => { setEntity(undefined); setAttempt(a => a + 1); }} className="mt-3 px-4 py-2 rounded-full bg-amber-500">
-            <Text className="text-sm font-semibold text-white">Try again</Text>
-          </TouchableOpacity>
-        </View>
+        <LoadFailed onRetry={() => { setEntity(undefined); setAttempt(a => a + 1); }} />
       </>
     );
   }
@@ -140,7 +136,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     return (
       <>
         <Stack.Screen options={{ title: 'Not found', headerTintColor: '#d97706' }} />
-        <Text className="text-sm text-slate-500 mt-16 text-center">This page doesn’t exist.</Text>
+        <Text className="text-sm text-slate-500 mt-16 text-center">This page doesn't exist.</Text>
       </>
     );
   }

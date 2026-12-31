@@ -11,9 +11,9 @@ export type CatalogueRefresh = { changes: number; songs: number; lists: boolean;
 // Past this many songs, refreshing every page is less work than labelling each one. Pages only
 // render again when someone next visits them.
 const MAX_SONGS = 200;
-// changed_at is when the change's transaction began, which can be a little before a build could
-// read it, and the two clocks can differ.
-const BUILD_MARGIN_MS = 5 * 60 * 1000;
+// changed_at is when the change's transaction began. A big catalogue load can take minutes after that
+// before a build could read it, and the two clocks can differ.
+const BUILD_MARGIN_MS = 15 * 60 * 1000;
 // Ids and uuids go in the query's URL, which has a length limit.
 const CHUNK = 100;
 
