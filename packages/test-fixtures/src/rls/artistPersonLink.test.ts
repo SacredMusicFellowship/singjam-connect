@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { serviceClient } from "./localSupabase";
+import { deleteRows, serviceClient } from "./localSupabase";
 
 let db: SupabaseClient;
 const names = ["Wren Halloway", "Odile Marsh", "Pim Castellane"];
@@ -10,8 +10,8 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
-  await db.from("artists").delete().in("name", names);
-  await db.from("people").delete().in("name", names);
+  await deleteRows(db, "artists", names, "name");
+  await deleteRows(db, "people", names, "name");
 });
 
 const personId = async (name: string) => (await db.from("people").select("id").eq("name", name).single()).data!.id;
@@ -34,5 +34,5 @@ it("leaves a different name unlinked", async () => {
   await db.from("people").insert({ name: "Pim Castellane" }).throwOnError();
   await db.from("artists").insert({ name: "Pim Castellane & the Lamplighters" }).throwOnError();
   expect(await linkOf("Pim Castellane & the Lamplighters")).toBeNull();
-  await db.from("artists").delete().eq("name", "Pim Castellane & the Lamplighters");
+  await deleteRows(db, "artists", ["Pim Castellane & the Lamplighters"], "name");
 });

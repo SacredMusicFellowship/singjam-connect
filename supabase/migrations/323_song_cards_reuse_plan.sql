@@ -11,9 +11,12 @@
 --    owner on almost every call. Every table it reads is public to everyone (its select
 --    policies are all "true"), so callers see exactly what they saw before, and it only
 --    reads. If one of those tables ever hides rows, song_cards must filter them itself
---    (songCardsPlan.test.ts fails when one does).
+--    (a repo rule and songCardsPlan.test.ts watch for that).
 -- 3. song_melodies doesn't call song_cards for a song with no other melody and no song
 --    sharing its tune.
+-- 4. A direct API call to song_cards reads the first 500 ids only, as migration 140 did for
+--    the other public functions that run as their owner. Database functions that call it,
+--    such as my_repertoire, still get every song they ask for.
 --
 -- Check: supabase/checks/323_song_cards_equivalence.sql, run before and after applying.
 --
@@ -32,6 +35,9 @@ set plan_cache_mode to 'force_custom_plan'
 as $$
 #variable_conflict use_column
 begin
+  if current_setting('request.path', true) = '/rpc/song_cards' then
+    p_song_ids := p_song_ids[1:500];
+  end if;
   -- Short lists reuse one plan; long lists are planned for their own ids (see above).
   -- A search with no results passes null.
   if coalesce(cardinality(p_song_ids), 0) <= 30 then

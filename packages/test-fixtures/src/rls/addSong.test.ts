@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildScenario } from "../scenario";
-import { anonClient, serviceClient, signedInClient } from "./localSupabase";
+import { anonClient, deleteNamed, deleteRows, serviceClient, signedInClient } from "./localSupabase";
 
 const { refs } = buildScenario();
 const { admin, member } = refs.members;
@@ -52,9 +52,9 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
-  if (added.length) await db.from("songs").delete().in("id", added);
-  await db.from("artists").delete().like("name", `%${run}%`);
-  await db.from("people").delete().like("name", `%${run}%`);
+  if (added.length) await deleteRows(db, "songs", added);
+  await deleteNamed(db, "artists", `%${run}%`);
+  await deleteNamed(db, "people", `%${run}%`);
 });
 
 describe("assistant_guide (migration 284)", () => {

@@ -8,6 +8,10 @@
 -- 300 songs, half of them linked to a tune or text: before 323, calling them for every song
 -- would take several minutes on production. Expect about a minute before 323 and less after.
 -- Run it at a quiet time.
+--
+-- Finish both runs before applying migration 326: it changes which related songs are listed
+-- and their order, so the melodies fingerprint would differ. `supabase db push` applies every
+-- waiting migration, so push 323 from a branch that doesn't have 326 yet.
 
 set statement_timeout = '5min';
 
