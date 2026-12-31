@@ -2,8 +2,9 @@
 // No dependencies; run with `node scripts/check-repo-rules.mjs`.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const failures = [];
 const fail = (file, rule) => failures.push(`${relative(root, file)}: ${rule}`);
 

@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - run: npm run test:scripts
+      - run: node --test scripts/*.test.mjs
       # Passed as env, never pasted into the script, so a PR's own text can't run as code.
       - run: node scripts/check-security.mjs
         env:
