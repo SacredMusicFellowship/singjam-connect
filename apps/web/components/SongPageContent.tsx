@@ -132,6 +132,8 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
       : null
   );
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [confidence, setConfidence] = useState<string | null>(null);
   const [myKey, setMyKey] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -153,11 +155,13 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
 
       const [{ data: { user } }, songRes] = await Promise.all([
         supabase.auth.getUser(),
-        resolveSongId(supabase, slug).catch(() => null).then(async (id) =>
-          id ? (await supabase.from("songs").select(SONG_SELECT).eq("id", id).single()) : { data: null }
-        ),
+        resolveSongId(supabase, slug).then(async (id) =>
+          id ? (await supabase.from("songs").select(SONG_SELECT).eq("id", id).maybeSingle()) : { data: null, error: null }
+        ).catch((error) => ({ data: null, error })),
       ]);
 
+      // A failed read says nothing about the song, so the one that was served stays.
+      if (songRes.error) { setFailed(true); return; }
       if (!songRes.data) { setNotFound(true); return; }
 
       if (!isUuid(slug) && songRes.data.slug !== slug) {
@@ -216,7 +220,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
       }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
+  }, [slug, attempt]);
 
   // A just-added song fills itself in over the next 10–30 seconds. Watch its row
   // and reload the details when the enrichment job finishes (or gives up).
@@ -291,8 +295,16 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
     if (membership?.data) setSongInSets(new Set(membership.data.map((r: any) => r.set_id)));
   }
 
+  const failure = failed && (
+    <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-center text-sm text-red-700">
+      Could not load {data ? "everything on this page" : "this song"}.{" "}
+      <button type="button" onClick={() => { setFailed(false); setAttempt((n) => n + 1); }} className="font-semibold underline">Try again</button>
+    </div>
+  );
+
   if (notFound) return <p className="text-sm text-slate-500">Song not found.</p>;
   if (!data) {
+    if (failure) return failure;
     return (
       <div className="min-h-screen space-y-6">
         <div className="space-y-2">
@@ -439,7 +451,9 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
           {altTitles.length > 0 && (
             <p className="mt-1 text-sm text-slate-400">aka: {altTitles.join(" · ")}</p>
           )}
-          {!viewerLoaded ? (
+          {failure ? (
+            <div className="mt-3">{failure}</div>
+          ) : !viewerLoaded ? (
             <div className="mt-3 h-10 w-32 animate-pulse rounded-xl bg-zinc-100" />
           ) : (
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -642,7 +656,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
         </section>
       )}
 
-      {!viewerLoaded ? (
+      {failed ? null : !viewerLoaded ? (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
           <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-100" />
           <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-100" />
@@ -684,7 +698,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
         </div>
       )}
 
-      {!viewerLoaded ? (
+      {failed ? null : !viewerLoaded ? (
         <div className="h-10 w-32 animate-pulse rounded-xl bg-zinc-100" />
       ) : (
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">

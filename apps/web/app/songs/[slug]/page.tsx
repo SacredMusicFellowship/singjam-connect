@@ -36,11 +36,9 @@ export async function generateStaticParams() {
   }
 }
 
-// The public part of the page, in the served HTML for crawlers that don't run
-// JavaScript. A song still filling itself in is left to the browser, so the
-// cache never holds its half-finished state; the page refreshes when it finishes.
+// One read of the song, shared by the page's title and its content.
 // A failed read throws, so it's never cached as a page without the song. Null: no such song.
-const loadSong = cache(async (slug: string): Promise<InitialSong | "filling in" | null> => {
+const loadSong = cache(async (slug: string): Promise<InitialSong | null> => {
   const songId = await resolveSongId(supabaseCatalogue(), slug);
   if (!songId) return null;
   const supabase = supabaseCatalogue(songTag(songId));
@@ -49,7 +47,6 @@ const loadSong = cache(async (slug: string): Promise<InitialSong | "filling in" 
     supabase.rpc("song_melodies", { p_song_id: songId }).then(dataOrThrow),
   ]);
   if (!song) return null;
-  if (enrichmentInProgress(song as any)) return "filling in";
   return { song, melodies: (melodies as SongMelodies | null) ?? null };
 });
 
@@ -59,19 +56,16 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const songId = await resolveSongId(supabaseCatalogue(), slug);
-  const data = songId
-    ? await supabaseCatalogue(songTag(songId)).from("songs").select("slug, title, display_artist, byline, first_line").eq("id", songId).maybeSingle().then(dataOrThrow)
-    : null;
-  if (!data) return { title: "Song" };
+  const data = (await loadSong(slug))?.song;
+  if (!data) return { title: "Song not found" };
   const title = data.title;
   // How the song is known: its recording artists, or its writers / tradition (byline, migration 204).
   const artist = (data as any).byline ?? (data as any).display_artist;
   const byRecording = artist === (data as any).display_artist;
   const firstLine = (data as any).first_line;
   const description = [
-    artist ? (byRecording ? `"${title}" by ${artist}.` : `"${title}" (${artist}).`) : `"${title}".`,
-    firstLine ? `Starts with: "${firstLine}".` : null,
+    artist ? (byRecording ? `“${title}” by ${artist}.` : `“${title}” (${artist}).`) : `“${title}”.`,
+    firstLine ? `Starts with: “${firstLine}”.` : null,
     "Add it to your repertoire and find musicians to jam with on SingJam.",
   ].filter(Boolean).join(" ");
   return {
@@ -90,7 +84,10 @@ export default async function SongPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const loaded = await loadSong(slug);
   if (!loaded) notFound();
-  const initial = loaded === "filling in" ? null : loaded;
+  // The public part of the page, in the served HTML for crawlers that don't run
+  // JavaScript. A song still filling itself in is left to the browser, so the
+  // cache never holds its half-finished state; the page refreshes when it finishes.
+  const initial = enrichmentInProgress(loaded.song as any) ? null : loaded;
   return (
     <>
       <SongPageContent key={slug} initial={initial} />
