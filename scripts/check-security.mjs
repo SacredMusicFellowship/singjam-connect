@@ -1,11 +1,13 @@
 // Security check, run on every PR and push to main (see CLAUDE.md). The repo is
 // public, so it looks for internal details that must never be published: in every
-// tracked file and, on a PR, in its title, description and commit messages.
+// tracked file, in every commit being added (its message, and lines a later commit
+// removed again) and, on a PR, in its title and description.
 // Add a rule to RULES whenever we find something else that shouldn't go public.
 // No dependencies; run with `node scripts/check-security.mjs`. On a PR, CI passes
-// PR_TITLE, PR_BODY, BASE and HEAD.
+// PR_TITLE, PR_BODY, BASE and HEAD. On a push it passes BASE and HEAD.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const RULES = [
   {
@@ -20,7 +22,7 @@ const RULES = [
   },
 ];
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const failures = [];
 
 function scan(where, text) {
@@ -55,6 +57,10 @@ if (BASE && HEAD) {
     if (!sha) continue;
     commits++;
     scan(`commit ${sha.slice(0, 7)}`, message ?? "");
+    const added = git("show", "--format=", "--unified=0", "--no-color", "--no-ext-diff", "--diff-merges=remerge", sha)
+      .split("\n")
+      .filter((line) => line.startsWith("+"));
+    scan(`commit ${sha.slice(0, 7)}, added line`, added.join("\n"));
   }
 }
 
@@ -62,4 +68,4 @@ if (failures.length) {
   console.error(`Security check failed. The repo is public, so these must not go in it:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Security OK (${files} files${process.env.PR_BODY !== undefined ? ", PR title and description" : ""}${BASE ? `, ${commits} commit messages` : ""}; rules: ${RULES.map((r) => r.name).join(", ")}).`);
+console.log(`Security OK (${files} files${process.env.PR_TITLE ? ", PR title and description" : ""}${BASE && HEAD ? `, ${commits} commits` : ""}; rules: ${RULES.map((r) => r.name).join(", ")}).`);
