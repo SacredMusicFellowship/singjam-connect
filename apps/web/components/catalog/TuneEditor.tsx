@@ -127,7 +127,7 @@ function TuneEditorBody(props: TuneEditorProps) {
           {props.songs.length === 0 && <li className="text-sm text-slate-400">No songs yet. Link one from the song editor.</li>}
           {props.songs.map((s) => (
             <li key={s.id} className="text-sm">
-              <Link href={`/song-editor/songs/${s.slug ?? s.id}`} className="text-slate-700 hover:underline">{s.title}</Link>
+              <Link prefetch={false} href={`/song-editor/songs/${s.slug ?? s.id}`} className="text-slate-700 hover:underline">{s.title}</Link>
               <span className="text-slate-400"> · {s.text ?? "no text linked"}</span>
             </li>
           ))}

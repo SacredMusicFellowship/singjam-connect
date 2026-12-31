@@ -90,7 +90,7 @@ export default function JamEventCard({
       </div>
       {/* Last in the DOM so it paints over the poster image, which needs its
           own `relative` for next/image fill and would otherwise take the click. */}
-      <Link href={`/jam/${jam.short_code ?? jam.id}`} className="absolute inset-0 z-0" aria-label={name} />
+      <Link prefetch={false} href={`/jam/${jam.short_code ?? jam.id}`} className="absolute inset-0 z-0" aria-label={name} />
     </div>
   );
 }

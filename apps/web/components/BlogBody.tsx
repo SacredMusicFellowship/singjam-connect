@@ -16,7 +16,7 @@ function Inline({ nodes }: { nodes: BlogInline[] }) {
             return <code key={i} className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em] text-slate-800">{n.text}</code>;
           case "link":
             return n.href.startsWith("/") ? (
-              <Link key={i} href={n.href} className="text-amber-700 underline underline-offset-2 hover:text-amber-800">
+              <Link prefetch={false} key={i} href={n.href} className="text-amber-700 underline underline-offset-2 hover:text-amber-800">
                 <Inline nodes={n.children} />
               </Link>
             ) : (

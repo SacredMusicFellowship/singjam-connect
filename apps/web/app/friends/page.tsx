@@ -187,7 +187,7 @@ export default function MatchesPage() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <Link
+                      <Link prefetch={false}
                         href={u.username ? `/u/${u.username}` : `/profile/${u.id}`}
                         className="block truncate font-semibold text-zinc-900 hover:text-amber-600"
                       >
@@ -248,7 +248,7 @@ export default function MatchesPage() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <Link
+                      <Link prefetch={false}
                         href={m.username ? `/u/${m.username}` : `/profile/${m.user_id}`}
                         className="block truncate font-semibold text-zinc-900 hover:text-amber-600"
                       >

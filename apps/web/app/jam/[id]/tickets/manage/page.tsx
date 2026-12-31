@@ -35,7 +35,7 @@ export default async function ManageTicketsPage({ params }: { params: Promise<{ 
   return (
     <div className="space-y-4">
       <div>
-        <Link href={await jamPathById(id)} className="text-xs text-zinc-500 hover:text-zinc-700">
+        <Link prefetch={false} href={await jamPathById(id)} className="text-xs text-zinc-500 hover:text-zinc-700">
           ← {jam.name ?? "Back to jam"}
         </Link>
         <h1 className="mt-1 text-xl font-semibold text-zinc-900">Tickets</h1>

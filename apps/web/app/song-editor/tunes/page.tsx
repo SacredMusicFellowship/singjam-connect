@@ -22,7 +22,7 @@ export default async function TunesPage() {
         {tunes.length === 0 && <li className="px-4 py-6 text-center text-sm text-zinc-400">No tunes yet.</li>}
         {tunes.map((t) => (
           <li key={t.id}>
-            <Link href={`/song-editor/tunes/${t.slug}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-amber-50/40">
+            <Link prefetch={false} href={`/song-editor/tunes/${t.slug}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-amber-50/40">
               <span>
                 <span className="font-medium text-zinc-900">{t.tune_label}</span>
                 <span className="ml-2 text-sm text-zinc-500">{[t.meter, t.fixed_melody ? null : "mode only"].filter(Boolean).join(" · ")}</span>

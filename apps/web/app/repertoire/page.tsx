@@ -256,7 +256,7 @@ const RepertoireRow = memo(function RepertoireRow({
       />}
       <div className="min-w-0 max-sm:flex-1">
         <div className="line-clamp-2 font-medium">
-          <Link href={`/songs/${it.slug ?? it.song_id}`} onClick={() => actions.saveScroll()} className="hover:text-amber-600">
+          <Link prefetch={false} href={`/songs/${it.slug ?? it.song_id}`} onClick={() => actions.saveScroll()} className="hover:text-amber-600">
             {it.title}
           </Link>
           {row.writers && <span className="ml-1 font-normal text-slate-400">({row.writers})</span>}

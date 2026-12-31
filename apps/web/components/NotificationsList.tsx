@@ -36,7 +36,7 @@ function NotificationItem({ n }: { n: Notification }) {
     </div>
   );
 
-  if (n.link) return <Link href={n.link} className="block no-underline">{inner}</Link>;
+  if (n.link) return <Link prefetch={false} href={n.link} className="block no-underline">{inner}</Link>;
   return <div>{inner}</div>;
 }
 

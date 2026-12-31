@@ -20,7 +20,7 @@ export default async function TextsPage() {
         {texts.length === 0 && <li className="px-4 py-6 text-center text-sm text-zinc-400">No texts yet.</li>}
         {texts.map((t) => (
           <li key={t.id}>
-            <Link href={`/song-editor/texts/${t.slug}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-amber-50/40">
+            <Link prefetch={false} href={`/song-editor/texts/${t.slug}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-amber-50/40">
               <span>
                 <span className="font-medium text-zinc-900">{t.title}</span>
                 <span className="ml-2 text-sm text-zinc-500">

@@ -76,7 +76,7 @@ function UserCell({ user }: { user: AdminUser }) {
     <div className="flex items-center gap-3">
       <Avatar user={user} />
       <div className="min-w-0">
-        <Link
+        <Link prefetch={false}
           href={profileHref(user)}
           className="block truncate font-medium text-slate-900 hover:text-amber-600 hover:underline"
         >
@@ -287,7 +287,7 @@ export default function AdminUsersTable({
               {u.events > 0 && (
                 <>
                   {" · "}
-                  <Link href={attendanceHref(u)} className="hover:text-amber-600 hover:underline">
+                  <Link prefetch={false} href={attendanceHref(u)} className="hover:text-amber-600 hover:underline">
                     {u.events} {u.events === 1 ? "event" : "events"}
                   </Link>
                 </>
@@ -295,7 +295,7 @@ export default function AdminUsersTable({
               {u.songsAdded > 0 && (
                 <>
                   {" · "}
-                  <Link href={`/admin/songs?added_by=${u.id}`} className="hover:text-amber-600 hover:underline">
+                  <Link prefetch={false} href={`/admin/songs?added_by=${u.id}`} className="hover:text-amber-600 hover:underline">
                     {u.songsAdded} {u.songsAdded === 1 ? "song" : "songs"} added
                   </Link>
                 </>
@@ -374,7 +374,7 @@ export default function AdminUsersTable({
                 <td className="whitespace-nowrap px-4 py-2.5 text-slate-500">{formatDate(u.created_at)}</td>
                 <td className="px-4 py-2.5 text-slate-500">
                   {u.events > 0 ? (
-                    <Link href={attendanceHref(u)} className="hover:text-amber-600 hover:underline">
+                    <Link prefetch={false} href={attendanceHref(u)} className="hover:text-amber-600 hover:underline">
                       {u.events}
                     </Link>
                   ) : (
@@ -383,7 +383,7 @@ export default function AdminUsersTable({
                 </td>
                 <td className="px-4 py-2.5 text-slate-500">
                   {u.songsAdded > 0 ? (
-                    <Link href={`/admin/songs?added_by=${u.id}`} className="hover:text-amber-600 hover:underline">
+                    <Link prefetch={false} href={`/admin/songs?added_by=${u.id}`} className="hover:text-amber-600 hover:underline">
                       {u.songsAdded}
                     </Link>
                   ) : (

@@ -132,7 +132,7 @@ export default function RepertoireButton({
         <span>
           You know the tune from{" "}
           {knownTune.slug ? (
-            <Link href={`/songs/${knownTune.slug}`} className="font-medium hover:text-amber-700 hover:underline">{knownTune.title}</Link>
+            <Link prefetch={false} href={`/songs/${knownTune.slug}`} className="font-medium hover:text-amber-700 hover:underline">{knownTune.title}</Link>
           ) : (
             <span className="font-medium">{knownTune.title}</span>
           )}

@@ -7,7 +7,7 @@ export default function NotificationBell() {
   const { unread } = useProfile();
 
   return (
-    <Link
+    <Link prefetch={false}
       href="/notifications"
       className="relative rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
       aria-label="Notifications"

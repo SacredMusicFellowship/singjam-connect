@@ -95,7 +95,7 @@ export default function AddSetting({ textId, title, path, tuneNames }: { textId:
       )}
       {error && (
         <p role="alert" className="text-sm text-red-600">
-          {error.text}{error.slug && <> <Link href={`/songs/${error.slug}`} className="font-medium text-amber-700 hover:underline">Open it</Link></>}
+          {error.text}{error.slug && <> <Link prefetch={false} href={`/songs/${error.slug}`} className="font-medium text-amber-700 hover:underline">Open it</Link></>}
         </p>
       )}
       <div className="flex flex-wrap gap-3">

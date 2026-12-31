@@ -336,7 +336,7 @@ export default function AdminSongsTable({ basePath = "/admin/songs", isAdmin = t
       {/* Mobile card list */}
       <div className="sm:hidden space-y-2">
         {visible.map((s) => (
-          <Link
+          <Link prefetch={false}
             key={s.id}
             href={`${basePath}/${s.slug ?? s.id}`}
             className="block rounded-xl border border-slate-200 bg-white px-4 py-3 active:bg-slate-50"
@@ -389,11 +389,11 @@ export default function AdminSongsTable({ basePath = "/admin/songs", isAdmin = t
                   </td>
                 )}
                 <td className="px-3 py-2.5 font-medium">
-                  <Link href={`/songs/${s.slug ?? s.id}`} className="text-slate-900 hover:text-amber-600 hover:underline">
+                  <Link prefetch={false} href={`/songs/${s.slug ?? s.id}`} className="text-slate-900 hover:text-amber-600 hover:underline">
                     {s.title}
                   </Link>
                   <div className="mt-1 flex gap-3 text-xs font-normal">
-                    <Link href={`${basePath}/${s.slug ?? s.id}`} className="text-amber-600 hover:text-amber-500">Edit</Link>
+                    <Link prefetch={false} href={`${basePath}/${s.slug ?? s.id}`} className="text-amber-600 hover:text-amber-500">Edit</Link>
                     {isAdmin && <DeleteSongButton id={s.id} onDeleted={() => removeSongs([s.id])} />}
                   </div>
                 </td>
@@ -410,7 +410,7 @@ export default function AdminSongsTable({ basePath = "/admin/songs", isAdmin = t
                 <td className="px-3 py-2.5 text-xs">
                   <div className="truncate text-slate-500">
                     {s.adder && s.profiles?.username ? (
-                      <Link href={`/u/${s.profiles.username}`} className="hover:text-amber-600 hover:underline">{s.adder}</Link>
+                      <Link prefetch={false} href={`/u/${s.profiles.username}`} className="hover:text-amber-600 hover:underline">{s.adder}</Link>
                     ) : (
                       s.adder ?? <span className="text-slate-300">before tracking</span>
                     )}

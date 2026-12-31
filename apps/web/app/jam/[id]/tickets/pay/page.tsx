@@ -149,7 +149,7 @@ function HoldExpired({ backToEvent }: { backToEvent: string }) {
         Tickets are only held for a short while, so yours went back on sale. Nothing was
         charged — pick them again and you&apos;ll be straight back here.
       </p>
-      <Link
+      <Link prefetch={false}
         href={backToEvent}
         className="inline-block rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-400 transition-colors"
       >

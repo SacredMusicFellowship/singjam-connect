@@ -27,7 +27,7 @@ function TagRow({ label, tags }: { label: string; tags: (string | { name: string
         {tags.map((t) => {
           const tag = typeof t === "string" ? { name: t, href: null } : t;
           return tag.href ? (
-            <Link key={tag.name} href={tag.href} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 hover:bg-amber-100 hover:text-amber-800">
+            <Link prefetch={false} key={tag.name} href={tag.href} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 hover:bg-amber-100 hover:text-amber-800">
               {tag.name}
             </Link>
           ) : (
@@ -48,7 +48,7 @@ function JammerRow({ level, label, jammers }: { level: ConfidenceLevel; label: s
       <span className={`text-xs font-medium w-16 shrink-0 ${style.label}`}>{label}</span>
       <div className="flex flex-wrap gap-1.5">
         {jammers.map((j, i) => (
-          <Link key={i} href={`/u/${j.username}`}
+          <Link prefetch={false} key={i} href={`/u/${j.username}`}
             className={`rounded-full px-2.5 py-0.5 text-xs font-medium hover:opacity-80 ${style.pill} ${style.pillText}`}>
             {j.name}
           </Link>
@@ -433,7 +433,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
                 <Fragment key={`${p.name}-${p.year}`}>
                   {i > 0 && ", "}
                   {p.slug ? (
-                    <Link href={browsePath("show", p.slug)} className="hover:text-amber-700 hover:underline"><em>{p.name}</em>{p.year ? ` (${p.year})` : null}</Link>
+                    <Link prefetch={false} href={browsePath("show", p.slug)} className="hover:text-amber-700 hover:underline"><em>{p.name}</em>{p.year ? ` (${p.year})` : null}</Link>
                   ) : (
                     <><em>{p.name}</em>{p.year ? ` (${p.year})` : null}</>
                   )}
@@ -540,7 +540,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
                 {recordingArtists.map((a: any, i: number) => a.name === UNKNOWN_RECORDING_ARTIST ? (
                   <span key={i} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">{a.name}</span>
                 ) : (
-                  <Link
+                  <Link prefetch={false}
                     key={i}
                     href={browsePath("artist", a.slug ?? a.name)}
                     className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700 hover:bg-amber-100 hover:text-amber-800"
@@ -600,7 +600,7 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
           <TextWords
             tabs={tabs}
             links={lyricsLinks}
-            note={<>The words of <Link href={browsePath("text", text.slug)} className="font-medium text-amber-700 hover:underline">{text.title}</Link>{settings > 1 ? `, sung to ${settings} melodies` : ""}. A setting may repeat or leave out some lines.</>}
+            note={<>The words of <Link prefetch={false} href={browsePath("text", text.slug)} className="font-medium text-amber-700 hover:underline">{text.title}</Link>{settings > 1 ? `, sung to ${settings} melodies` : ""}. A setting may repeat or leave out some lines.</>}
           />
         );
       })()}

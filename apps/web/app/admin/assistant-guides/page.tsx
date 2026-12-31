@@ -21,7 +21,7 @@ export default async function AssistantGuidesPage() {
       </div>
       <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
         {(data ?? []).map((g) => (
-          <Link key={g.slug} href={`/admin/assistant-guides/${g.slug}`} className="block px-5 py-4 hover:bg-zinc-50">
+          <Link prefetch={false} key={g.slug} href={`/admin/assistant-guides/${g.slug}`} className="block px-5 py-4 hover:bg-zinc-50">
             <p className="text-sm font-medium text-zinc-900">{guideTitle(g.body) ?? g.slug}</p>
             <p className="mt-0.5 text-xs text-zinc-500">
               {g.slug} · Version {g.version} · {formatGuideDate(g.updated_at)}

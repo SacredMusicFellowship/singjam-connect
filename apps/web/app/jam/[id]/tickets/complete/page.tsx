@@ -245,7 +245,7 @@ export default async function TicketsCompletePage({
             You&apos;re on the set list for this one. Add the songs you&apos;d love to sing, and see
             what everyone else has picked.
           </p>
-          <Link
+          <Link prefetch={false}
             href={setHref}
             className="inline-block rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-400 transition-colors"
           >
@@ -256,14 +256,14 @@ export default async function TicketsCompletePage({
 
       <div className="flex flex-wrap gap-2">
         {outcome.kind === "paid" && linkedSet && !memberSongInvite && (
-          <Link
+          <Link prefetch={false}
             href={setHref}
             className="inline-block rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-400 transition-colors"
           >
             View set list
           </Link>
         )}
-        <Link
+        <Link prefetch={false}
           href={eventPath}
           className={
             outcome.kind === "paid" && linkedSet
@@ -282,7 +282,7 @@ export default async function TicketsCompletePage({
             {SHOW_STATES.map((s, i) => (
               <span key={s}>
                 {i > 0 && " · "}
-                <Link href={`/jam/${jamId}/tickets/complete?show=${s}${set ? `&set=${set}` : ""}`} className="underline">
+                <Link prefetch={false} href={`/jam/${jamId}/tickets/complete?show=${s}${set ? `&set=${set}` : ""}`} className="underline">
                   {SHOW_LABELS[s]}
                 </Link>
               </span>

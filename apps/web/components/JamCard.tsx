@@ -356,7 +356,7 @@ export default function JamCard({
             <p className="mt-1 text-sm text-zinc-500">
               Hosted by{" "}
               {jam.hostUsername ? (
-                <Link href={`/u/${jam.hostUsername}`} className="font-medium text-zinc-700 hover:underline">
+                <Link prefetch={false} href={`/u/${jam.hostUsername}`} className="font-medium text-zinc-700 hover:underline">
                   {jam.host}
                   <span className="ml-1 font-normal text-zinc-400">@{jam.hostUsername}</span>
                 </Link>
