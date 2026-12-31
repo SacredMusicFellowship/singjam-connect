@@ -258,7 +258,6 @@ export default function SongPageContent({ initial }: { initial: InitialSong | nu
     setConfirmingRemove(false);
     setMyKey(null);
     handleConfidenceChange(null);
-    router.refresh();
   }
 
   async function handleKeyChange(next: string | null) {

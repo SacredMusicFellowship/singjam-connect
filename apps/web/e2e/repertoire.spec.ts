@@ -27,6 +27,36 @@ test("a new member adds a suggested song to their repertoire and removes it", as
   await expect.poll(() => repertoireCount(freshMember.id)).toBe(0);
 });
 
+test("changing a song's role on its page doesn't load the page again, and the set shows the new role on the way back", async ({ page, freshMember }) => {
+  const song = scenario.songs.find((s) => s.title === "Paper Boats")!;
+  const { data: set } = await admin.from("sets").insert({ name: "Porch rehearsal", owner_user_id: freshMember.id }).select("id").single().throwOnError();
+  await admin.from("set_songs").insert({ set_id: set!.id, song_id: song.id, position: 0 }).throwOnError();
+  await openPage(page, `/set/${set!.id}`);
+  await page.getByRole("main").getByRole("link", { name: song.title }).first().click();
+  await expect(page.getByRole("heading", { name: song.title, level: 1 })).toBeVisible();
+
+  // Each load counts towards the limit on how many song pages one address can open.
+  const address = new URL(page.url()).pathname;
+  const loads: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === address) loads.push(r.url());
+  });
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Want to learn it" }).first().click();
+  await expect.poll(() => repertoireCount(freshMember.id)).toBe(1);
+  await main.getByRole("button", { name: "Remove from my repertoire" }).click();
+  await main.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect.poll(() => repertoireCount(freshMember.id)).toBe(0);
+  await main.getByRole("button", { name: "Want to learn it" }).first().click();
+  await expect.poll(() => repertoireCount(freshMember.id)).toBe(1);
+  await page.waitForTimeout(500);
+  expect(loads).toEqual([]);
+
+  await page.goBack();
+  await expect(main.getByText("Learning", { exact: true }).first()).toBeVisible();
+  await expect(main.getByRole("button", { name: "Want to learn it" })).toHaveCount(0);
+});
+
 test("a member selects all of their songs in search results and changes their role", async ({ page, freshMember }) => {
   // Two songs by one songwriter, so a search for the writer returns both.
   const writerId = scenario.songComposers.find((c) => c.song_id === refs.songs[0].id)!.person_id;
