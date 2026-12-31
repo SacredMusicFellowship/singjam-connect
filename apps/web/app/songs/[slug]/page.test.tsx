@@ -1,35 +1,88 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 
-const { answers, limit } = vi.hoisted(() => ({ answers: { song: null as any, id: null as string | null }, limit: vi.fn() }));
+const { state, limit } = vi.hoisted(() => ({
+  state: { song: null as Record<string, unknown> | null, id: "song-1" as string | null, reads: [] as string[], memo: new Map<string, unknown>() },
+  limit: vi.fn(),
+}));
+
+// React only remembers a cache() call while a server page renders, so stand in for that here.
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  cache: (load: (slug: string) => unknown) => (slug: string) => {
+    if (!state.memo.has(slug)) state.memo.set(slug, load(slug));
+    return state.memo.get(slug);
+  },
+}));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
-vi.mock("@/components/SongPageContent", () => ({ default: () => null }));
+vi.mock("@/components/SongPageContent", () => ({
+  default: ({ initial }: { initial: { song: { title: string } } | null }) => <p>{initial ? initial.song.title : "Left to the browser"}</p>,
+}));
 vi.mock("@/lib/supabase/anon", () => ({ supabaseAnon: () => { const q: any = { from: () => q, select: () => q, not: () => q, order: () => q, limit }; return q; } }));
 vi.mock("@/lib/supabase/catalogue", () => ({
-  songTag: (id: string) => id,
+  songTag: (id: string) => `song:${id}`,
   supabaseCatalogue: () => {
-    const q: any = { from: () => q, select: () => q, eq: () => q, maybeSingle: async () => ({ data: answers.song, error: null }) };
-    q.rpc = async (name: string) => ({ data: name === "resolve_song_slug" ? answers.id : null, error: null });
+    const q: any = {
+      from: (table: string) => { state.reads.push(table); return q; }, select: () => q, eq: () => q, maybeSingle: async () => ({ data: state.song, error: null }),
+      rpc: async (name: string) => { state.reads.push(name); return { data: name === "resolve_song_slug" ? state.id : null, error: null }; },
+    };
     return q;
   },
 }));
 
-import SongPage, { generateStaticParams } from "./page";
+import SongPage, { generateMetadata, generateStaticParams } from "./page";
 
-const open = (slug: string) => SongPage({ params: Promise.resolve({ slug }) });
+const params = Promise.resolve({ slug: "harbor-lights" });
+const song = {
+  id: "song-1", slug: "harbor-lights", title: "Harbor Lights", display_artist: "The Lanterns", byline: "The Lanterns", first_line: "When the boats come in",
+  song_composers: [], song_lyricists: [], song_recording_artists: [], song_alternate_titles: [], song_tags: [], song_productions: [], song_sources: [],
+};
+const page = async () => renderToStaticMarkup(await SongPage({ params }));
 
-beforeEach(() => { limit.mockReset(); answers.song = null; answers.id = null; });
+beforeEach(() => {
+  limit.mockReset();
+  Object.assign(state, { song, id: "song-1", reads: [] });
+  state.memo.clear();
+});
 
 describe("a song's page", () => {
-  it("is a 404 when no song has the address, or it was deleted", async () => {
-    await expect(open("no-such-song")).rejects.toThrow("NOT_FOUND");
-    answers.id = "deleted";
-    await expect(open("deleted-song")).rejects.toThrow("NOT_FOUND");
+  it("reads its song once for the title and the page together", async () => {
+    await Promise.all([generateMetadata({ params }), page()]);
+    expect(state.reads.sort()).toEqual(["resolve_song_slug", "song_melodies", "songs"]);
   });
 
-  it("is still served while the song fills itself in", async () => {
-    answers.id = "new";
-    answers.song = { id: "new", enrichment_started_at: new Date().toISOString(), enrichment_finished_at: null };
-    await expect(open("new-song")).resolves.toBeTruthy();
+  it("shows the song in the served page", async () => {
+    expect(await page()).toContain("<p>Harbor Lights</p>");
+  });
+
+  it("describes a song by its recording artist, with its first line", async () => {
+    expect(await generateMetadata({ params })).toMatchObject({
+      title: "Harbor Lights | The Lanterns",
+      description: '“Harbor Lights” by The Lanterns. Starts with: “When the boats come in”. Add it to your repertoire and find musicians to jam with on SingJam.',
+      alternates: { canonical: "/songs/harbor-lights" },
+    });
+  });
+
+  it("describes a song by its writers when that's how it is known", async () => {
+    state.song = { ...song, byline: "Orla Fenwick", first_line: null };
+    const { title, description } = await generateMetadata({ params });
+    expect(title).toBe("Harbor Lights | Orla Fenwick");
+    expect(description).toMatch(/^“Harbor Lights” \(Orla Fenwick\)\. Add it/);
+  });
+
+  it("keeps the title of a song still filling itself in, and leaves the rest to the browser", async () => {
+    state.song = { ...song, enrichment_started_at: new Date().toISOString(), enrichment_finished_at: null };
+    expect((await generateMetadata({ params })).title).toBe("Harbor Lights | The Lanterns");
+    expect(await page()).toBe("<p>Left to the browser</p>");
+  });
+
+  it("is a 404 when no song has the address, or it was deleted", async () => {
+    state.song = null;
+    expect(await generateMetadata({ params })).toEqual({ title: "Song not found" });
+    await expect(page()).rejects.toThrow("NOT_FOUND");
+    state.memo.clear();
+    state.id = null;
+    await expect(page()).rejects.toThrow("NOT_FOUND");
   });
 });
 

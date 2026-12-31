@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext } from "@playwright/test";
-import { authFile, expect, test } from "./fixtures";
+import { authFile, expect, refs, test } from "./fixtures";
 import { hydrated, openPage } from "./support/signIn";
 import { admin } from "./support/supabase";
 
@@ -144,6 +144,23 @@ test("a song address nobody has used shows the not-found page and stays out of s
   expect(await html(request, address)).toContain('<meta name="robots" content="noindex"/>');
   await page.goto(address);
   await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page).toHaveTitle("Song not found | SingJam");
+});
+
+test("a song stays on the page when the connection drops, and Try again loads the rest", async ({ page }) => {
+  test.slow(); // The browser tries a failed read three more times, over about seven seconds.
+  const { slug, title } = refs.songs[0];
+  await page.route("**/rest/v1/songs*", (route) => route.abort());
+  await page.goto(`/songs/${slug}`);
+  const problem = page.getByRole("alert").filter({ hasText: "Could not load everything on this page." });
+  await expect(problem).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByText("Song not found.")).toBeHidden();
+
+  await page.unroute("**/rest/v1/songs*");
+  await problem.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "I know this song!" }).first()).toBeVisible();
+  await expect(problem).toBeHidden();
 });
 
 test("a page that fails to load offers another try", async ({ page }) => {
