@@ -1,4 +1,4 @@
-import { fetchAllRows } from "./fetchAllRows";
+import { dataOrThrow, fetchAllRows } from "./fetchAllRows";
 import { browsePath, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { APOCRYPHA_BOOKS, NEW_TESTAMENT_BOOKS, TANAKH_BOOKS, scriptureBookSlug } from "./scripture";
@@ -43,22 +43,22 @@ const byCount = (a: BrowseChip, b: BrowseChip) => b.count - a.count || (a.label 
 // Everything the /browse hub lists, with song counts (a tag counts what's below
 // it too, via tag_song_counts in migration 206). Only entries with songs appear.
 export async function loadBrowseHub(db: any): Promise<BrowseHub> {
-  const [tags, parentLinks, { data: counts }, people, artists, { data: shows }, { data: tradCounts }, books, allTexts, allTunes] = await Promise.all([
+  const [tags, parentLinks, counts, people, artists, shows, tradCounts, books, allTexts, allTunes] = await Promise.all([
     fetchAllRows<{ id: string; name: string; slug: string; type: TagType; is_top_level: boolean }>((f, t) =>
       db.from("tags").select("id, name, slug, type, is_top_level").order("id").range(f, t)
     ),
     fetchAllRows<{ tag_id: string; related_tag_id: string }>((f, t) =>
       db.from("tag_relations").select("tag_id, related_tag_id").eq("kind", "parent").order("tag_id").order("related_tag_id").range(f, t)
     ),
-    db.rpc("tag_song_counts"),
+    db.rpc("tag_song_counts").then(dataOrThrow),
     fetchAllRows<{ name: string; slug: string; song_composers: { count: number }[]; song_lyricists: { count: number }[] }>((f, t) =>
       db.from("people").select("name, slug, song_composers(count), song_lyricists(count)").order("id").range(f, t)
     ),
     fetchAllRows<{ name: string; slug: string; song_recording_artists: { count: number }[] }>((f, t) =>
       db.from("artists").select(ARTIST_COLUMNS).order("id").range(f, t)
     ),
-    db.from("productions").select("name, slug, year, medium, song_productions(count)").order("name").order("id"),
-    db.rpc("traditional_culture_counts"),
+    db.from("productions").select("name, slug, year, medium, song_productions(count)").order("name").order("id").then(dataOrThrow),
+    db.rpc("traditional_culture_counts").then(dataOrThrow),
     scriptureBooks(db),
     textChips(db),
     tuneChips(db),
@@ -251,12 +251,12 @@ export async function loadBrowsePaths(db: any): Promise<string[]> {
   const withSongs = (table: "tunes" | "texts") =>
     fetchAllRows<{ slug: string | null; songs: { count: number }[] }>((f, t) =>
       db.from(table).select("slug, songs(count)").order("id").range(f, t));
-  const [hub, writers, artists, tags, { data: counts }, tunes, texts] = await Promise.all([
+  const [hub, writers, artists, tags, counts, tunes, texts] = await Promise.all([
     loadBrowseHub(db),
     loadBrowseIndex(db, "person"),
     loadBrowseIndex(db, "artist"),
     fetchAllRows<{ id: string; slug: string; type: TagType }>((f, t) => db.from("tags").select("id, slug, type").order("id").range(f, t)),
-    db.rpc("tag_song_counts"),
+    db.rpc("tag_song_counts").then(dataOrThrow),
     withSongs("tunes"),
     withSongs("texts"),
   ]);

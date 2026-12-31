@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { prayerFamily, prayerTree, TRADITION_LABEL, type CatalogSuggestion, type Prayer } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { refreshAfterSave } from "@/lib/requestCatalogueRefresh";
 import { Section, Unsaved, useCatalogSave } from "@/components/catalog/CatalogBits";
 import { CatalogEditorHeader, CatalogReviewProvider, useSaveAll } from "@/components/catalog/CatalogEditorHeader";
 
@@ -41,7 +42,7 @@ export function NewPrayer({ prayers }: { prayers: Prayer[] }) {
       .insert({ name: name.trim(), slug: "x", tradition, parent_id: parent || null }).select("slug").single();
     setBusy(false);
     if (error || !data) return setError(error?.message ?? "Couldn't add it.");
-    await fetch("/api/songs/revalidate", { method: "POST" }).catch(() => {});
+    await refreshAfterSave();
     router.push(`/song-editor/prayers/${data.slug}`);
   }
 

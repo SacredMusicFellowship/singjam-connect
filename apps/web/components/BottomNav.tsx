@@ -45,7 +45,7 @@ const TABS = [
 ] as const;
 
 export default function BottomNav() {
-  const pathname = usePathname();
+  const pathname = usePathname()!;
   const { signedIn, profile } = useProfile();
 
   if (pathname === "/auth/reset-password") return null;

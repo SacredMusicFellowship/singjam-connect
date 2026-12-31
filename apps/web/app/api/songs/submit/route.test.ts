@@ -28,6 +28,8 @@ vi.mock("@/lib/songLookup", () => ({
   },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const { refreshSongPages } = vi.hoisted(() => ({ refreshSongPages: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/refreshCatalogue", () => ({ refreshSongPages }));
 vi.mock("@/lib/triggerSongEnrichment", () => ({ triggerSongEnrichment: mockTrigger }));
 vi.mock("@singjam/core", async (actual) => ({ ...(await actual<typeof import("@singjam/core")>()), loadAddHintSuggestions: mockTagNames }));
 
@@ -64,6 +66,7 @@ function req(body: Record<string, unknown>, headers: Record<string, string> = {}
 
 beforeEach(() => {
   vi.clearAllMocks();
+  refreshSongPages.mockResolvedValue(undefined);
   mockFindOnSpotify.mockResolvedValue(null);
   mockFindExisting.mockResolvedValue(null);
   mockFindKnownArtist.mockResolvedValue(null);

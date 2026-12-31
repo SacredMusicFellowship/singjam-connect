@@ -155,7 +155,7 @@ function GenreSearch({
 export default function AccountPanel() {
   const supabase = supabaseBrowser();
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams()!;
   const rawNext = searchParams.get("next");
   const next = rawNext && /^\/[^/]/.test(rawNext) ? rawNext : undefined;
   const fileRef = useRef<HTMLInputElement>(null);

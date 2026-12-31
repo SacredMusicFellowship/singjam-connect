@@ -44,7 +44,7 @@ const PAGE_SIZE = 20;
 export default function SongSearch({ initialQuery = "" }: { initialQuery?: string }) {
   const supabase = supabaseBrowser();
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams()!;
 
   const [filterMeta, setFilterMeta] = useState<FilterMeta[]>([]);
 

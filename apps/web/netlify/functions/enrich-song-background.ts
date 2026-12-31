@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { enrichSong, runEnrichmentReview } from "../../lib/songEnrichment";
 import { searchFirstLineIfInSet, searchFirstLineOnce } from "../../lib/firstLineSearch";
 import { runCatalogReview } from "../../lib/catalogEnrichment";
+import { requestRefreshFromServer } from "../../lib/requestCatalogueRefresh";
 
 // A "-background" Netlify function: the caller gets 202 at once and the work has
 // 15 minutes, well past the 60s limit for normal functions.
@@ -35,5 +36,7 @@ export const handler = async (event: { httpMethod: string; headers: Record<strin
   } catch (e) {
     console.error(`[enrich-song] ${songId} failed: ${e instanceof Error ? e.message : String(e)}`);
   }
+  // The page was cached without the song's details while they filled in. Its lists refresh within the hour.
+  await requestRefreshFromServer({ songIds: [songId] }).catch((e) => console.error(`[enrich-song] ${songId}: page ${e instanceof Error ? e.message : String(e)}`));
   return { statusCode: 200 };
 };

@@ -31,7 +31,7 @@ type State =
     };
 
 export default function UserProfileContent() {
-  const params = useParams();
+  const params = useParams()!;
   const username = params.username as string;
   const [state, setState] = useState<State>({ status: "loading" });
   const supabase = supabaseBrowser();

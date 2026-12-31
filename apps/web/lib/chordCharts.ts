@@ -114,7 +114,7 @@ async function reportersOf(db: SupabaseClient, sub: { id: string; reviewed_at: s
 export type ChartAction = "approve" | "replace";
 
 // A song editor or admin (the route checks) settles the reports on a chart: keep it
-// (approve) or replace it. Their replacement needs no review.
+// (approve) or replace it. Their replacement needs no review. Returns the song's id.
 export async function reviewChart(
   db: SupabaseClient,
   submissionId: string,
@@ -122,7 +122,7 @@ export async function reviewChart(
   action: ChartAction,
   replacementUrl?: string,
   reason?: string,
-) {
+): Promise<string> {
   const { data: sub } = await must(
     db.from("chord_chart_submissions").select("id, song_id, url, submitted_by, status, reviewed_at").eq("id", submissionId).maybeSingle(),
   );
@@ -148,6 +148,7 @@ export async function reviewChart(
   const why = reason?.trim() || null;
   await tellPeople(reporters, song, action, why, reviewerId);
   if (!reporters.includes(sub.submitted_by)) await tellPeople([sub.submitted_by], song, action, why, reviewerId, true);
+  return sub.song_id as string;
 }
 
 // A chart can still be taken down by clearing it in the song editor.

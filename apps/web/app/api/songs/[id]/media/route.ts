@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
+import { refreshSongPages } from "@/lib/refreshCatalogue";
 import { findOrCreateArtist, spotifyTrack } from "@/lib/songLookup";
 import { youtubePerformer, type VideoPerformer } from "@/lib/youtubePerformer";
 import { isPlaceholderArtist, parseRecordingLink, UNKNOWN_RECORDING_ARTIST } from "@singjam/core";
@@ -56,6 +57,7 @@ export async function PATCH(
       .eq("song_id", songId)
       .eq("artist_id", recording.artist_id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await refreshSongPages(admin, [songId]).catch(() => {});
     return NextResponse.json({ success: true, target: "recording" });
   }
 
@@ -80,6 +82,7 @@ export async function PATCH(
     .from("song_recording_artists")
     .insert({ ...media, song_id: songId, artist_id: artistId, position: 0 });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  await refreshSongPages(admin, [songId]).catch(() => {});
   return NextResponse.json({ success: true, target: "recording" });
 }
 

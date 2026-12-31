@@ -287,3 +287,30 @@ describe("loadBrowseEntity tags", () => {
     expect(e?.facts).toEqual([]);
   });
 });
+
+// Web caches these pages until their content changes, so a failed read must never look like an empty one.
+describe("a failed read", () => {
+  const error = new Error("canceling statement due to statement timeout");
+  const failing = () => {
+    const q: any = new Proxy({}, { get: (_, key) => (key === "then" ? (done: any) => Promise.resolve({ data: null, error }).then(done) : key === "maybeSingle" || key === "range" ? async () => ({ data: null, error }) : () => q) });
+    return { from: () => q, rpc: async () => ({ data: null, error }) };
+  };
+
+  it.each(["person", "artist", "show", "tune", "text", "prayer", "scripture", "genre"] as const)("throws instead of saying there's no such %s", async (kind) => {
+    await expect(loadBrowseEntity(failing(), kind, kind === "scripture" ? "psalms" : "x")).rejects.toBe(error);
+  });
+
+  it("finds nothing at an address the database would refuse", async () => {
+    expect(await loadBrowseEntity(failing(), "person", "x\u0000")).toBeNull();
+  });
+
+  it("keeps the songs when only the member count fails, if asked to", async () => {
+    const db = { rpc: async (name: string) => (name === "browse_songs" ? { data: [{ song_id: "s1" }], error: null } : { data: null, error }) };
+    expect(await loadBrowseSongs(db, ["s1"], { countOptional: true })).toEqual({ songs: [{ song_id: "s1" }], members: 0 });
+    await expect(loadBrowseSongs(db, ["s1"])).rejects.toBe(error);
+  });
+
+  it("throws instead of leaving out the related links", async () => {
+    await expect(loadBrowseRelated(failing(), ["s1"], { kind: "genre", slug: "x" })).rejects.toBe(error);
+  });
+});

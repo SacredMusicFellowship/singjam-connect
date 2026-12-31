@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { formatSourceRef, needsCredit, TEXT_KINDS, TEXT_LANGUAGES, TEXT_LICENSES, TEXT_VERSION_KINDS, type CatalogSuggestion, type TextLicense, type TextVersion } from "@singjam/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { refreshAfterSave } from "@/lib/requestCatalogueRefresh";
 import { CreditsEditor, Section, TagsEditor, Unsaved, useCatalogSave, YearPrecisionField, type Credit, type Person } from "@/components/catalog/CatalogBits";
 import { CatalogEditorHeader, CatalogReviewProvider, useSaveAll, useUnsaved } from "@/components/catalog/CatalogEditorHeader";
 import { personIdFor, syncTags } from "@/components/catalog/catalogWrites";
@@ -216,7 +217,7 @@ async function saveWords(db: ReturnType<typeof supabaseBrowser>, textId: string,
       ? await db.from("text_versions").update({ ...row, updated_at: new Date().toISOString() }).eq("id", id)
       : await db.from("text_versions").insert({ ...row, text_id: textId });
   if (res.error) throw res.error;
-  await fetch("/api/songs/revalidate", { method: "POST" }).catch(() => {});
+  await refreshAfterSave();
 }
 
 // One version of the words, or a new one. Verses are separated by a blank line.

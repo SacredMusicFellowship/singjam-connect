@@ -22,6 +22,7 @@ import TextWords from '@/components/TextWords';
 import AddSetting from '@/components/AddSetting';
 import AddWords from '@/components/AddWords';
 import EditCatalogButton from '@/components/EditCatalogButton';
+import LoadFailed from '@/components/LoadFailed';
 
 type SortBy = SongSortBy;
 const SORT_OPTIONS = songSortOptions(['popularity', 'title_asc', 'title_desc']).map(({ value, label }) => ({ key: value, label }));
@@ -55,25 +56,28 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
   const [related, setRelated] = useState<BrowseRelatedGroup[]>([]);
   const [filters, setFilters] = useState<SongFilterState>(emptyFilterDimensions());
   const [sortBy, setSortBy] = useState<SortBy>('popularity');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!kind || !slug) { setEntity(null); return; }
     let live = true;
+    setFailed(false);
     (async () => {
-      const e = await loadBrowseEntity(supabase, kind, slug, { traditional }).catch(() => null);
+      const e = await loadBrowseEntity(supabase, kind, slug, { traditional });
       if (!live) return;
       setEntity(e);
       if (e) {
         const [r, rel] = await Promise.all([
-          loadBrowseSongs(supabase, e.songIds).catch(() => ({ songs: [] as BrowseSongRow[], members: 0 })),
+          loadBrowseSongs(supabase, e.songIds, { countOptional: true }),
           loadBrowseRelated(supabase, e.songIds, { kind: kind!, slug: slug! }).catch(() => [] as BrowseRelatedGroup[]),
         ]);
         if (live) { setSongs(r.songs); setMembers(r.members); setRelated(rel); }
       }
-    })();
+    })().catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [kind, slug, traditional]);
+  }, [kind, slug, traditional, attempt]);
 
   const openTag = useCallback((t: LinkedTag) => router.push(nativeBrowseHref(browsePath(t.type, t.slug)) as any), [router]);
   const openBrowse = useCallback((webPath: string) => router.push(nativeBrowseHref(webPath) as any), [router]);
@@ -117,6 +121,14 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     );
   }, [myConfidence, roles, addSong, viewSong, openBrowse, tools]);
 
+  if (failed) {
+    return (
+      <>
+        <Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} />
+        <LoadFailed onRetry={() => { setEntity(undefined); setAttempt(a => a + 1); }} />
+      </>
+    );
+  }
   if (entity === undefined) {
     return (<><Stack.Screen options={{ title: '', headerTintColor: '#d97706' }} /><ActivityIndicator className="mt-16" color="#d97706" /></>);
   }
@@ -124,7 +136,7 @@ export function BrowseScreen({ kind, slug, traditional = false }: { kind: Browse
     return (
       <>
         <Stack.Screen options={{ title: 'Not found', headerTintColor: '#d97706' }} />
-        <Text className="text-sm text-slate-500 mt-16 text-center">This page doesn’t exist.</Text>
+        <Text className="text-sm text-slate-500 mt-16 text-center">This page doesn't exist.</Text>
       </>
     );
   }

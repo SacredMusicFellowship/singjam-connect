@@ -8,7 +8,7 @@ import { usesTuneNames } from "./songVocabulary";
 import { TEXT_VERSION_COLUMNS, type TextVersion } from "./textVersions";
 import { englishEquivalent } from "./versification";
 import type { BrowseChip } from "./browseHub";
-import { fetchAllRows } from "./fetchAllRows";
+import { dataOrThrow, fetchAllRows } from "./fetchAllRows";
 import { browsePath, KIND_LABEL, SHOW_MEDIUM_LABEL, UNKNOWN_RECORDING_ARTIST, type BrowseKind } from "./browsePaths";
 import type { TagType } from "./songTags";
 import { formatYear } from "./yearDisplay";
@@ -83,19 +83,19 @@ export type TextLink = { slug: string; title: string; passage: string };
 // Song cards link writers and artists by name (names are unique), so a person
 // or artist page takes either its slug or the name.
 async function bySlugOrName(db: any, table: "people" | "artists", columns: string, key: string): Promise<any | null> {
-  const { data } = await db.from(table).select(columns).eq("slug", key).maybeSingle();
-  if (data) return data;
-  const { data: named } = await db.from(table).select(columns).eq("name", key).maybeSingle();
-  return named ?? null;
+  const bySlug = dataOrThrow(await db.from(table).select(columns).eq("slug", key).maybeSingle());
+  return bySlug ?? dataOrThrow(await db.from(table).select(columns).eq("name", key).maybeSingle());
 }
 
 // The songs and context for one browse page (migration 205). Public data; web
 // reads it without a session, native with the app's client. `traditional`
 // keeps only songs credited to "Traditional".
 export async function loadBrowseEntity(db: any, kind: BrowseKind, slug: string, opts: { traditional?: boolean } = {}): Promise<BrowseEntity | null> {
+  // Postgres refuses these (only scanners send them), so there is no such page.
+  if (/[\u0000-\u001f]/.test(slug)) return null;
   const entity = await loadEntity(db, kind, slug);
   if (!entity || !opts.traditional) return entity;
-  const { data: trad } = await db.from("people").select("id").eq("name", "Traditional").maybeSingle();
+  const trad = dataOrThrow<any>(await db.from("people").select("id").eq("name", "Traditional").maybeSingle());
   const tradIds = new Set<string>();
   if (trad) {
     const [composed, wrote] = await Promise.all([
@@ -127,10 +127,10 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   if (kind === "person") {
     const person = await bySlugOrName(db, "people", "id, name, slug, notes", slug);
     if (!person) return null;
-    const [composed, wrote, { data: asArtist }] = await Promise.all([
+    const [composed, wrote, asArtist] = await Promise.all([
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_composers").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
       fetchAllRows<{ song_id: string }>((f: number, t: number) => db.from("song_lyricists").select("song_id").eq("person_id", person.id).order("song_id").range(f, t)),
-      db.from("artists").select("name, slug").eq("person_id", person.id).maybeSingle(),
+      db.from("artists").select("name, slug").eq("person_id", person.id).maybeSingle().then(dataOrThrow<any>),
     ]);
     const music = new Set(composed.map((r) => r.song_id)), words = new Set(wrote.map((r) => r.song_id));
     const songIds = [...new Set([...music, ...words])];
@@ -167,7 +167,7 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     };
   }
   if (kind === "show") {
-    const { data: show } = await db.from("productions").select("id, name, year, medium").eq("slug", slug).maybeSingle();
+    const show = dataOrThrow<any>(await db.from("productions").select("id, name, year, medium").eq("slug", slug).maybeSingle());
     if (!show) return null;
     const rows = await fetchAllRows<{ song_id: string }>((f: number, t: number) =>
       db.from("song_productions").select("song_id").eq("production_id", show.id).order("song_id").range(f, t)
@@ -180,9 +180,9 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
   }
 
   if (kind === "tune") {
-    const { data: tune } = await db.from("tunes")
+    const tune = dataOrThrow<any>(await db.from("tunes")
       .select("id, slug, tune_label, meter, year, year_precision, published_in, notes, tune_credits(role, people(name, slug)), tune_tags(tags(name, slug, type))")
-      .eq("slug", slug).maybeSingle();
+      .eq("slug", slug).maybeSingle());
     if (!tune) return null;
     const songs = await fetchAllRows<{ id: string }>((f: number, t: number) => db.from("songs").select("id").eq("tune_id", tune.id).order("id").range(f, t));
     const tags = ((tune.tune_tags ?? []) as any[]).map((t) => t.tags).filter(Boolean) as LinkedTag[];
@@ -201,9 +201,9 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
     };
   }
   if (kind === "text") {
-    const { data: text } = await db.from("texts")
+    const text = dataOrThrow<any>(await db.from("texts")
       .select(`id, title, year, year_precision, notes, text_titles(title, kind), text_credits(role, people(name, slug)), text_sources(id, corpus, book, chapter_start, verse_start, chapter_end, verse_end, citation, relation, prayer_id, prayers(name, slug)), text_tags(tags(name, slug, type)), text_versions(${TEXT_VERSION_COLUMNS})`)
-      .eq("slug", slug).maybeSingle();
+      .eq("slug", slug).maybeSingle());
     if (!text) return null;
     const [songs, samePassage] = await Promise.all([
       fetchAllRows<{ id: string }>((f: number, t: number) => db.from("songs").select("id").eq("text_id", text.id).order("id").range(f, t)),
@@ -294,13 +294,14 @@ async function loadEntity(db: any, kind: BrowseKind, slug: string): Promise<Brow
 
   // Tags open by slug, or by name (song cards link a culture by its name).
   const columns = "id, name, slug, type, description, aliases";
-  let { data: tag } = await db.from("tags").select(columns).eq("type", kind).eq("slug", slug).maybeSingle();
-  if (!tag) ({ data: tag } = await db.from("tags").select(columns).eq("type", kind).eq("name", slug).maybeSingle());
+  const tag = dataOrThrow<any>(await db.from("tags").select(columns).eq("type", kind).eq("slug", slug).maybeSingle())
+    ?? dataOrThrow<any>(await db.from("tags").select(columns).eq("type", kind).eq("name", slug).maybeSingle());
   if (!tag) return null;
-  const [{ data: links }, songIds] = await Promise.all([
+  const [links, songIds] = await Promise.all([
     db.from("tag_relations")
       .select("kind, tag_id, related_tag_id, a:tags!tag_relations_tag_id_fkey(name, slug, type), b:tags!tag_relations_related_tag_id_fkey(name, slug, type)")
-      .or(`tag_id.eq.${tag.id},related_tag_id.eq.${tag.id}`),
+      .or(`tag_id.eq.${tag.id},related_tag_id.eq.${tag.id}`)
+      .then(dataOrThrow<any[]>),
     tagSongIds(db, tag.id),
   ]);
   const parents: LinkedTag[] = [], children: LinkedTag[] = [], related: LinkedTag[] = [];
@@ -344,19 +345,21 @@ export async function loadSongFilterMeta(db: any, songIds?: string[]): Promise<S
 
 // All of the page's songs, most-known first, as the Song Library orders them
 // (browse_songs returns at most 200 rows a call, so the pages load together).
-export async function loadBrowseSongs(db: any, songIds: string[]): Promise<{ songs: BrowseSongRow[]; members: number }> {
+// `countOptional` keeps the songs when only the member count fails. Web leaves it off, because it
+// would cache the page without the count.
+export async function loadBrowseSongs(db: any, songIds: string[], { countOptional = false } = {}): Promise<{ songs: BrowseSongRow[]; members: number }> {
   if (songIds.length === 0) return { songs: [], members: 0 };
   const offsets: number[] = [];
   for (let offset = 0; offset < songIds.length; offset += BROWSE_LIMIT) offsets.push(offset);
-  const [pages, { data: members }] = await Promise.all([
+  const [pages, members] = await Promise.all([
     Promise.all(offsets.map(async (offset) => {
       const { data, error } = await db.rpc("browse_songs", { p_song_ids: songIds, p_limit: BROWSE_LIMIT, p_offset: offset, p_sort: "popularity" });
       if (error) throw error;
       return (data ?? []) as BrowseSongRow[];
     })),
-    db.rpc("members_knowing", { p_song_ids: songIds }),
+    db.rpc("members_knowing", { p_song_ids: songIds }).then((res: any) => (countOptional && res.error ? null : dataOrThrow<number>(res))),
   ]);
-  return { songs: pages.flat(), members: (members as number | null) ?? 0 };
+  return { songs: pages.flat(), members: members ?? 0 };
 }
 
 export type BrowseRelatedChip = { href: string; label: string; count: number };
@@ -379,8 +382,7 @@ const RELATED_GROUPS: { key: string; kind: string; type: string | null; title: s
 // The page's own entry is left out.
 export async function loadBrowseRelated(db: any, songIds: string[], self: { kind: BrowseKind; slug: string }): Promise<BrowseRelatedGroup[]> {
   if (songIds.length === 0) return [];
-  const { data } = await db.rpc("browse_related", { p_song_ids: songIds, p_limit: 8 });
-  const rows = (data ?? []) as { kind: string; type: string | null; name: string; slug: string; songs: number }[];
+  const rows = (dataOrThrow(await db.rpc("browse_related", { p_song_ids: songIds, p_limit: 8 })) ?? []) as { kind: string; type: string | null; name: string; slug: string; songs: number }[];
   return RELATED_GROUPS.map((g) => ({
     key: g.key,
     title: g.title,

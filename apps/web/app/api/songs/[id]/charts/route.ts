@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { refreshSongPages } from "@/lib/refreshCatalogue";
 import { requestUser } from "@/lib/requestUser";
 import { requireRole } from "@/lib/auth";
 import { ChartError, setChartAsEditor, submitChart } from "@/lib/chordCharts";
@@ -10,11 +11,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const { url } = await req.json().catch(() => ({}));
   try {
-    const result = await submitChart(supabaseAdmin(), id, String(url ?? ""), user.id);
-    return NextResponse.json(result);
+    return NextResponse.json(await submitChart(supabaseAdmin(), id, String(url ?? ""), user.id));
   } catch (e) {
     if (e instanceof ChartError) return NextResponse.json({ error: e.message }, { status: e.status });
     throw e;
+  } finally {
+    // After an error too: the chart goes on the song before the last step.
+    await refreshSongPages(supabaseAdmin(), [id]).catch(() => {});
   }
 }
 
@@ -26,6 +29,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const { url } = await req.json().catch(() => ({}));
   try {
     await setChartAsEditor(supabaseAdmin(), id, String(url ?? ""), auth.user.id);
+    await refreshSongPages(supabaseAdmin(), [id]).catch(() => {});
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof ChartError) return NextResponse.json({ error: e.message }, { status: e.status });

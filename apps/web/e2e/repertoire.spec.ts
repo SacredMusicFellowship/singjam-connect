@@ -47,3 +47,10 @@ test("a member selects all of their songs in search results and changes their ro
     return (data ?? []).map((r) => r.confidence);
   }).toEqual(["support", "support"]);
 });
+
+test("a member still gets their own controls on a song when the jammer count fails", async ({ page, freshMember }) => {
+  await admin.from("user_songs").insert({ user_id: freshMember.id, song_id: refs.songs[0].id, confidence: "learn" });
+  await page.route("**/api/songs/*/count", (route) => route.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }));
+  await openPage(page, `/songs/${refs.songs[0].slug}`);
+  await expect(page.getByRole("combobox", { name: "My key", exact: true }).first()).toBeVisible();
+});

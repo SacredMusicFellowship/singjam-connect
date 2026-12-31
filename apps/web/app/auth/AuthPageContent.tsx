@@ -19,7 +19,7 @@ export function AuthPageFallback() {
 }
 
 export default function AuthPageContent() {
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams()!;
   const invite = searchParams.get("invite") ?? undefined;
   const next = searchParams.get("next") ?? undefined;
   const error = searchParams.get("error");

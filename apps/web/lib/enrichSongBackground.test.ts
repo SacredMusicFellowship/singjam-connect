@@ -4,6 +4,8 @@ const { enrichSong, runEnrichmentReview } = vi.hoisted(() => ({ enrichSong: vi.f
 vi.mock("./songEnrichment", () => ({ enrichSong, runEnrichmentReview }));
 const { runCatalogReview } = vi.hoisted(() => ({ runCatalogReview: vi.fn() }));
 vi.mock("./catalogEnrichment", () => ({ runCatalogReview }));
+const { requestRefreshFromServer } = vi.hoisted(() => ({ requestRefreshFromServer: vi.fn() }));
+vi.mock("./requestCatalogueRefresh", () => ({ requestRefreshFromServer }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({}) }));
 
 import { handler } from "../netlify/functions/enrich-song-background";
@@ -24,12 +26,18 @@ describe("enrich-song-background", () => {
     expect(enrichSong).not.toHaveBeenCalled();
   });
 
-  it("fills a new song otherwise", async () => {
+  it("fills a new song otherwise, then refreshes its page, even when filling it failed", async () => {
     vi.stubEnv("ENRICH_SECRET", "s3cret");
+    requestRefreshFromServer.mockResolvedValue({ ok: true });
     enrichSong.mockResolvedValue({ decision: {}, usage: [] });
     await call({ songId: "song-1", spotifyReleaseYear: 1964 });
     expect(enrichSong).toHaveBeenCalledWith(expect.anything(), "song-1", { spotifyReleaseYear: 1964 });
     expect(runEnrichmentReview).not.toHaveBeenCalled();
+    expect(requestRefreshFromServer).toHaveBeenCalledWith({ songIds: ["song-1"] });
+
+    enrichSong.mockRejectedValue(new Error("model down"));
+    await call({ songId: "song-2" });
+    expect(requestRefreshFromServer).toHaveBeenLastCalledWith({ songIds: ["song-2"] });
   });
 
   it("runs a text, tune or prayer review, and nothing for an unknown kind", async () => {

@@ -256,7 +256,8 @@ export default function SongDetailScreen() {
   const [myKey, setMyKey] = useState<string | null>(null);
   const [keyPickerVisible, setKeyPickerVisible] = useState(false);
   const [jammers, setJammers] = useState<SongJammers | null>(null);
-  const [popularity, setPopularity] = useState(0);
+  // Null when it couldn't be counted.
+  const [popularity, setPopularity] = useState<number | null>(null);
   const [singingVoice, setSingingVoice] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSongEditor, setIsSongEditor] = useState(false);
@@ -349,9 +350,8 @@ export default function SongDetailScreen() {
       // role there — RLS would otherwise hide other people's rows and undercount.
       // The route is unauthenticated, so guests get the real number too.
       fetch(`${WEB_URL}/api/songs/${songId}/count`)
-        .then(r => r.json())
-        .then(j => Number(j.count ?? 0))
-        .catch(() => 0),
+        .then(async r => (r.ok ? ((await r.json()).count as number) : null))
+        .catch(() => null),
     ]);
 
     if (!songRes.data) {
@@ -465,15 +465,15 @@ export default function SongDetailScreen() {
         return updated;
       });
     }
-    if (next && !previousConfidence) setPopularity(n => n + 1);
-    if (!next && previousConfidence) setPopularity(n => Math.max(n - 1, 0));
+    if (next && !previousConfidence) setPopularity(n => n === null ? null : n + 1);
+    if (!next && previousConfidence) setPopularity(n => n === null ? null : Math.max(n - 1, 0));
 
     write().then(({ error }) => {
       if (!error) { noteMySong(songId, next ? { confidence: next } : null); return; }
       Alert.alert('Error', error.message);
       setMyConfidence(previousConfidence);
       setJammers(previousJammers);
-      setPopularity(n => (next && !previousConfidence ? Math.max(n - 1, 0) : !next && previousConfidence ? n + 1 : n));
+      setPopularity(n => (n === null ? null : next && !previousConfidence ? Math.max(n - 1, 0) : !next && previousConfidence ? n + 1 : n));
     });
   }
 
@@ -723,7 +723,7 @@ export default function SongDetailScreen() {
           <View className="flex-row items-start justify-between gap-4" onLayout={onHeadingLayout}>
             <Text className="flex-1 text-2xl font-bold text-slate-900">{song.title}</Text>
             <View className="shrink-0 flex-row items-center gap-3 mt-1">
-              {popularity > 0 ? (
+              {popularity ? (
                 <Text className="text-sm text-slate-400">
                   {formatJammers(popularity)}
                 </Text>
@@ -1012,10 +1012,10 @@ export default function SongDetailScreen() {
           <View className="py-4">
             <PromptCard
               variant="guest"
-              title={popularity > 0
+              title={popularity
                 ? `${popularity} ${popularity === 1 ? 'jammer knows' : 'jammers know'} this song`
                 : 'Find jammers who know this song'}
-              body={popularity > 0
+              body={popularity !== 0
                 ? 'Sign up to see who — and find your next jam.'
                 : 'Sign up and be the first to add it.'}
               actionLabel="Sign in →"

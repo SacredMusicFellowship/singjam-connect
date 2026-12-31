@@ -83,7 +83,7 @@ export default function BrowseHubScreen() {
               <OrderToggle value={order} onChange={setOrder} options={COUNT_OR_AZ} className="mt-3" />
             )}
             {!hub && !error && <ActivityIndicator className="mt-10" color="#d97706" />}
-            {error && !hub && <Text className="text-sm text-slate-500 mt-10 text-center">Couldn’t load the browse page. Pull back and try again.</Text>}
+            {error && !hub && <Text className="text-sm text-slate-500 mt-10 text-center">Couldn't load the browse page. Pull back and try again.</Text>}
             {hub?.sections.slice(0, 1).map(s => (
               <View key={s.type}>
                 <Heading title={s.title} />
