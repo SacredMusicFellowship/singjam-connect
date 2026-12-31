@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View, Text, SectionList, TouchableOpacity, RefreshControl,
   Alert, ActivityIndicator, TextInput,
@@ -13,6 +13,7 @@ import BrandHeader from '@/components/BrandHeader';
 import ContentContainer from '@/components/ContentContainer';
 import PromptCard from '@/components/PromptCard';
 import InlineDropdown from '@/components/InlineDropdown';
+import LoadFailed from '@/components/LoadFailed';
 import { filterAndSortSets, SET_LIST_ORDER_OPTIONS, type SetListOrder } from '@singjam/core';
 
 const SET_SORT_OPTIONS = SET_LIST_ORDER_OPTIONS.map(({ value, label }) => ({ key: value, label }));
@@ -47,7 +48,7 @@ type SetsData = {
   collaborating: ApiSet[];
   public: ApiPublicSet[];
   publicHasMore?: boolean;
-  publicNextOffset?: number;
+  publicNextCursor?: string | null;
   authenticated: boolean;
 };
 
@@ -125,7 +126,7 @@ function buildSections(data: SetsData): Section[] {
   // Signed-out visitors browse public sets only — there is no "your sets" for them.
   if (data.authenticated) built.push({ title: 'Your sets', kind: 'owned', data: owned });
   if (collaborating.length > 0) built.push({ title: 'Collaborating on', kind: 'collaborating', data: collaborating });
-  if (publicSets.length > 0) built.push({ title: 'Public sets', kind: 'public', data: publicSets });
+  if (publicSets.length > 0 || data.publicHasMore) built.push({ title: 'Public sets', kind: 'public', data: publicSets });
   return built;
 }
 
@@ -264,24 +265,33 @@ export default function SetsScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<SetListOrder>('newest');
-  const [publicPage, setPublicPage] = useState<{ hasMore: boolean; nextOffset: number }>({ hasMore: false, nextOffset: 0 });
+  const [publicPage, setPublicPage] = useState<{ hasMore: boolean; nextCursor: string | null }>({ hasMore: false, nextCursor: null });
+  const publicCursor = useRef<string | null>(null);
   const [loadingPublic, setLoadingPublic] = useState(false);
+  const [publicFailed, setPublicFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   // A search or a name sort covers every public set, not only the pages loaded so far, as on web.
   const needsAllPublic = publicPage.hasMore && (query.trim() !== '' || order !== 'newest');
+  const canLoadMore = publicPage.hasMore && publicPage.nextCursor !== null && !needsAllPublic;
   const router = useRouter();
 
   const hasAnySets = sections.some((s) => s.data.length > 0);
   const visibleSections = useMemo(
     () => sections
       .map((s) => ({ ...s, data: filterAndSortSets(s.data, query, order) }))
-      .filter((s) => s.kind === 'owned' || s.data.length > 0),
-    [sections, query, order],
+      .filter((s) => s.kind === 'owned' || s.data.length > 0 || (s.kind === 'public' && canLoadMore)),
+    [sections, query, order, canLoadMore],
   );
   const noMatches = query.trim() !== '' && !needsAllPublic && visibleSections.every((s) => s.data.length === 0);
 
+  function movePublicPage(page: Pick<SetsData, 'publicHasMore' | 'publicNextCursor'>) {
+    publicCursor.current = page.publicNextCursor ?? null;
+    setPublicPage({ hasMore: !!page.publicHasMore, nextCursor: publicCursor.current });
+  }
+
   function apply(data: SetsData, repertoire: boolean) {
     setSections(buildSections(data));
-    setPublicPage({ hasMore: !!data.publicHasMore, nextOffset: data.publicNextOffset ?? 0 });
+    movePublicPage(data);
     setAuthenticated(data.authenticated);
     setHasRepertoire(repertoire);
   }
@@ -296,13 +306,13 @@ export default function SetsScreen() {
       headers: session ? { Authorization: `Bearer ${session.access_token}` } : undefined,
     }).catch(() => null);
 
-    if (!res?.ok) {
+    const data: SetsData | null = res?.ok ? await res.json().catch(() => null) : null;
+    setLoadFailed(!data);
+    if (!data) {
       setLoading(false);
       setRefreshing(false);
       return;
     }
-
-    const data = (await res.json()) as SetsData;
 
     // Same nudge condition as web: signed in with an empty repertoire.
     let repertoire = true;
@@ -336,20 +346,26 @@ export default function SetsScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   useEffect(() => {
-    if (needsAllPublic && !loadingPublic) loadPublic('all');
+    if (needsAllPublic && !loadingPublic && !publicFailed) loadPublic('all');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needsAllPublic]);
+  }, [needsAllPublic, loadingPublic, publicFailed]);
+  useEffect(() => setPublicFailed(false), [needsAllPublic]);
 
   async function loadPublic(mode: 'more' | 'all') {
+    const after = publicCursor.current;
     setLoadingPublic(true);
+    setPublicFailed(false);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const path = mode === 'all' ? '/api/sets?public=all' : `/api/sets?public=more&offset=${publicPage.nextOffset}`;
+      const path = mode === 'all' ? '/api/sets?public=all' : `/api/sets?public=more&after=${encodeURIComponent(after ?? '')}`;
       const res = await fetch(`${WEB_URL}${path}`, {
         headers: session ? { Authorization: `Bearer ${session.access_token}` } : undefined,
       }).catch(() => null);
-      if (!res?.ok) return;
-      const page = (await res.json()) as Pick<SetsData, 'public' | 'publicHasMore' | 'publicNextOffset'>;
+      const page: Pick<SetsData, 'public' | 'publicHasMore' | 'publicNextCursor'> | null =
+        res?.ok ? await res.json().catch(() => null) : null;
+      if (!page) { setPublicFailed(true); return; }
+      // The list was refreshed while this page loaded, so the page no longer follows on from it.
+      if (mode === 'more' && publicCursor.current !== after) return;
       setSections((prev) => {
         const existing = prev.find((s) => s.kind === 'public');
         const base = mode === 'all' || !existing ? [] : existing.data;
@@ -359,7 +375,7 @@ export default function SetsScreen() {
           ? prev.map((s) => (s.kind === 'public' ? { ...s, data } : s))
           : [...prev, { title: 'Public sets', kind: 'public', data }];
       });
-      setPublicPage({ hasMore: !!page.publicHasMore, nextOffset: page.publicNextOffset ?? 0 });
+      movePublicPage(page);
     } finally {
       setLoadingPublic(false);
     }
@@ -467,6 +483,8 @@ export default function SetsScreen() {
         <View className="pt-4">
           {[...Array(3)].map((_, i) => <SkeletonCard key={i} />)}
         </View>
+      ) : loadFailed && sections.length === 0 ? (
+        <LoadFailed onRetry={() => { setLoading(true); load(); }} />
       ) : (
         <SectionList
           sections={visibleSections}
@@ -502,7 +520,7 @@ export default function SetsScreen() {
           )}
           SectionSeparatorComponent={() => null}
           renderSectionFooter={({ section }) =>
-            section.kind === 'public' && publicPage.hasMore && !needsAllPublic ? (
+            section.kind === 'public' && canLoadMore ? (
               <TouchableOpacity
                 onPress={() => loadPublic('more')}
                 disabled={loadingPublic}
@@ -541,17 +559,31 @@ export default function SetsScreen() {
             </>
           }
           ListFooterComponent={
-            !authenticated ? (
-              <View className="mt-4">
-                <PromptCard
-                  variant="guest"
-                  title="Build sets for your jams and gigs"
-                  body="Sign up to build your own sets, track your repertoire, and find jam partners who know the same songs."
-                  actionLabel="Sign up →"
-                  onAction={() => router.push('/(auth)/sign-in?mode=signup' as any)}
-                />
-              </View>
-            ) : undefined
+            <>
+              {publicFailed ? (
+                <View className="flex-row px-5" style={{ gap: 4 }}>
+                  <Text className="text-sm text-red-600">Couldn't load more sets.</Text>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    onPress={() => loadPublic(needsAllPublic ? 'all' : 'more')}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  >
+                    <Text className="text-sm font-medium text-red-600 underline">Try again</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+              {!authenticated ? (
+                <View className="mt-4">
+                  <PromptCard
+                    variant="guest"
+                    title="Build sets for your jams and gigs"
+                    body="Sign up to build your own sets, track your repertoire, and find jam partners who know the same songs."
+                    actionLabel="Sign up →"
+                    onAction={() => router.push('/(auth)/sign-in?mode=signup' as any)}
+                  />
+                </View>
+              ) : null}
+            </>
           }
           stickySectionHeadersEnabled={false}
         />

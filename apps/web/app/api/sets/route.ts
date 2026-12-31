@@ -5,7 +5,7 @@ import { fetchAllRows, memberFullName } from "@singjam/core";
 import { createSet } from "@/lib/setCreate";
 
 const PUBLIC_PAGE = 20;
-const PUBLIC_SET_FIELDS = "id, short_code, name, description, owner_user_id, profiles(display_name, last_name, username)";
+const PUBLIC_SET_FIELDS = "id, short_code, name, description, created_at, owner_user_id, profiles(display_name, last_name, username)";
 
 function toPublicSet(s: any) {
   return {
@@ -18,26 +18,46 @@ function toPublicSet(s: any) {
   };
 }
 
-// Public sets newest first, id breaking ties so pages never overlap or skip. `offset` counts
-// rows of this query, not sets shown, since the caller drops sets it already lists elsewhere.
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))_([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
+
+function parseCursor(value: string) {
+  const [, createdAt, id] = CURSOR.exec(value) ?? [];
+  return createdAt && !Number.isNaN(Date.parse(createdAt)) ? { createdAt, id } : null;
+}
+
+// Public sets newest first, id breaking ties. `after` is the cursor of the last row already loaded,
+// so a set deleted or made private between two pages can't make the next page skip one. App builds
+// from before the cursor send `offset`, which counts rows of this query, not sets shown.
+// An owner can give a set any created_at, or none, so a date no cursor can hold is left out.
 async function fetchPublicSets(
   supabase: Awaited<ReturnType<typeof resolveApiClient>>["db"],
   userId: string | null,
-  page: { offset: number } | "all",
+  page: { offset: number } | { after: { createdAt: string; id: string } } | "all",
 ) {
   const query = (from: number, to: number) => {
-    let q = supabase.from("sets").select(PUBLIC_SET_FIELDS).eq("link_sharing", "public");
+    let q = supabase.from("sets").select(PUBLIC_SET_FIELDS).eq("link_sharing", "public").lt("created_at", "9999-01-01");
     if (userId) q = q.neq("owner_user_id", userId);
+    if (page !== "all" && "after" in page) {
+      const { createdAt, id } = page.after;
+      q = q.or(`created_at.lt."${createdAt}",and(created_at.eq."${createdAt}",id.lt.${id})`);
+    }
     return q.order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to);
   };
   if (page === "all") {
     const rows = await fetchAllRows<any>(query);
-    return { rows, hasMore: false, nextOffset: rows.length };
+    return { rows, hasMore: false, nextOffset: rows.length, nextCursor: null };
   }
-  const { data, error } = await query(page.offset, page.offset + PUBLIC_PAGE);
+  const offset = "offset" in page ? page.offset : 0;
+  const { data, error } = await query(offset, offset + PUBLIC_PAGE);
   if (error) throw error;
-  const rows = (data ?? []) as any[];
-  return { rows: rows.slice(0, PUBLIC_PAGE), hasMore: rows.length > PUBLIC_PAGE, nextOffset: page.offset + PUBLIC_PAGE };
+  const rows = ((data ?? []) as any[]).slice(0, PUBLIC_PAGE);
+  const last = rows.at(-1);
+  return {
+    rows,
+    hasMore: (data ?? []).length > PUBLIC_PAGE,
+    nextOffset: "offset" in page ? offset + PUBLIC_PAGE : undefined,
+    nextCursor: last ? `${last.created_at}_${last.id}` : null,
+  };
 }
 
 function collaboratingSets(supabase: Awaited<ReturnType<typeof resolveApiClient>>["db"], userId: string) {
@@ -58,12 +78,16 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const publicParam = params.get("public");
 
-  // ?public=more&offset=N and ?public=all return public sets only, for "Load more" and for
-  // searching or sorting by name across every public set.
+  // ?public=more&after=CURSOR (or &offset=N) and ?public=all return public sets only, for "Load
+  // more" and for searching or sorting by name across every public set.
   if (publicParam === "more" || publicParam === "all") {
     const offset = Math.max(0, Number(params.get("offset")) || 0);
+    const after = params.get("after");
+    const cursor = after ? parseCursor(after) : null;
+    if (after && !cursor) return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+    const position = cursor ? { after: cursor } : { offset };
     const [page, collab] = await Promise.all([
-      fetchPublicSets(supabase, user?.id ?? null, publicParam === "all" ? "all" : { offset }),
+      fetchPublicSets(supabase, user?.id ?? null, publicParam === "all" ? "all" : position),
       user ? collaboratingSets(supabase, user.id) : Promise.resolve([]),
     ]);
     const collabIds = new Set((collab as any[]).map((r) => r.set_id));
@@ -71,6 +95,7 @@ export async function GET(req: Request) {
       public: page.rows.filter((s) => !collabIds.has(s.id)).map(toPublicSet),
       publicHasMore: page.hasMore,
       publicNextOffset: page.nextOffset,
+      publicNextCursor: page.nextCursor,
     });
   }
 
@@ -82,6 +107,7 @@ export async function GET(req: Request) {
       public: page.rows.map(toPublicSet),
       publicHasMore: page.hasMore,
       publicNextOffset: page.nextOffset,
+      publicNextCursor: page.nextCursor,
       authenticated: false,
     });
   }
@@ -122,7 +148,7 @@ export async function GET(req: Request) {
       ownerName: memberFullName(s.profiles),
       ownerUsername: s.profiles?.username ?? null,
     }))
-    .sort((a: any, b: any) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+    .sort((a: any, b: any) => (b.created_at ?? "").localeCompare(a.created_at ?? "") || b.id.localeCompare(a.id));
 
   const collabSetIds = new Set((collabRows as any[]).map((r) => r.set_id));
   const publicSets = publicPage.rows.filter((s) => !collabSetIds.has(s.id) && !ownedIds.has(s.id)).map(toPublicSet);
@@ -133,6 +159,7 @@ export async function GET(req: Request) {
     public: publicSets,
     publicHasMore: publicPage.hasMore,
     publicNextOffset: publicPage.nextOffset,
+    publicNextCursor: publicPage.nextCursor,
     authenticated: true,
   });
 }
