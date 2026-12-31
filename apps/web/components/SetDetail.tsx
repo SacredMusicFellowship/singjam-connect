@@ -1063,7 +1063,7 @@ export default function SetDetail({
               <p className="text-xs text-zinc-400 mt-1">
                 by{" "}
                 {set.profiles?.username ? (
-                  <Link href={`/u/${set.profiles.username}`} className="font-medium text-zinc-500 hover:underline">
+                  <Link prefetch={false} href={`/u/${set.profiles.username}`} className="font-medium text-zinc-500 hover:underline">
                     {ownerFullName}
                     {(set.profiles.display_name || set.profiles.last_name) && (
                       <span className="ml-1 font-normal text-zinc-400">@{set.profiles.username}</span>
@@ -1170,7 +1170,7 @@ export default function SetDetail({
             }
           </span>
           {set.profiles?.username ? (
-            <Link href={`/u/${set.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
+            <Link prefetch={false} href={`/u/${set.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
               {memberFullName(set.profiles)}
             </Link>
           ) : (
@@ -1191,7 +1191,7 @@ export default function SetDetail({
               }
             </span>
             {r.profiles?.username ? (
-              <Link href={`/u/${r.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
+              <Link prefetch={false} href={`/u/${r.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
                 {memberFullName(r.profiles)}
               </Link>
             ) : (
@@ -1232,7 +1232,7 @@ export default function SetDetail({
               }
             </span>
             {c.profiles?.username ? (
-              <Link href={`/u/${c.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
+              <Link prefetch={false} href={`/u/${c.profiles.username}`} className="flex-1 min-w-0 text-sm text-zinc-700 truncate hover:underline">
                 {memberFullName(c.profiles)}
               </Link>
             ) : (

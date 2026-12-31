@@ -49,7 +49,7 @@ export default function ArtistEditor({ artist, person, people, linkedElsewhere }
         </p>
         <p className="text-sm text-slate-700">
           {person ? (
-            <>Linked to <Link href={`/people/${person.slug ?? person.name}`} className="font-medium text-teal-700 hover:underline">{person.name}</Link></>
+            <>Linked to <Link prefetch={false} href={`/people/${person.slug ?? person.name}`} className="font-medium text-teal-700 hover:underline">{person.name}</Link></>
           ) : "Not linked to a songwriter"}
         </p>
         <TagCombobox

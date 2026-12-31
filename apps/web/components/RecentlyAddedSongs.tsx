@@ -41,7 +41,7 @@ export default async function RecentlyAddedSongs({ basePath }: { basePath: strin
             return (
               <div key={song.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
                 <div className="min-w-0 flex-1">
-                  <Link href={`/songs/${song.slug ?? song.id}`} className="block truncate text-sm font-medium text-zinc-900 hover:underline">
+                  <Link prefetch={false} href={`/songs/${song.slug ?? song.id}`} className="block truncate text-sm font-medium text-zinc-900 hover:underline">
                     {song.title}
                   </Link>
                   {song.display_artist && <p className="mt-0.5 truncate text-xs text-zinc-500">{song.display_artist}</p>}
@@ -50,7 +50,7 @@ export default async function RecentlyAddedSongs({ basePath }: { basePath: strin
                     {" · "}
                     {song.submitted_by ? (
                       p?.username ? (
-                        <Link href={`/u/${p.username}`} className="font-medium text-zinc-600 hover:underline">{adder}</Link>
+                        <Link prefetch={false} href={`/u/${p.username}`} className="font-medium text-zinc-600 hover:underline">{adder}</Link>
                       ) : (
                         <span className="font-medium text-zinc-600">{adder ?? "Unknown user"}</span>
                       )
@@ -66,7 +66,7 @@ export default async function RecentlyAddedSongs({ basePath }: { basePath: strin
                     </div>
                   )}
                 </div>
-                <Link
+                <Link prefetch={false}
                   href={`${basePath}/${song.slug ?? song.id}`}
                   className="w-fit shrink-0 rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
                 >

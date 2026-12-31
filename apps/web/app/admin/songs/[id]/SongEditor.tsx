@@ -698,7 +698,7 @@ export default function SongEditor({
         </h1>
         <div className="flex flex-wrap gap-2">
           {song?.slug && (
-            <Link
+            <Link prefetch={false}
               href={`/songs/${song.slug}`}
               onClick={confirmLeave}
               className="rounded-full border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
@@ -1223,7 +1223,7 @@ export default function SongEditor({
             {saving ? "Saving…" : "Save"}
           </button>
           {song?.slug && (
-            <Link
+            <Link prefetch={false}
               href={`/songs/${song.slug}`}
               onClick={confirmLeave}
               className="rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"

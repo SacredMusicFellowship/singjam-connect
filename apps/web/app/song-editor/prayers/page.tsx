@@ -21,7 +21,7 @@ export default async function PrayersPage() {
           <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white">
             {prayerTree(prayers, tradition).map(({ prayer, depth }) => (
               <li key={prayer.id}>
-                <Link href={`/song-editor/prayers/${prayer.slug}`} className="block px-4 py-2.5 hover:bg-amber-50/40">
+                <Link prefetch={false} href={`/song-editor/prayers/${prayer.slug}`} className="block px-4 py-2.5 hover:bg-amber-50/40">
                   <span className={depth ? "text-zinc-700" : "font-medium text-zinc-900"}>
                     {depth > 0 && <span aria-hidden className="text-zinc-300">{"– ".repeat(depth)}</span>}
                     {prayer.name}

@@ -64,7 +64,7 @@ function AttendeeRow({
     <li className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         {profile?.username ? (
-          <Link href={`/u/${profile.username}`} className="text-sm font-medium text-zinc-900 hover:underline">
+          <Link prefetch={false} href={`/u/${profile.username}`} className="text-sm font-medium text-zinc-900 hover:underline">
             {fullName}
             <span className="ml-1.5 text-xs font-normal text-zinc-400">@{profile.username}</span>
           </Link>

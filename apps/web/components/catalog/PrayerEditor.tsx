@@ -119,7 +119,7 @@ function PrayerEditorBody({ prayer, prayers, songs, texts }: PrayerEditorProps) 
         section="Prayers"
         sectionHref="/song-editor/prayers"
         title={prayer.name}
-        subtitle={<>Its page: <Link href={`/prayers/${prayer.slug}`} className="text-amber-700 hover:underline">/prayers/{prayer.slug}</Link>. Renaming keeps this link.</>}
+        subtitle={<>Its page: <Link prefetch={false} href={`/prayers/${prayer.slug}`} className="text-amber-700 hover:underline">/prayers/{prayer.slug}</Link>. Renaming keeps this link.</>}
         viewHref={`/prayers/${prayer.slug}`}
         dirty={dirty}
         onSave={() => void run(saveAll)}
@@ -146,7 +146,7 @@ function PrayerEditorBody({ prayer, prayers, songs, texts }: PrayerEditorProps) 
         <Section title="In this group">
           <ul className="space-y-1">
             {children.sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)).map((c) => (
-              <li key={c.id} className="text-sm"><Link href={`/song-editor/prayers/${c.slug}`} className="text-slate-700 hover:underline">{c.name}</Link></li>
+              <li key={c.id} className="text-sm"><Link prefetch={false} href={`/song-editor/prayers/${c.slug}`} className="text-slate-700 hover:underline">{c.name}</Link></li>
             ))}
           </ul>
         </Section>
@@ -158,7 +158,7 @@ function PrayerEditorBody({ prayer, prayers, songs, texts }: PrayerEditorProps) 
           {[...texts.map((t) => ({ ...t, kind: "Text" })), ...songs.map((s) => ({ ...s, kind: "Song" }))].map((u) => (
             <li key={u.href} className="text-sm">
               <span className="text-slate-400">{u.kind}: </span>
-              <Link href={u.href} className="text-slate-700 hover:underline">{u.title}</Link>
+              <Link prefetch={false} href={u.href} className="text-slate-700 hover:underline">{u.title}</Link>
               <span className="text-slate-400"> · {u.relation}</span>
             </li>
           ))}

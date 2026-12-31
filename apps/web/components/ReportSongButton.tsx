@@ -56,7 +56,7 @@ export default function ReportSongButton({
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
 
-  if (!isLoggedIn) return <Link href={signInHref} className={LINK}>Report a problem with this song</Link>;
+  if (!isLoggedIn) return <Link prefetch={false} href={signInHref} className={LINK}>Report a problem with this song</Link>;
   if (state === "sent") return <p className="text-xs text-zinc-500">Thanks — a song editor will take a look.</p>;
   if (!open) return <button onClick={() => setOpen(true)} className={LINK}>Report a problem with this song</button>;
 

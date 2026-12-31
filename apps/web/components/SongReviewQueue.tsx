@@ -121,12 +121,12 @@ export default function SongReviewQueue({ rows }: { rows: ReviewRow[] }) {
         {sorted.map((r) => (
           <li key={r.id} className="space-y-4 px-5 py-4">
             <div className="min-w-0 space-y-1">
-              <Link href={r.songHref} className="block w-fit max-w-full truncate text-sm font-medium text-zinc-900 hover:underline">
+              <Link prefetch={false} href={r.songHref} className="block w-fit max-w-full truncate text-sm font-medium text-zinc-900 hover:underline">
                 {r.songTitle}
               </Link>
               {r.artist && <p className="truncate text-xs text-zinc-500">{r.artist}</p>}
               <p className="text-xs">
-                <Link href={r.pageHref} target="_blank" className="text-amber-600 hover:underline">
+                <Link prefetch={false} href={r.pageHref} target="_blank" className="text-amber-600 hover:underline">
                   Open song page ↗
                 </Link>
               </p>

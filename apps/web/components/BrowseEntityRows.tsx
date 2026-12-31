@@ -11,7 +11,7 @@ export default function BrowseEntityRows({ rows, stale }: { rows: BrowseEntityRo
     >
       {rows.map((r) => (
         <li key={r.id}>
-          <Link href={r.href} className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-2.5 shadow-sm hover:border-zinc-300">
+          <Link prefetch={false} href={r.href} className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-2.5 shadow-sm hover:border-zinc-300">
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium text-zinc-900">{r.name}</span>
               <span className="block text-xs text-zinc-500">{r.detail}</span>

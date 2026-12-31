@@ -287,7 +287,7 @@ export default function SetSongRow({
         <div className="flex-1 min-w-0">
           <p className="line-clamp-2">
             {song.songs.slug ? (
-              <Link href={`/songs/${song.songs.slug}`} className="font-medium text-zinc-900 hover:text-amber-600">
+              <Link prefetch={false} href={`/songs/${song.songs.slug}`} className="font-medium text-zinc-900 hover:text-amber-600">
                 {song.songs.title}
               </Link>
             ) : (

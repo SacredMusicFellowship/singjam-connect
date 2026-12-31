@@ -66,7 +66,7 @@ export default function JamInviteList({ jamId, invites }: { jamId: string; invit
             <li key={inv.id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 {inv.username ? (
-                  <Link href={`/u/${inv.username}`} className="text-sm text-zinc-900 hover:underline truncate block">
+                  <Link prefetch={false} href={`/u/${inv.username}`} className="text-sm text-zinc-900 hover:underline truncate block">
                     {fullName}
                     <span className="ml-1.5 text-xs text-zinc-400">@{inv.username}</span>
                   </Link>

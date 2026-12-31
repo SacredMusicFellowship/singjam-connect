@@ -25,7 +25,7 @@ export default function SongMelodies({ title, items }: { title: string; items: S
             <li key={it.song_id} className="flex items-start justify-between gap-3 py-2">
               <div className="min-w-0">
                 <div className="text-sm">
-                  <Link href={`/songs/${it.slug ?? it.song_id}`} className="font-medium text-zinc-900 hover:text-amber-700 hover:underline">
+                  <Link prefetch={false} href={`/songs/${it.slug ?? it.song_id}`} className="font-medium text-zinc-900 hover:text-amber-700 hover:underline">
                     {it.title}
                   </Link>
                   {row.writers && <span className="ml-1 text-zinc-400">({row.writers})</span>}

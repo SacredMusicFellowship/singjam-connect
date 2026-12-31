@@ -87,7 +87,7 @@ export default function SongHistoryTable({ stats }: { stats: SongPlayStat[] }) {
           <div key={s.songId} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <Link
+                <Link prefetch={false}
                   href={`/songs/${s.slug ?? s.songId}`}
                   className="block truncate font-medium text-slate-900 hover:text-amber-600 hover:underline"
                 >
@@ -130,7 +130,7 @@ export default function SongHistoryTable({ stats }: { stats: SongPlayStat[] }) {
             {sorted.map((s) => (
               <tr key={s.songId} className="hover:bg-slate-50">
                 <td className="px-4 py-2.5 font-medium">
-                  <Link
+                  <Link prefetch={false}
                     href={`/songs/${s.slug ?? s.songId}`}
                     className="text-slate-900 hover:text-amber-600 hover:underline"
                   >

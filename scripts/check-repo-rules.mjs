@@ -203,8 +203,143 @@ for (const file of walk(join(root, "apps/web"))) {
   }
 }
 
+const CATALOGUE_KINDS = "artists|browse|communities|cultures|forms|genres|languages|modes|occasions|people|prayers|rhythms|scripture|shows|songs|texts|themes|tunes";
+
+// 10. The middleware runs a function on every request it matches, so it lists the paths that
+//    need it. A pattern that matches everything, or a catalogue page, would run it on page views
+//    the cache answers for free (ENG-284).
+{
+  const file = join(root, "apps/web/middleware.ts");
+  const matcher = readFileSync(file, "utf8").replace(/^\s*\/\/.*$/gm, "").match(/matcher:\s*([\s\S]*?)\s*,?\s*\};/)?.[1] ?? "";
+  const paths = matcher.startsWith("[") ? [...matcher.matchAll(/(["'`])(.*?)\1/g)].map((m) => m[2]) : [];
+  if (!paths.length) fail(file, "the middleware matcher must be a list of paths");
+  for (const p of paths) {
+    if (!/^(\/[a-z0-9-]+)+(\/:path\*)?$/.test(p)) fail(file, `the middleware matcher must name each path, like "/jam/:path*", not a pattern such as "${p}"`);
+    else if (new RegExp(`^/(${CATALOGUE_KINDS})(/|$)`).test(p)) fail(file, `the middleware matcher can't list "${p}": catalogue pages come from the cache, so read the session in the browser instead`);
+  }
+}
+
+const webDir = join(root, "apps/web");
+const webSources = ["app", "components", "hooks", "lib", "netlify"].flatMap((d) => walk(join(webDir, d)))
+  .filter((f) => /\.(ts|tsx|js|mjs)$/.test(f) && !/\.test\./.test(f))
+  .map((file) => ({ file, rel: relative(webDir, file), src: readFileSync(file, "utf8") }));
+const lineOf = (src, index) => src.slice(0, index).split("\n").length;
+
+// 11. Refreshing "/" as a layout throws away every cached page on the site at once, and each is
+//     paid for again on its next visit. Refresh what changed (lib/refreshCatalogue.ts).
+for (const { file, src } of webSources) {
+  if (/revalidatePath\(\s*(["'`])\/\1\s*,\s*(["'`])layout\2/.test(src)) fail(file, 'revalidatePath("/", "layout") refreshes every page; refresh only what changed (lib/refreshCatalogue.ts)');
+}
+
+// 12. Catalogue pages stay cached until their content changes, or for a week (which also catches a
+//     refresh that failed). A shorter time, or reading the request (searchParams, cookies, headers),
+//     makes the server build them again and again.
+//     apps/web/lib/queryBudgets.test.tsx checks their reads carry cache tags.
+{
+  const CATALOGUE_ROUTES = new RegExp(`^app/(${CATALOGUE_KINDS})/(.*/)?page\\.tsx$`);
+  for (const { file, rel, src } of webSources) {
+    const usesCatalogue = /^app\/.*page\.tsx$/.test(rel) && /@\/(lib\/supabase\/catalogue|lib\/browse|components\/browse\/(BrowsePage|IndexPage))["']/.test(src);
+    if (!CATALOGUE_ROUTES.test(rel) && !usesCatalogue) continue;
+    const code = src.replace(/^\s*\/\/.*$/gm, "");
+    if (!/^export const revalidate = 604800;/m.test(code)) fail(file, "a catalogue page needs `export const revalidate = 604800`: it stays cached until its content changes, or for a week");
+    if (/^export const (dynamic|fetchCache)\b/m.test(code)) fail(file, "a catalogue page can't set `dynamic` or `fetchCache`, which stop it being cached");
+    if (/\bsearchParams\b|\b(cookies|headers|connection)\(\)/.test(code)) fail(file, "a catalogue page can't read searchParams, cookies or headers on the server, which stops it being cached (read the address in the browser: hooks/useSongListQuery.ts)");
+  }
+}
+
+// 13. Next.js loads a page in advance for every <Link> on screen. In menus, in lists, and in links
+//     to a song, member, jam, set or browse page, that builds pages nobody opens, so those links say
+//     prefetch={false}. So do links whose address is in a variable, since it could be any of these.
+{
+  const MENUS = /^(app\/layout|components\/([A-Za-z]*Nav[A-Za-z]*|MobileHeaderProfile|NotificationBell))\.tsx$/;
+  const PUBLIC_PAGE = new RegExp(`^/(?:(?:${CATALOGUE_KINDS})/\\$\\{|(?:u|jam|set|profile)/\\$\\{[^}]*\\}(?:$|[?#]))`);
+  // Whether an href={...} can lead to one of those pages.
+  const leadsToPublicPage = (address) => {
+    const paths = [...address.matchAll(/["'`](\/[^"'`]*)/g)].map((m) => m[1]);
+    const code = address.replace(/`[^`]*`|"[^"]*"|'[^']*'/g, "");
+    return !paths.length || paths.some((p) => PUBLIC_PAGE.test(p)) || /\b(?:browse|jam|set)Path\w*\(/.test(code);
+  };
+  // Where the brackets opened just before `from` close.
+  const closing = (src, from, open, close) => {
+    let depth = 1, i = from;
+    for (; i < src.length && depth; i++) depth += (src[i] === open) - (src[i] === close);
+    return i;
+  };
+  for (const { file, rel, src } of webSources) {
+    if (!rel.endsWith(".tsx")) continue;
+    const lists = [...src.matchAll(/\.map\(/g)].map((m) => [m.index, closing(src, m.index + m[0].length, "(", ")")]);
+    for (const m of src.matchAll(/<Link(?=\s)/g)) {
+      let end = m.index;
+      for (let depth = 0; end < src.length && !(src[end] === ">" && !depth); end++) depth += (src[end] === "{") - (src[end] === "}");
+      const tag = src.slice(m.index, end);
+      if (tag.includes("prefetch={false}")) continue;
+      const at = tag.indexOf("href={") + "href={".length;
+      const address = tag.includes("href={") ? tag.slice(at, closing(tag, at, "{", "}") - 1) : null;
+      if (MENUS.test(rel) || (address !== null && leadsToPublicPage(address)) || lists.some(([from, to]) => from < m.index && m.index < to)) {
+        fail(file, `line ${lineOf(src, m.index)}: this <Link> needs prefetch={false}, so showing it doesn't build a page nobody opened`);
+      }
+    }
+  }
+}
+
+const CATALOGUE_TABLES = "songs|song_(?:tags|composers|lyricists|recording_artists|productions|alternate_titles|sources)|texts|text_(?:tags|titles|credits|sources|versions)|tunes|tune_(?:tags|credits)|people|artists|artist_members|productions|prayers|tags|tag_relations";
+
+// 14. A migration that changes catalogue rows ends by marking the catalogue as changed. Without
+//     it the search index and the cached pages keep the old content (migrations 321, 324).
+//     Checked from 315 on: older ones predate the rule.
+for (const name of migrations) {
+  if (!(parseInt(name, 10) >= 315)) continue;
+  const file = join(migrationsDir, name);
+  // What runs when the migration does: function bodies don't, `do` blocks do.
+  const sql = readFileSync(file, "utf8").replace(/--.*$/gm, "")
+    .replace(/(\bdo\s+)?\$(\w*)\$[\s\S]*?\$\2\$/gi, (body, runs) => (runs ? body : "''"));
+  const last = (pattern) => Math.max(-1, ...[...sql.matchAll(pattern)].map((m) => m.index));
+  const change = last(new RegExp(`\\b(?:insert\\s+into|update|delete\\s+from|merge\\s+into)\\s+(?:only\\s+)?(?:public\\.)?(?:${CATALOGUE_TABLES})\\b`, "gi"));
+  if (change > last(/\bmark_catalogue_changed\s*\(/gi)) {
+    fail(file, `changes catalogue rows, so it must end with select public.mark_catalogue_changed(null, '${name}'); (migration 321)`);
+  }
+}
+
+// 15. The apps change the catalogue through database functions, which check the change and log it
+//     so cached pages refresh. These files still write to its tables directly; ENG-290 moves them
+//     one by one. Take a file off the list when it stops, and don't add any.
+{
+  const WRITES_DIRECTLY = new Set([
+    "apps/web/app/admin/songs/AdminSongsTable.tsx",
+    "apps/web/app/admin/songs/DeleteSongButton.tsx",
+    "apps/web/app/admin/songs/[id]/SongEditor.tsx",
+    "apps/web/app/api/songs/[id]/enrich/route.ts",
+    "apps/web/app/api/songs/[id]/media/route.ts",
+    "apps/web/app/api/songs/submit/route.ts",
+    "apps/web/components/catalog/ArtistEditor.tsx",
+    "apps/web/components/catalog/CreateCatalogRow.tsx",
+    "apps/web/components/catalog/PrayerEditor.tsx",
+    "apps/web/components/catalog/TextEditor.tsx",
+    "apps/web/components/catalog/TuneEditor.tsx",
+    "apps/web/components/catalog/catalogWrites.ts",
+    "apps/web/lib/chordCharts.ts",
+    "apps/web/lib/enrichmentDb.ts",
+    "apps/web/lib/enrichmentRecordings.ts",
+    "apps/web/lib/firstLineSearch.ts",
+    "apps/web/lib/songEnrichment.ts",
+    "apps/web/lib/songLookup.ts",
+    "apps/web/lib/youtubeBackfill.ts",
+  ]);
+  // A table named in a variable counts too, since it could be any of them.
+  const write = new RegExp(`\\.from\\(\\s*(?:["'\`](?:${CATALOGUE_TABLES})["'\`]|[A-Za-z_$][\\w$.]*)\\s*\\)\\s*\\.(?:insert|update|upsert|delete)\\(`);
+  const sources = [join(root, "apps"), join(root, "packages")].flatMap((d) => walk(d)).map((f) => ({ file: f, rel: relative(root, f) }))
+    .filter(({ rel }) => /\.(ts|tsx|js|mjs)$/.test(rel) && !/\.test\.|\/e2e\/|^packages\/test-fixtures\//.test(rel));
+  for (const { file, rel } of sources) {
+    const writes = write.test(readFileSync(file, "utf8"));
+    if (writes && !WRITES_DIRECTLY.has(rel)) fail(file, "writes to a catalogue table directly; use a database function such as update_song (ENG-290)");
+    if (!writes && WRITES_DIRECTLY.has(rel)) fail(file, "no longer writes to a catalogue table directly, so take it off the WRITES_DIRECTLY list in scripts/check-repo-rules.mjs");
+    WRITES_DIRECTLY.delete(rel);
+  }
+  for (const rel of WRITES_DIRECTLY) fail(join(root, rel), "is gone, so take it off the WRITES_DIRECTLY list in scripts/check-repo-rules.mjs");
+}
+
 if (failures.length) {
   console.error(`Repo rule check failed:\n${failures.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, server session reads inside the middleware matcher, connected apps read-only on new tables, song_cards reuses its plan and reads only public tables, workflows use only GITHUB_TOKEN).`);
+console.log(`Repo rules OK (${migrations.length} migrations, functions dir clean, no select * from jams, member email through memberEmail, bearer tokens through appBearer, server session reads inside the middleware matcher, connected apps read-only on new tables, song_cards reuses its plan and reads only public tables, workflows use only GITHUB_TOKEN, catalogue pages cached, no preloaded lists or menus, catalogue migrations refresh it, no new direct catalogue writes).`);

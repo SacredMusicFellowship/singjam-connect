@@ -29,7 +29,7 @@ export default function BlogIndexPage() {
         <ul className="space-y-4">
           {posts.map((post) => (
             <li key={post.slug}>
-              <Link
+              <Link prefetch={false}
                 href={`/blog/${post.slug}`}
                 className="block overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors hover:border-amber-300"
               >

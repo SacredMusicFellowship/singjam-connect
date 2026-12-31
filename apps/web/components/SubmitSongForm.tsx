@@ -565,7 +565,7 @@ function TuneChoice({ tunes, onPick, adding, onAdding, newTune, onNewTune, onAdd
               {t.display_artist && <span className="text-zinc-500"> · {t.display_artist}</span>}
             </span>
             <span className="flex shrink-0 items-center gap-3">
-              <Link href={`/songs/${t.slug ?? t.id}`} className="text-sm font-medium text-amber-600 hover:text-amber-500">
+              <Link prefetch={false} href={`/songs/${t.slug ?? t.id}`} className="text-sm font-medium text-amber-600 hover:text-amber-500">
                 Open
               </Link>
               {onPick && (
@@ -653,7 +653,7 @@ function MatchPreview({ match, typedArtist }: { match: Match; typedArtist: strin
         <p className="text-sm text-zinc-700">
           Already in the library: <span className="font-medium">{match.existing.title}</span>
           {match.existing.display_artist && <span className="text-zinc-500"> · {match.existing.display_artist}</span>}
-          <Link href={`/songs/${match.existing.slug ?? match.existing.id}`} className="ml-2 font-medium text-amber-600 hover:text-amber-500">
+          <Link prefetch={false} href={`/songs/${match.existing.slug ?? match.existing.id}`} className="ml-2 font-medium text-amber-600 hover:text-amber-500">
             Open it
           </Link>
         </p>

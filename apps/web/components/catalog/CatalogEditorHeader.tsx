@@ -196,7 +196,7 @@ export function CatalogEditorHeader({ section, sectionHref, title, subtitle, vie
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <Link href={sectionHref} className="text-xs font-medium uppercase tracking-wide text-teal-700 hover:underline">{section}</Link>
+          <Link prefetch={false} href={sectionHref} className="text-xs font-medium uppercase tracking-wide text-teal-700 hover:underline">{section}</Link>
           <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
           {subtitle && <div className="text-sm text-slate-500">{subtitle}</div>}
         </div>
